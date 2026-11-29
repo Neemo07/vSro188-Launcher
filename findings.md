@@ -591,3 +591,103 @@ The rebuild keeps the article page path (`sub_434AD0`) without the review guard,
 and the omission is now documented at that call site. The verifier exits 0 while
 the asset is absent and 1 if a future client carries it, which is the signal to
 reconstruct the page for real.
+
+## Phase 18: notification paths closed against the native handler set
+
+The launcher's message map (`native_map/message_maps.json`, `.?AVCBSClientDlg@@`,
+28 entries) carries exactly ten `0x13F0`-`0x13FB` handlers: `0x13F0`, `0x13F1`,
+`0x13F4`-`0x13F9`, `0x13FA`, `0x13FB`. Codes `0x13F2`, `0x13F3` and `0x13FC`-`0x13FF`
+are posted by the network library but handled elsewhere, so their absence from the
+dialog is faithful rather than missing. Three real defects surfaced when the
+handlers were compared statement by statement:
+
+- `0x13F9` (`sub_437B30`) formats `UILM_MSG_FAILED_PATCH` with its **first**
+  argument, i.e. the posted code (`sub_40BE30(0x13F9, this, 3u, 0)`). The rebuild
+  used `lParam`, which is always 0, so every failure reported `[Error Code(0)]`.
+- `sub_439AD0` reports a `divisioninfo.txt` failure with
+  `UILM_MSG_FAILED_LOAD_CONNECT_IP` ("Failed to check connection IP."), not the
+  generic client-information text; `sub_439E50` then adds
+  `UILM_MSG_FAILED_LOAD_CLIENT` after `LoadServerConfig` fails. Both were missing
+  or attached to the wrong branch.
+- `sub_4351D0` reports a failed client start as `UILM_MSG_FAILED_EXECUTE_CLIENT`
+  with `GetLastError()` (`%ld`). The rebuild printed a hardcoded English string
+  and never captured the error code.
+
+`verify_launcher_texts.py` now cross-checks the text table: every `UILM_MSG_*` key
+the native launcher references must resolve in
+`server_dep\\Silkroad\\TextData\\textuisystem.txt`, must be used by the rebuild, and
+no key may be used that the native never references. Eighteen keys are reachable;
+seventeen are wired. The eighteenth, `UILM_MSG_SILKROAD_STARTING_HOME`, lives in
+`sub_4554C0`, which has no call site anywhere in the dump (only its declaration),
+so nothing can display it.
+
+The failure branch is exercised live by `verify_patch_failure.py`: it waits for the
+patcher to open `TempPath`, freezes the download server mid-file (localhost is too
+fast to catch by polling), kills it and asserts the launcher shows
+`Failed to patch. Please try again. [Error Code(4)]` - code 4 is the
+"session dropped during a patch" post - and then exits.
+
+## Phase 19: the restart flow with the shipped helper
+
+`verify_restart.py` runs the production path with no stub: connect, drop the
+gateway, answer both prompts, and require a new `Silkroad.exe` process started by
+the vendor `Replacer.exe`. That works, and it exposed something the stub could
+not: **the helper rewrites `SV.T` on the way through**. `Media.pk2` grew from
+887,124,016 to 887,128,064 bytes and the entry became a 1024-byte blob
+(`[u32 8][encrypted text][padding]`), which is the same layout the C# reference
+produces in `UpdateSilkroadVersion`. The version it writes matches the client, so
+the relaunched launcher still gets `0xA100 result = 1` - proven by launching once
+more and observing no staging at all.
+
+Consequences recorded here:
+
+- A relaunch is not archive-neutral. Do not add "Media.pk2 must not change" to
+  any check; the meaningful invariant is "the relaunched client reports a version
+  the gateway accepts".
+- `Replace.pk` (`%s\\%s\\Replace.pk`, "Failed to replace %s file") belongs to the
+  helper's replacement mode. Nothing in the patch pipeline produces that package,
+  and the native launcher never promotes a patched `Silkroad.exe` out of
+  `TempPath`, so the rebuild does not either. The launcher's job is the restart;
+  packaging stays with the distribution.
+
+## Phase 20: two open defects in the local verification rig
+
+Both were found the hard way - by running the live verifiers until they failed - and both are
+recorded here with the exact evidence so the next session starts from facts instead of guesses.
+
+**1. The gateway answers errCode 4 ("not in service") for a version 5 client.**
+`probe` + window enumeration shows a single box,
+`The server is undergoing inspection or updates...`, at 0.5 s, which is
+`UILM_MSG_GATEWAY_NOT_IN_SERVICE` posted by `OnMsgServerIdentify` with `notifyCode = 3`
+(`ClientProcess.cpp:551`, `errCode == 4` -> 3). The gateway itself logs
+`[GatewaySvr] Official IP Detected, Official IP Pass the 'In Service' Check` for the same
+connection, so the rejection is an application-level check, not the IP gate.
+The client reports version 5 (Media.pk2 SV.T after the Replacer rewrite and the last patch);
+`LastFullVersion_SR_Client` was 4, which instead produces
+`You have to install the full client.` (`notifyCode = 5`). Raising it to 5 removes that
+complaint but the session still ends with errCode 4, with Gateway + DownloadServer, and with
+GlobalManager + SR_ShardManager + SR_GameServer also running. Neither combination serves the
+launcher, so no 0x13FB can fire and `verify_restart.py` / `verify_patch_failure.py` cannot
+run until the server side is restored. `Server.cfg` is left at 5 (matching the client);
+`Server.cfg.before_version5` holds the copy taken during the experiment.
+
+**2. The patch payload decoder reads freed memory when a transfer is torn down.**
+WER for `Silkroad_probe.exe` reports `0xc0000005` at RVA `0x38180` twice
+(2026-11-29 23:16 and 23:18). A link map built with `/MAP` resolves that RVA to
+`DecodeDeflateStream(BitReader&, uint8_t*, size_t, size_t&)` in
+`third_party/zlib-1.1.4/zlib.c`, and the faulting instruction is the bounds-checked byte read
+`movzx edx, byte ptr [rdi + rax]` - the position/size check passes, so the BitReader's `data`
+pointer itself is stale. The only caller is `CUncompZlib::DecompressFile`
+(`FileTransMgr.cpp:43`), invoked from `OnFileTransferEvent` status 1 when the download session
+has already been destroyed. Until this is fixed the launcher can die with an access violation
+after a failed patch instead of exiting cleanly; the user-visible box is still correct, which
+is why the first `verify_patch_failure.py` run passed.
+
+## Phase 21: what the regression pass covers today
+
+Offline suite (all green): `ctest` 2/2 (`GFXFileManager_UnitTest`, `Launcher_UnitTest`),
+`verify_launcher_texts.py` (18 native keys, 17 wired, 1 documented dead),
+`verify_res.py` (65/65), `verify_pages.py`, `verify_dialogs.py` (70 anchors),
+`verify_article.py`, `verify_article_wire.py`, `verify_docs.py`.
+`verify_deploy.py` fails only because the local build has been relinked with `/MAP` since the
+last deployment; it will pass after the next deploy.

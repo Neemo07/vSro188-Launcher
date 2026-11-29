@@ -746,7 +746,9 @@ void CDownloadWindow::CreateGauges() {
     m_file.SetGauge(std::move(fileGauge));
 }
 
-bool CDownloadWindow::Begin(const std::string& gatewayIp, uint32_t fileCount) {
+// sub_440870: returns 0 when the download gauntlet started, otherwise the init
+// error code the launcher prints in "Download Manager Init Failed".
+int CDownloadWindow::Begin(const std::string& gatewayIp, uint32_t fileCount) {
     m_download.Reset();
     m_gatewayIp = gatewayIp;
     m_fileCount = fileCount;
@@ -755,11 +757,11 @@ bool CDownloadWindow::Begin(const std::string& gatewayIp, uint32_t fileCount) {
     m_currentPercent = 0;
     m_complete = false;
     if (!m_download.Start(nullptr, gatewayIp, std::string())) {
-        return false;
+        return 1;
     }
     ShowWindow(SW_SHOW);
     Invalidate(FALSE);
-    return true;
+    return 0;
 }
 
 void CDownloadWindow::Reset() {

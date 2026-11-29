@@ -1,0 +1,23 @@
+$ python -X utf8 tools/re/verify_launcher_texts.py
+(exit 0)
+
+native keys=18 ours=17 table entries=35
+used     UILM_MSG_DETECTED_ABNORMAL_DIRECTX: DirectX 9.0 is not installed or its version is not 9.0b. \nSilkroad On
+used     UILM_MSG_DETECTED_ABNORMAL_MODULE: Invalid client. Program will be terminated.
+used     UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE: Cannot complete patching because Replacer.exe file is damaged. [Error 
+used     UILM_MSG_DETECTED_PATCH_DIABLE: You have to install the full client. \nConnect to the official website
+used     UILM_MSG_FAILED_EXECUTE_CLIENT: Sorry. Failed to execute Silkroad-R. [Error code(%ld)]
+used     UILM_MSG_FAILED_EXECUTE_EXPLORER: Failed to execute Internet Explorer.
+used     UILM_MSG_FAILED_INIT_NETENGINE: Failed to initialize NetEngine [Error Code(%d,%d)]
+used     UILM_MSG_FAILED_LOAD_CLIENT: The client information cannot be confirmed. The client will be termina
+used     UILM_MSG_FAILED_LOAD_CONNECT_IP: Failed to check connection IP.
+used     UILM_MSG_FAILED_LOAD_CONNECT_PORT: Failed to check connection port.
+used     UILM_MSG_FAILED_LOAD_VERSION: Failed to check version.
+used     UILM_MSG_FAILED_PATCH: Failed to patch. Please try again. [Error Code(%d)]
+used     UILM_MSG_GATEWAY_NOT_IN_SERVICE: The server is undergoing inspection or updates. Connect to %swww.silkr
+used     UILM_MSG_INVALID_CONNECT_PORT: Invalid connection port.
+used     UILM_MSG_NOTEXITS_REPLACERFILE: Replacer.exe is not found. Patching has not finished.
+used     UILM_MSG_SERVICE_GATEWAY_CONNECT: Connection to the server has ended. Please try again later.
+used     UILM_MSG_SERVICE_GATEWAY_SELECT: Connection to the server has ended. Launcher will be restarted
+dead     UILM_MSG_SILKROAD_STARTING_HOME: Silkroad homepage is now set up as the default homepage.
+texts consistent

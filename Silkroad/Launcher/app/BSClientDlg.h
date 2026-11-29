@@ -82,7 +82,7 @@ private:
     void ShowLauncherError(const char* key);
     void OpenLink(uint16_t index);
     bool DetectOtherClient();
-    bool LaunchClient();
+    bool LaunchClient(uint32_t& lastError);
     const std::vector<std::byte>* Asset(const char* name) const;
     bool LoadDib(CDIB& target, const char* name) const;
     bool LoadBackground(CDIB& target) const;

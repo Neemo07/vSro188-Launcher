@@ -110,6 +110,9 @@ BOOL CBSClientDlg::OnInitDialog() {
     LoadBackground(m_sceneBackground);
     ConfigureButtons();
     if (!LoadServerConfig()) {
+        // sub_439E50: after the specific reason, the launcher adds "client
+        // information cannot be confirmed" and terminates.
+        ShowLauncherError("UILM_MSG_FAILED_LOAD_CLIENT");
         EndDialog(IDABORT);
         return FALSE;
     }
@@ -226,11 +229,14 @@ void CBSClientDlg::OnClose() {
 }
 
 void CBSClientDlg::OnStart() {
-    if (LaunchClient()) {
+    uint32_t lastError = 0;
+    if (LaunchClient(lastError)) {
         EndDialog(IDOK);
-    } else {
-        AfxMessageBox(_T("Failed to execute client."), MB_ICONSTOP);
+        return;
     }
+    // sub_4351D0: the only failure report is the CreateProcess error code.
+    ShowLauncherText("UILM_MSG_FAILED_EXECUTE_CLIENT", "Silkroad Online", MB_ICONHAND,
+                     static_cast<long>(static_cast<int32_t>(lastError)));
 }
 
 void CBSClientDlg::OnOption() {
@@ -485,15 +491,16 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
             const std::string* gateway = m_clientNet.GetGatewayIpPtr();
             const std::list<DownloadPatchFile*>* files = m_clientNet.GetPatchFileList();
             const uint32_t patchFiles = files != nullptr ? static_cast<uint32_t>(files->size()) : 0;
-            const bool started = m_downloadWindow != nullptr &&
-                                 m_downloadWindow->Begin(gateway != nullptr ? *gateway : std::string(),
-                                                         patchFiles);
-            if (started) {
+            const int started = m_downloadWindow == nullptr
+                                    ? -1
+                                    : m_downloadWindow->Begin(
+                                          gateway != nullptr ? *gateway : std::string(), patchFiles);
+            if (started == 0) {
                 m_clientNet.RequestShardList();
             } else {
                 char text[128]{};
                 std::snprintf(text, sizeof(text),
-                              "Download Manager Init Failed with [ error_code = (%d)]", 1);
+                              "Download Manager Init Failed with [ error_code = (%d)]", started);
                 ::MessageBoxA(nullptr, text, "Silkroad Online", MB_ICONHAND);
             }
             break;
@@ -573,9 +580,11 @@ LRESULT CBSClientDlg::OnPatchComplete(WPARAM, LPARAM lParam) {
     return 0;
 }
 
-LRESULT CBSClientDlg::OnPatchFailed(WPARAM, LPARAM lParam) {
+LRESULT CBSClientDlg::OnPatchFailed(WPARAM wParam, LPARAM) {
+    // sub_437B30 formats UILM_MSG_FAILED_PATCH with the handler's first
+    // argument (the 0x13F9 code); lParam is always 0.
     ShowLauncherText("UILM_MSG_FAILED_PATCH", "Silkroad Online", MB_ICONHAND,
-                     static_cast<int>(lParam));
+                     static_cast<int>(wParam));
     CloseLauncher();
     return 0;
 }
@@ -653,7 +662,9 @@ bool CBSClientDlg::LoadServerConfig() {
         return false;
     }
     if (!CDivisionManager::Instance().Load(m_files, "divisioninfo.txt")) {
-        ShowLauncherError("UILM_MSG_FAILED_LOAD_CLIENT");
+        // sub_439170 fails first in sub_439AD0 and the launcher reports the
+        // connect-IP check, not the client-information text.
+        ShowLauncherError("UILM_MSG_FAILED_LOAD_CONNECT_IP");
         return false;
     }
     m_divisionType = CDivisionManager::Instance().Type();
@@ -838,13 +849,11 @@ bool CBSClientDlg::DetectOtherClient() {
     return ok;
 }
 
-bool CBSClientDlg::LaunchClient() {
+bool CBSClientDlg::LaunchClient(uint32_t& lastError) {
+    lastError = 0;
     char modulePath[MAX_PATH]{};
     GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
     std::filesystem::path exe = std::filesystem::path(modulePath).parent_path() / "sro_client.exe";
-    if (!std::filesystem::exists(exe)) {
-        return false;
-    }
     char hwndBuffer[32]{};
     std::snprintf(hwndBuffer, sizeof(hwndBuffer), "%llu",
                   static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(GetSafeHwnd())));
@@ -860,6 +869,7 @@ bool CBSClientDlg::LaunchClient() {
     const BOOL created = CreateProcessA(exe.string().c_str(), mutableArgs.data(), nullptr, nullptr,
                                         FALSE, 0, nullptr, nullptr, &startup, &process);
     if (!created) {
+        lastError = ::GetLastError();
         return false;
     }
     CloseHandle(process.hThread);

@@ -72,6 +72,7 @@ target_link_libraries(Silkroad_x64 PRIVATE
 if(MSVC)
     target_link_options(Silkroad_x64 PRIVATE
         "/MANIFEST:NO"
+        "/MAP"
         "/WHOLEARCHIVE:sro_launcher_app.lib"
         "/WHOLEARCHIVE:sro_launcher_ui.lib"
         "/WHOLEARCHIVE:sro_launcher_clientnet.lib"

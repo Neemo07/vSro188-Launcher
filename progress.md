@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (55/55 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-29 21:03:54Z
+**Progress: [##################--] 94% proven** (56/59 proven, 0 done-but-unproven, 0 in progress, 3 blocked, 0 pending) - 2026-11-29 21:51:50Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -22,6 +22,8 @@
 | Phase 15: Gateway-select relaunch | 1 | 1 | 100% |
 | Phase 16: Verifier precondition | 1 | 1 | 100% |
 | Phase 17: Review page resolved as dead code | 1 | 1 | 100% |
+| Phase 18: Notification and failure paths | 1 | 2 | 50% |
+| Phase 19: Restart flow | 0 | 2 | 0% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -111,3 +113,11 @@
 - [2026-11-29 21:03:49Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
 - [2026-11-29 21:03:50Z] DONE T14.2 Keep a live todo list beside the plan | evidence: file
 - [2026-11-29 21:03:54Z] HANDOFF written
+- [2026-11-29 21:50:58Z] DONE T18.1 Align every 0x13F0-0x13FB handler and launcher text with the native map | evidence: run
+- [2026-11-29 21:50:58Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 21:51:02Z] DONE T18.1 Align every 0x13F0-0x13FB handler and launcher text with the native map | evidence: run
+- [2026-11-29 21:51:03Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 21:51:28Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 21:51:36Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 21:51:43Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 21:51:47Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: run

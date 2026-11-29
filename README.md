@@ -49,7 +49,14 @@ non-zero otherwise.
 | `python tools\re\verify_article.py` | headline rows, captions, article page rendering |
 | `python tools\re\verify_article_wire.py` | `0xA104` payload parsing (fixture) |
 | `python tools\re\verify_patch_transfer.py` | patch transfer: optional `--run` executes a real patch, then compares every payload by SHA-256 and asserts a second launch does not re-patch |
-| `python tools\re\verify_replacer.py` | relaunch path: starts the launcher against a live gateway, drops the gateway, answers both prompts and checks `Replacer.exe` received the native argument list (a stub helper records it) |
+| `python tools\re\verify_replacer.py` | relaunch argument list: drops the gateway, answers both prompts and checks the stub helper received the native argv |
+| `python tools\re\verify_restart.py` | production relaunch: the shipped `Replacer.exe` restarts the launcher, and the relaunched client requests no patch |
+| `python tools\re\verify_patch_failure.py` | interrupted transfer reports `[Error Code(4)]` and the launcher exits |
+| `python tools\re\verify_launcher_texts.py` | every `UILM_MSG_*` key resolves and matches a native reference |
+
+The launcher builds with `/MAP`, so `build/x64-release/Silkroad/Launcher/app/Release/Silkroad.map`
+resolves any faulting RVA reported by Windows Error Reporting to a decorated symbol.
+
 | `python tools\re\verify_support.py` | the mid-patch precondition both UI verifiers share (four-case truth table) |
 | `python tools\re\verify_docs.py` | README lists every verifier and keeps the deployment hashes; `.todo.md` still parses |
 | `python tools\re\verify_deploy.py` | built binary == deployed binary, `GFXFileManager.dll` untouched |

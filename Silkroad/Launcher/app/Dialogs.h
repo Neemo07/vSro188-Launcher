@@ -134,7 +134,7 @@ public:
     ~CDownloadWindow() override = default;
 
     // sub_440870: starts the transfer and shows the spec-2 progress strip.
-    bool Begin(const std::string& gatewayIp, uint32_t fileCount);
+    int Begin(const std::string& gatewayIp, uint32_t fileCount);
     // sub_43E740 / 0x13F5: reveal both gauges and clear them.
     void Reset();
     // sub_43E750 / 0x13F6: overall gauge plus the file gauge and its caption.
