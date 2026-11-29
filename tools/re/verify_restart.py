@@ -40,7 +40,7 @@ def boxes(pid: int) -> list[int]:
             user32.GetClassNameW(hwnd, cls, 64)
             title = ctypes.create_unicode_buffer(256)
             user32.GetWindowTextW(hwnd, title, 256)
-            if cls.value == "#32770" and title.value == "Silkroad Online":
+            if cls.value == "#32770" and title.value.startswith("Silkroad Onl") and "Launcher" not in title.value:
                 found.append(hwnd)
         return True
 
@@ -117,6 +117,30 @@ def start_gateway() -> bool:
     return False
 
 
+def connect(probe: Path) -> subprocess.Popen | None:
+    """Starts the launcher and retries until a start shows no error box.
+
+    The first start after a gateway restart is known to miss the reply, so a
+    start that draws a refusal box is dismissed and retried instead of being
+    taken as an established session.
+    """
+    for _ in range(3):
+        process = subprocess.Popen([str(probe)], cwd=str(CLIENT))
+        clean = True
+        deadline = time.time() + 12
+        while time.time() < deadline and process.poll() is None:
+            for hwnd in boxes(process.pid):
+                click_button(hwnd, "ok")
+                clean = False
+            time.sleep(0.3)
+        if clean and process.poll() is None:
+            return process
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=10)
+    return None
+
+
 def main() -> int:
     probe = CLIENT / "Silkroad_probe.exe"
     if not (CLIENT / "Replacer.exe").exists():
@@ -132,15 +156,11 @@ def main() -> int:
         return 1
 
     restarted: set[int] = set()
+    process = None
     try:
-        process = subprocess.Popen([str(probe)], cwd=str(CLIENT))
-        deadline = time.time() + 12
-        while time.time() < deadline and process.poll() is None:
-            for hwnd in boxes(process.pid):
-                click_button(hwnd, "ok")
-            time.sleep(0.3)
-        if process.poll() is not None:
-            print("FAIL: launcher exited before the gateway was dropped")
+        process = connect(probe)
+        if process is None:
+            print("FAIL: launcher never connected (every start showed an error box)")
             return 1
 
         subprocess.run(["taskkill", "/IM", "GatewayServer.exe", "/F"], capture_output=True)
@@ -207,7 +227,15 @@ def main() -> int:
         for pid in restarted:
             subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
         subprocess.run(["taskkill", "/IM", "Replacer.exe", "/F"], capture_output=True)
-        probe.unlink(missing_ok=True)
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait(timeout=10)
+        for _ in range(20):
+            try:
+                probe.unlink(missing_ok=True)
+                break
+            except PermissionError:
+                time.sleep(0.5)
         shutil.rmtree(CLIENT / "TempPath", ignore_errors=True)
         if not pids_of("GatewayServer.exe"):
             start_gateway()

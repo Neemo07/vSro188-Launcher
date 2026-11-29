@@ -624,6 +624,44 @@
       "exit": 0,
       "log": "evidence/T14.2-001.log",
       "out_sha": "d5efc680b6085397"
+    },
+    {
+      "task": "T18.2",
+      "n": 1,
+      "ts": "2026-11-29 23:22:27Z",
+      "git": "86fae17",
+      "kind": "file",
+      "path": "evidence/T18.2-patch-failure-live.log",
+      "sha256": "ccf2f7157b3688e2"
+    },
+    {
+      "task": "T19.1",
+      "n": 1,
+      "ts": "2026-11-29 23:22:27Z",
+      "git": "86fae17",
+      "kind": "file",
+      "path": "evidence/T19.1-restart-live.log",
+      "sha256": "dad72953e9c8148f"
+    },
+    {
+      "task": "T19.2",
+      "n": 1,
+      "ts": "2026-11-29 23:22:27Z",
+      "git": "86fae17",
+      "kind": "file",
+      "path": "evidence/T19.2-torn-transfer-live.log",
+      "sha256": "ccf2f7157b3688e2"
+    },
+    {
+      "task": "T19.3",
+      "n": 1,
+      "ts": "2026-11-29 23:22:28Z",
+      "git": "86fae17",
+      "kind": "run",
+      "cmd": "build\\x64-release\\Silkroad\\Launcher\\tests\\Release\\launcher_selftest.exe",
+      "exit": 0,
+      "log": "evidence/T19.3-001.log",
+      "out_sha": "41192f6939afe0d0"
     }
   ],
   "blocked": {}

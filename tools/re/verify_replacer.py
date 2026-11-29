@@ -37,7 +37,7 @@ def boxes(pid: int) -> list[tuple[int, str]]:
             user32.GetClassNameW(hwnd, cls, 64)
             title = ctypes.create_unicode_buffer(512)
             user32.GetWindowTextW(hwnd, title, 512)
-            if cls.value == "#32770" and title.value == "Silkroad Online":
+            if cls.value == "#32770" and title.value.startswith("Silkroad Onl") and "Launcher" not in title.value:
                 found.append((hwnd, title.value))
         return True
 
@@ -194,12 +194,14 @@ def main() -> int:
     print(f"replacer argv={argv}")
 
     parts = argv.split("|")
+    # The slot is the client version (native field +1388, re-read from SV.T);
+    # the gate port in this slot made the helper overwrite SV.T with 15779.
     ok = (
         len(parts) == 4
         and parts[0] == "Silkroad.exe"
         and parts[1].lstrip("-").isdigit()
         and parts[2].isdigit()
-        and 0 < int(parts[2]) < 65536
+        and 0 < int(parts[2]) < 1000
         and parts[3] == str(CLIENT)
     )
     print("PASS" if ok else "FAIL: argument list does not match the native format")

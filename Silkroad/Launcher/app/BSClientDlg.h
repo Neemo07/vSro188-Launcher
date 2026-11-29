@@ -121,7 +121,7 @@ private:
     uint8_t       m_serviceType{0};
     uint8_t       m_connectedChannel{launcher::kNoDivision};
     uint16_t      m_gatePort{0};
-    uint16_t      m_restartGatePort{0};
+    uint32_t      m_restartVersion{0};
     uint32_t      m_clientVersion{0};
     uint32_t      m_patchTargetVersion{0};
     std::map<uint16_t, std::string> m_linkUrls;

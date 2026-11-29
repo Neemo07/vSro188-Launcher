@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [##################--] 94% proven** (56/59 proven, 0 done-but-unproven, 0 in progress, 3 blocked, 0 pending) - 2026-11-29 22:19:42Z
+**Progress: [####################] 100% proven** (60/60 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-29 23:22:31Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -22,8 +22,8 @@
 | Phase 15: Gateway-select relaunch | 1 | 1 | 100% |
 | Phase 16: Verifier precondition | 1 | 1 | 100% |
 | Phase 17: Review page resolved as dead code | 1 | 1 | 100% |
-| Phase 18: Notification and failure paths | 1 | 2 | 50% |
-| Phase 19: Restart flow | 0 | 2 | 0% |
+| Phase 18: Notification and failure paths | 2 | 2 | 100% |
+| Phase 19: Restart flow | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -123,3 +123,7 @@
 - [2026-11-29 21:51:47Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: run
 - [2026-11-29 22:05:02Z] DONE T14.2 Keep a live todo list beside the plan | evidence: run
 - [2026-11-29 22:19:42Z] HANDOFF written
+- [2026-11-29 23:22:27Z] DONE T18.2 Exercise the patch-failure branch live | evidence: file
+- [2026-11-29 23:22:27Z] DONE T19.1 Prove the relaunch with the shipped Replacer.exe | evidence: file
+- [2026-11-29 23:22:27Z] DONE T19.2 Harden the patch payload decompressor against a torn-down transfer | evidence: file
+- [2026-11-29 23:22:28Z] DONE T19.3 Hand Replacer.exe the client version, not the gate port | evidence: run

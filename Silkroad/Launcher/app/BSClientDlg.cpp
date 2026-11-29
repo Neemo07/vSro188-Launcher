@@ -187,7 +187,7 @@ void CBSClientDlg::OnDestroy() {
     // The native helper reports a missing or broken file through two texts.
     if (m_restartOnExit) {
         const launcher::SReplacerResult result =
-            launcher::LaunchReplacer(m_clientRoot, m_restartGatePort);
+            launcher::LaunchReplacer(m_clientRoot, m_restartVersion);
         if (result.error == launcher::EReplacerError::MissingFile) {
             ShowLauncherText("UILM_MSG_NOTEXITS_REPLACERFILE", "Silkroad Online", MB_ICONHAND);
         } else if (result.error == launcher::EReplacerError::SpawnFailed) {
@@ -598,13 +598,15 @@ LRESULT CBSClientDlg::OnGatewaySelect(WPARAM wParam, LPARAM) {
     ShowLauncherText("UILM_MSG_SERVICE_GATEWAY_CONNECT", "Silkroad Online", MB_ICONHAND,
                      static_cast<int>(wParam));
     // sub_437AB0: the retry text carries no placeholder, and a "yes" answer
-    // records the gate port so shutdown can restart the launcher through
-    // Replacer.exe instead of retrying inside this process.
+    // records the client version (field +1388, read back from SV.T) so shutdown
+    // can restart the launcher through Replacer.exe instead of retrying here.
+    // The helper rewrites SV.T from that argument, so a gate port in this slot
+    // would corrupt the version the next launcher start reports.
     const std::string text = LauncherTextStrings().Resolve("UILM_MSG_SERVICE_GATEWAY_SELECT");
     const int answer = ::MessageBoxA(nullptr, text.c_str(), "Silkroad Online", MB_YESNO);
     if (answer == IDYES) {
-        m_restartOnExit   = true;
-        m_restartGatePort = m_gatePort;
+        m_restartOnExit  = true;
+        m_restartVersion = m_clientVersion;
     }
     CloseClient();
     CloseLauncher();

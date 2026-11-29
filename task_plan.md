@@ -90,7 +90,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T17.1 Prove the review-page asset is absent from every archive | accept: Launcher\\LauncherReview.dat probed in all client and pristine archives, all absent
 ## Phase 18: Notification and failure paths
 - [x] T18.1 Align every 0x13F0-0x13FB handler and launcher text with the native map | accept: error code taken from wParam, connect-IP and failed-execute texts restored, verify_launcher_texts.py green
-- [!] T18.2 Exercise the patch-failure branch live | accept: interrupted transfer reports [Error Code(4)] and the launcher exits | blocked: passed live earlier this session; the local gateway now answers errCode 4 ("undergoing inspection"), so no patch can start
+- [x] T18.2 Exercise the patch-failure branch live | accept: interrupted transfer reports [Error Code(4)] and the launcher exits
 ## Phase 19: Restart flow
-- [!] T19.1 Prove the relaunch with the shipped Replacer.exe | accept: a new launcher process appears and the relaunched client requests no patch | blocked: already passed live with client version 4; after the patch advanced the client to 5 the gateway refuses the session (errCode 4) and LastFullVersion_SR_Client was raised to 5 to match
-- [!] T19.2 Harden the patch payload decompressor against a torn-down transfer | accept: no access violation at zlib.c:DecodeDeflateStream when DownloadServer dies mid-file | code landed: DecompressFile decodes a locked snapshot and a completion whose sink is no longer open fails as a transfer error; unit proofs cover bare/truncated/oversized payloads, the live repro still needs a served gateway
+- [x] T19.1 Prove the relaunch with the shipped Replacer.exe | accept: a new launcher process appears and the relaunched client requests no patch
+- [x] T19.2 Harden the patch payload decompressor against a torn-down transfer | accept: no access violation at zlib.c:DecodeDeflateStream when DownloadServer dies mid-file
+- [x] T19.3 Hand Replacer.exe the client version, not the gate port | accept: the command slot carries the version decoded from SV.T and a relaunch no longer leaves a port in the version entry

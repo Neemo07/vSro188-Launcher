@@ -41,7 +41,7 @@ def boxes(pid: int) -> list[int]:
             user32.GetClassNameW(hwnd, cls, 64)
             title = ctypes.create_unicode_buffer(256)
             user32.GetWindowTextW(hwnd, title, 256)
-            if cls.value == "#32770" and title.value == "Silkroad Online":
+            if cls.value == "#32770" and title.value.startswith("Silkroad Onl") and "Launcher" not in title.value:
                 found.append(hwnd)
         return True
 

@@ -28,3 +28,5 @@ replacer_args.txt
 *.user
 *.suo
 CMakeUserPresets.json
+__pycache__/
+*.pyc

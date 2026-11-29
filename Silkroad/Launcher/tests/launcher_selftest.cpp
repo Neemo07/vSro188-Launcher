@@ -357,8 +357,8 @@ int CheckReplacer() {
     }
 
     const std::string expectedPrefix = launcher::ReplacerPath(root.string()) + " Silkroad.exe ";
-    const std::string expectedTail   = " 13000 " + root.string();
-    const std::string command        = launcher::BuildReplacerCommand(root.string(), 13000);
+    const std::string expectedTail   = " 5 " + root.string();
+    const std::string command        = launcher::BuildReplacerCommand(root.string(), 5);
     if (command.rfind(expectedPrefix, 0) != 0 ||
         command.size() <= expectedPrefix.size() + expectedTail.size() ||
         command.compare(command.size() - expectedTail.size(), expectedTail.size(), expectedTail) != 0) {
@@ -368,7 +368,7 @@ int CheckReplacer() {
     }
 
     // No helper in the client root: the NOTEXITS branch.
-    const launcher::SReplacerResult missing = launcher::LaunchReplacer(root.string(), 13000);
+    const launcher::SReplacerResult missing = launcher::LaunchReplacer(root.string(), 5);
     if (missing.error != launcher::EReplacerError::MissingFile) {
         std::printf("FAIL: missing Replacer.exe reported as error %d\n",
                     static_cast<int>(missing.error));
@@ -399,7 +399,7 @@ int CheckReplacer() {
         return 6;
     }
 
-    const launcher::SReplacerResult spawned = launcher::LaunchReplacer(root.string(), 13000);
+    const launcher::SReplacerResult spawned = launcher::LaunchReplacer(root.string(), 5);
     if (spawned.error != launcher::EReplacerError::None || spawned.processId == 0) {
         std::printf("FAIL: LaunchReplacer error %d lastError %u\n", static_cast<int>(spawned.error),
                     spawned.lastError);
@@ -414,7 +414,7 @@ int CheckReplacer() {
     const std::vector<uint8_t> record = ReadAllBytes(root / "replacer_args.txt");
     const std::string observed(record.begin(), record.end());
     if (observed.rfind("Silkroad.exe|", 0) != 0 ||
-        observed.find("|13000|") == std::string::npos ||
+        observed.find("|5|") == std::string::npos ||
         observed.size() < root.string().size() ||
         observed.compare(observed.size() - root.string().size(), root.string().size(), root.string()) != 0) {
         std::printf("FAIL: replacer stub received %s\n", observed.c_str());

@@ -1,0 +1,7 @@
+$ build\x64-release\Silkroad\Launcher\tests\Release\launcher_selftest.exe
+(exit 0)
+
+SV.T version=1
+replacer stub argv=Silkroad.exe|558497792|5|C:\Users\ImPro\AppData\Local\Temp\sro_replacer_selftest
+file transfer import ok (4096 bytes plain, 23 bytes packed)
+Launcher_UnitTest passed

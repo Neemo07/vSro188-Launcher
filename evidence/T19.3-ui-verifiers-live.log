@@ -1,0 +1,4 @@
+﻿verify_pages exit=0 :: checked launcher pages, 0 failures
+verify_article exit=0 :: checked headline rows and article page, 0 failures
+verify_download exit=0 :: checked download strip, 0 failures
+verify_replacer exit=0 :: PASS

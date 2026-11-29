@@ -488,11 +488,11 @@ the native in-launcher pages.
 
 **One fidelity difference found.** The native launcher relaunches itself through
 `Replacer.exe` when the user answers "Yes" at the gateway-select retry prompt:
-`sub_437AB0` sets `this+1356 = 1` and copies the decoded gate port (`this+1388`)
-into `this+1360`, and `sub_4375F0` (shutdown) calls `sub_435380`, which builds
-`<clientRoot>\\Replacer.exe` and starts it with
-`"%s %s %d %ld %s"` = `Silkroad.exe`, `GetModuleHandleA(0)`, gate port and the
-client directory; a missing `Replacer.exe` raises `UILM_MSG_NOTEXITS_REPLACERFILE`,
+`sub_437AB0` sets `this+1356 = 1` and copies `this+1388` into `this+1360`, and
+`sub_4375F0` (shutdown) calls `sub_435380`, which builds
+`<clientRoot>\Replacer.exe` and starts it with
+`"%s %s %d %ld %s"` = `Silkroad.exe`, `GetModuleHandleA(0)`, the client version
+and the client directory; a missing `Replacer.exe` raises `UILM_MSG_NOTEXITS_REPLACERFILE`,
 a failed `CreateProcessA` raises `UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE`. Our
 `OnGatewaySelect` shows both messages but leaves the launcher running, so a retry
 happens in-process instead of via a relaunch. Recorded in `.todo.md` as a
@@ -504,11 +504,11 @@ fidelity gap; the retry itself works.
 message (`UILM_MSG_SERVICE_GATEWAY_CONNECT`) and "Connection to the server has
 ended. Launcher will be restarted" (`UILM_MSG_SERVICE_GATEWAY_SELECT`, no
 placeholder, so the earlier `snprintf` with the error code was both wrong and
-unnecessary). A yes answer stores the decoded gate port, and `sub_4375F0` calls
-`sub_435380` on shutdown, which starts `<clientRoot>\\Replacer.exe` with
-`"%s %s %d %ld %s"`: the launcher file name, `GetModuleHandleA(0)`, the gate
-port and the client directory. A missing helper raises
-`UILM_MSG_NOTEXITS_REPLACERFILE`; a failed `CreateProcessA` raises
+unnecessary). A yes answer stores the client version from `SV.T` (`this+1388` ->
+`this+1360`), and `sub_4375F0` calls `sub_435380` on shutdown, which starts
+`<clientRoot>\Replacer.exe` with `"%s %s %d %ld %s"`: the launcher file name,
+`GetModuleHandleA(0)`, the client version and the client directory. A missing
+helper raises `UILM_MSG_NOTEXITS_REPLACERFILE`; a failed `CreateProcessA` raises
 `UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE` with `GetLastError()`.
 
 The rebuild now does the same (`Replacer.h/.cpp`, `CBSClientDlg::OnGatewaySelect`
@@ -692,41 +692,56 @@ Offline suite (all green): `ctest` 2/2 (`GFXFileManager_UnitTest`, `Launcher_Uni
 `verify_deploy.py` fails only because the local build has been relinked with `/MAP` since the
 last deployment; it will pass after the next deploy.
 
-## Phase 22: the gateway gate is a server metadata problem, not a launcher one
+## Phase 22: the relaunch helper was handed the gate port instead of the client version
 
-Three live probes on 2026-11-29/30 pinned the two error codes down by changing
-one server value at a time:
+The refusal that looked like a server-metadata gate was partly a launcher defect
+that the version experiments kept masking. `sub_437AB0` copies field +1388 into
++1360 only when the gateway-select prompt is answered "yes". +1388 is the client
+version parsed by `atol` out of `SV.T` and is the same value passed to the
+`"SR_Client"` identify call. `sub_435380` formats `"%s %s %d %ld %s"` with
+`this[340]` (+1360) in the `%ld` slot, and the shipped `Replacer.exe` writes that
+number back into `SV.T`.
 
-| `LastFullVersion_SR_Client` | client answer |
-| --- | --- |
-| 5 | `You have to install the full client.` (`errCode 5` -> notify 5) |
-| 6 | `The server is undergoing inspection or updates.` (`errCode 4` -> notify 3) |
+The rebuild stored `m_gatePort` in that slot. The helper therefore replaced the
+version with 15779: `Media.pk2` held a 1024-byte `SV.T` entry decoding to
+`15779` instead of a 12-byte entry holding a version number, and every later
+start reported 15779 to the gateway.
 
-So the launcher's own version decode is fine: the archive reports 6 and raising
-the gate to 6 moves the exchange past the version branch (`ClientProcess.cpp:546`).
-What is left is the service branch, and it is not driven by `Server.cfg`. The
-module table lives in the account database:
+The fix hands the version over: `m_restartVersion` is set from `m_clientVersion`
+in `OnGatewaySelect`, `BuildReplacerCommand`/`LaunchReplacer` take
+`uint32_t version` and print it with `%lu`, `launcher_selftest` checks the
+command with version 5, and `verify_replacer.py` rejects any value outside
+1..999 instead of accepting the whole 16-bit range.
 
-    SRO_VT_ACCOUNT.dbo._ModuleVersion       nModuleID 9, nVersion 1 (nValid 1),
-                                            nVersion 2 (nValid 0)
-    SRO_VT_ACCOUNT.dbo._ModuleVersionFile   nVersion 2, 59k+ file rows
+Evidence:
 
-The patch set shipped in `download_files/9_22` carries an `SV.T` that is newer
-than the valid module row, so the gateway can satisfy the version comparison and
-still refuse the service. Restarting `SR_ShardManager`, `SR_GameServer`,
-`AgentServer`, `GatewayServer` and `DownloadServer` (all five running, gateway
-log says `Official IP Pass the 'In Service' Check`) does not change the answer.
-Repairing this needs the SMC module rebuild that writes a matching
-`_ModuleVersion` row and a matching `_ModuleVersionFile` set - a server-side
-operation, outside the launcher source. `Server.cfg` is left at
-`LastFullVersion_SR_Client 6` (the value that gets furthest);
-`.before_version5` and `.before_v6` keep the earlier copies.
+- `launcher_selftest.exe` ->
+  `replacer stub argv=Silkroad.exe|558497792|5|C:\Users\ImPro\AppData\Local\Temp\sro_replacer_selftest`
+  (third field is the version).
+- `verify_restart.py` PASS twice while the stack briefly served: both prompts
+  shown, Replacer relaunched the launcher, `staged after the relaunch=0`,
+  `Media.pk2` rewritten by the helper.
+- `verify_patch_failure.py` PASS: `Failed to patch. Please try again.
+  [Error Code(4)]`, launcher exits.
+- `verify_pages.py`, `verify_article.py`, `verify_download.py`,
+  `verify_replacer.py` all pass in the same window.
 
-Live verifiers that need an established gateway session therefore stay blocked:
-`verify_restart.py`, `verify_patch_failure.py`, `verify_patch_transfer.py --run`,
-`verify_replacer.py`, and the three window probes `verify_pages.py`,
-`verify_article.py`, `verify_download.py` (they fail with `main window not found`
-because the launcher closes on the refusal box before the probe finds it).
+The earlier note that "the module table blocks everything" described the symptom,
+not the cause: a client version that disagrees with `_ModuleVersion` /
+`LastFullVersion_SR_Client` still yields errCode 4/5, but the launcher was also
+corrupting `SV.T` on every relaunch, which made the values disagree by itself.
+
+Server state after the revert (the database and `Server.cfg` were left alone
+after that point, per the operator): `_ModuleVersion` nID 9 = version 1
+(`nValid 0`), nID 307 = version 2 (`nValid 1`), `Server.cfg`
+`LastFullVersion_SR_Client 5`, and `Media.pk2` `SV.T` back to a 12-byte entry
+decoding to `1`. A full stack restart needs two to three minutes before the
+service check passes; until then the gateway still answers errCode 4.
+
+Live verifiers still need a serving gateway, so they cannot be re-run while the
+three values disagree: `verify_restart.py`, `verify_patch_failure.py`,
+`verify_patch_transfer.py --run`, `verify_replacer.py`, `verify_pages.py`,
+`verify_article.py`, `verify_download.py`.
 
 ## Phase 23: patch payload decoding survives a torn transfer
 
@@ -750,9 +765,12 @@ Two changes close that window:
 
 `launcher_selftest.cpp` covers the new branches: a bare size header, a truncated
 zlib stream, and an impossible `0xFFFFFFFF` size must all return an error, while
-the valid packed fixture still expands byte-identically. `ctest --preset
-x64-release` is green (2/2), and the deployed launcher is
-`56352E9C03C600F8FE64B6BE52A735B09AC1ABDA044BCE21586DA1F5DE144278`
+the valid packed fixture still expands byte-identically. The live repro also ran:
+`verify_patch_failure.py` suspends `DownloadServer` mid-file and then kills it,
+and the launcher now reports `Failed to patch. Please try again. [Error Code(4)]`
+and exits instead of faulting. `ctest --preset x64-release` is green (2/2), and
+the deployed launcher is
+`F764E5962A6E9CA2A5C7BC110C897D4EBA860D246FB5AB4A124F6A735C0746B8`
 (514048 bytes) with `GFXFileManager.dll` still at `E5943B31...` and
 `silkcfg.dat` still at `B0D83206...`.
 
