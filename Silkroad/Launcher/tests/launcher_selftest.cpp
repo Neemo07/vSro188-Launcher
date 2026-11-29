@@ -268,6 +268,47 @@ int CheckFileTransferImport() {
     }
     std::printf("file transfer import ok (%zu bytes plain, %zu bytes packed)\n", payload.size(),
                 packed.size());
+
+    // Torn transfer: a dropped download server can hand the completion a sink
+    // whose stream never arrived. The decoder has to reject a bare size header
+    // and a truncated zlib stream instead of walking past the buffer.
+    const size_t cuts[2] = {sizeof(uint32_t), packed.size() - 5u};
+    for (const size_t cut : cuts) {
+        std::vector<uint8_t> torn(
+            packed.begin(), packed.begin() + static_cast<std::vector<uint8_t>::difference_type>(cut));
+        CFileMem partial;
+        if (partial.PrepareOpen("torn.bin", torn.size(), 1) != 0 || partial.GetBackingPointer() == nullptr) {
+            std::printf("FAIL: CFileMem::PrepareOpen failed for the torn fixture\n");
+            return 10;
+        }
+        std::memcpy(partial.GetBackingPointer(), torn.data(), torn.size());
+        uint32_t tornSize = 0;
+        const int32_t tornRc = CUncompZlib::DecompressFile(&partial, tornSize);
+        partial.Close();
+        if (tornRc == 0) {
+            std::printf("FAIL: DecompressFile accepted a torn payload of %zu bytes\n", cut);
+            return 11;
+        }
+    }
+
+    // A header that claims more than any shipped patch entry must be rejected
+    // before malloc is asked for gigabytes.
+    std::vector<uint8_t> absurd = packed;
+    const uint32_t absurdSize = 0xFFFFFFFFu;
+    std::memcpy(absurd.data(), &absurdSize, sizeof(absurdSize));
+    CFileMem bogus;
+    if (bogus.PrepareOpen("absurd.bin", absurd.size(), 1) != 0 || bogus.GetBackingPointer() == nullptr) {
+        std::printf("FAIL: CFileMem::PrepareOpen failed for the oversized header\n");
+        return 12;
+    }
+    std::memcpy(bogus.GetBackingPointer(), absurd.data(), absurd.size());
+    uint32_t bogusSize = 0;
+    const int32_t bogusRc = CUncompZlib::DecompressFile(&bogus, bogusSize);
+    bogus.Close();
+    if (bogusRc == 0) {
+        std::printf("FAIL: DecompressFile accepted an impossible uncompressed size\n");
+        return 13;
+    }
     return 0;
 }
 

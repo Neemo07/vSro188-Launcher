@@ -59,6 +59,23 @@ int32_t IFile::AddUserContext(uint32_t userId) {
     return 0;
 }
 
+// Copies the backing bytes of an in-memory file under the file lock. The
+// transfer manager frees or replaces that buffer from another thread, so a
+// decoder that walks the raw pointer can read memory that is already gone; a
+// snapshot keeps the decoder on its own storage.
+bool IFile::CopyBacking(std::vector<uint8_t>& out) {
+    CAutoLock guard(m_cs);
+    if (GetFileKind() != 0 || m_size == 0) {
+        return false;
+    }
+    const auto* bytes = static_cast<const uint8_t*>(GetBackingPointer());
+    if (!bytes) {
+        return false;
+    }
+    out.assign(bytes, bytes + m_size);
+    return true;
+}
+
 // VA: 0x004B55D0
 size_t* IFile::FindUserCursor(uint32_t userId) {
     CAutoLock guard(m_cs);

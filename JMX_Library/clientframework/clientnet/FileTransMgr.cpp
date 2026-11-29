@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <vector>
 
 namespace {
 
@@ -21,6 +22,10 @@ std::string ToLowerStr(std::string s) {
     return s;
 }
 
+// A patch entry is one client file; the largest shipped payload is a few
+// megabytes, so a header past this ceiling is torn or corrupt, never real.
+constexpr uint32_t kMaxPatchPayloadBytes = 256u * 1024u * 1024u;
+
 } // namespace
 
 // VA: 0x004CCA00
@@ -28,23 +33,28 @@ int32_t CUncompZlib::DecompressFile(IFile* file, uint32_t& outUncompressedSize) 
     if (!file || !file->IsValid()) {
         return -15;
     }
-    const auto* rawData   = static_cast<const uint8_t*>(file->GetBackingPointer());
-    const size_t totalLen = file->GetFileSize();
-    if (!rawData || totalLen < 4) {
+    // The sink lives in a file object owned by the session, and a torn-down
+    // transfer frees its backing buffer while this completion message is still
+    // being handled. Decode a snapshot taken under the file lock, never the
+    // raw pointer, so the inflater cannot walk freed memory.
+    std::vector<uint8_t> payload;
+    if (!file->CopyBacking(payload) || payload.size() < sizeof(uint32_t) + 2u) {
         return -15;
     }
     uint32_t expectedLen = 0;
-    std::memcpy(&expectedLen, rawData, sizeof(expectedLen));
-    void* outBuf = std::malloc(expectedLen ? expectedLen : 1);
+    std::memcpy(&expectedLen, payload.data(), sizeof(expectedLen));
+    if (expectedLen == 0 || expectedLen > kMaxPatchPayloadBytes) {
+        return -17;
+    }
+    void* outBuf = std::malloc(expectedLen);
     if (!outBuf) {
         return -16;
     }
     uLongf    destLen = expectedLen;
-    const int zrc = sro_zlib_uncompress(
-        static_cast<Bytef*>(outBuf),
-        &destLen,
-        rawData + 4,
-        static_cast<uLong>(totalLen - 4));
+    const int zrc     = sro_zlib_uncompress(static_cast<Bytef*>(outBuf),
+                                            &destLen,
+                                            payload.data() + sizeof(uint32_t),
+                                            static_cast<uLong>(payload.size() - sizeof(uint32_t)));
     if (zrc == Z_OK) {
         outUncompressedSize = destLen;
         file->SetBackingBuffer(outBuf, destLen);
@@ -255,6 +265,13 @@ int32_t CFileTransMgr<TDecompressor, TPacker>::OnFileTransferEvent(
         }
     } else if (status == 1) {
         if ((m_kind & 0x10u) != 0 && !m_queue.empty()) {
+            // The completion is only meaningful while the session still owns the
+            // sink it opened; after a dropped connection the file is closed and
+            // its buffer freed, so a queued 0x6007 must fail instead of decode.
+            if (!file || m_engine->GetOpenFileHandle(sessionId) != file->GetFileID()) {
+                m_engine->CloseFileOrSession(sessionId, fid);
+                return -1;
+            }
             const FileTransferRequest& front = m_queue.front();
             outUnpackedSize                  = static_cast<uint32_t>(file ? file->GetFileSize() : 0);
             // Every patch payload carries a 4-byte uncompressed size followed by

@@ -691,3 +691,68 @@ Offline suite (all green): `ctest` 2/2 (`GFXFileManager_UnitTest`, `Launcher_Uni
 `verify_article.py`, `verify_article_wire.py`, `verify_docs.py`.
 `verify_deploy.py` fails only because the local build has been relinked with `/MAP` since the
 last deployment; it will pass after the next deploy.
+
+## Phase 22: the gateway gate is a server metadata problem, not a launcher one
+
+Three live probes on 2026-11-29/30 pinned the two error codes down by changing
+one server value at a time:
+
+| `LastFullVersion_SR_Client` | client answer |
+| --- | --- |
+| 5 | `You have to install the full client.` (`errCode 5` -> notify 5) |
+| 6 | `The server is undergoing inspection or updates.` (`errCode 4` -> notify 3) |
+
+So the launcher's own version decode is fine: the archive reports 6 and raising
+the gate to 6 moves the exchange past the version branch (`ClientProcess.cpp:546`).
+What is left is the service branch, and it is not driven by `Server.cfg`. The
+module table lives in the account database:
+
+    SRO_VT_ACCOUNT.dbo._ModuleVersion       nModuleID 9, nVersion 1 (nValid 1),
+                                            nVersion 2 (nValid 0)
+    SRO_VT_ACCOUNT.dbo._ModuleVersionFile   nVersion 2, 59k+ file rows
+
+The patch set shipped in `download_files/9_22` carries an `SV.T` that is newer
+than the valid module row, so the gateway can satisfy the version comparison and
+still refuse the service. Restarting `SR_ShardManager`, `SR_GameServer`,
+`AgentServer`, `GatewayServer` and `DownloadServer` (all five running, gateway
+log says `Official IP Pass the 'In Service' Check`) does not change the answer.
+Repairing this needs the SMC module rebuild that writes a matching
+`_ModuleVersion` row and a matching `_ModuleVersionFile` set - a server-side
+operation, outside the launcher source. `Server.cfg` is left at
+`LastFullVersion_SR_Client 6` (the value that gets furthest);
+`.before_version5` and `.before_v6` keep the earlier copies.
+
+Live verifiers that need an established gateway session therefore stay blocked:
+`verify_restart.py`, `verify_patch_failure.py`, `verify_patch_transfer.py --run`,
+`verify_replacer.py`, and the three window probes `verify_pages.py`,
+`verify_article.py`, `verify_download.py` (they fail with `main window not found`
+because the launcher closes on the refusal box before the probe finds it).
+
+## Phase 23: patch payload decoding survives a torn transfer
+
+The two access violations Windows Error Reporting recorded at RVA `0x38180`
+(`DecodeDeflateStream`) came from a completion message that outlived its sink:
+the buffer behind `IFile::GetBackingPointer()` is freed when the session closes
+`CFileMem`, while the queued `0x6007` still hands the same object to the
+decompressor. The bounds check inside the bit reader passes because the size
+field outlives the pointer, so the first byte read faults.
+
+Two changes close that window:
+
+- `IFile::CopyBacking()` copies the received bytes while holding the file's own
+  critical section, and `CUncompZlib::DecompressFile` now decodes that snapshot.
+  The inflater never walks a pointer owned by another thread again.
+- `CFileTransMgr::OnFileTransferEvent` rejects a completion whose sink is no
+  longer the session's active file, so a dropped download server surfaces as a
+  normal transfer failure (`0x13F9`, error code 4) instead of a decode of stale
+  memory. A declared uncompressed size above 256 MB is rejected as corrupt data
+  before `malloc` is asked for it.
+
+`launcher_selftest.cpp` covers the new branches: a bare size header, a truncated
+zlib stream, and an impossible `0xFFFFFFFF` size must all return an error, while
+the valid packed fixture still expands byte-identically. `ctest --preset
+x64-release` is green (2/2), and the deployed launcher is
+`56352E9C03C600F8FE64B6BE52A735B09AC1ABDA044BCE21586DA1F5DE144278`
+(514048 bytes) with `GFXFileManager.dll` still at `E5943B31...` and
+`silkcfg.dat` still at `B0D83206...`.
+

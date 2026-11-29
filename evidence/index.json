@@ -584,15 +584,6 @@
       "out_sha": "4a73ba5cd9c2c5ad"
     },
     {
-      "task": "T14.2",
-      "n": 2,
-      "ts": "2026-11-29 21:03:50Z",
-      "git": "",
-      "kind": "file",
-      "path": ".todo.md",
-      "sha256": "2e736c2ce500442b"
-    },
-    {
       "task": "T18.1",
       "n": 2,
       "ts": "2026-11-29 21:51:02Z",
@@ -622,6 +613,17 @@
       "exit": 0,
       "log": "evidence/T14.1-002.log",
       "out_sha": "3ae7e6db8a1223b1"
+    },
+    {
+      "task": "T14.2",
+      "n": 1,
+      "ts": "2026-11-29 22:05:01Z",
+      "git": "e5fcc8f",
+      "kind": "run",
+      "cmd": "python -X utf8 tools/re/verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T14.2-001.log",
+      "out_sha": "d5efc680b6085397"
     }
   ],
   "blocked": {}

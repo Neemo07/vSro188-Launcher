@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 // VA: 0x004B4DC0..0x004B5CB0
 class IFile {
@@ -59,6 +60,10 @@ public:
     virtual int32_t SetBackingBuffer(void* /*buf*/, size_t /*size*/) { return 0; }
     // VA: 0x004B4F50
     virtual int32_t GetFileKind() const noexcept { return -1; }
+
+    // Copies the backing bytes of an in-memory file while holding the file's
+    // own lock, so a decoder never reads a buffer another thread can free.
+    bool     CopyBacking(std::vector<uint8_t>& out);
 
     // Non-virtual user-context I/O (VAs: 0x004B5170, 0x004B5390, 0x004B5470, 0x004B55D0, 0x004B5A30, 0x004B5B70, 0x004B5CB0)
     int32_t  AddUserContext(uint32_t userId);
