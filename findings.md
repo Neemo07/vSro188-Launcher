@@ -1,0 +1,593 @@
+# Findings
+
+## Native config dialog reconstruction (T1.1)
+
+Authoritative anchors read from `Silkroad.exe.c` this session:
+
+- `sub_43D6F0`: `CConfigWindow` ctor defaults at object offsets: format `+392=1`; width `+396=1024`; height `+400=768`; `+404=1`; `+405=2`; `+406=0`; `+407=1`; `+408=0`; `+409=1`; `+410=1`; language list at `+452/+456/+460`; `+388=3`; resolution table seeded with the native 11 entries if global `dword_4BAF78` is empty.
+- `sub_43DE60`: optional `manylanguage.txt` loader when `dword_4BAF90==4`; client rect into `+356`; font from `UIC_STT_FONTNAME` via `CreateFontA(12,6,...,face)`; calls control creation, bitmap init, text drawing, then `sub_43B5C0`; on load failure sets `+406=1`, and when language mode 4 sets `+404=0`,`+408=4`, then saves.
+- `sub_43B5C0` / `sub_43B850`: exact binary `silkcfg.dat` format. Header U32 format; format 1 stores 16 raw bytes; otherwise U32 width, U32 height, bytes `+404..+408`, and `+409/+410` only for format 3. Writer always emits format + 3 U32s + 7 bytes.
+- `sub_43BFA0`: dynamic controls and their positional specs: 1109 OK/ok.dat; 1107/1108 sound On/Off using soundbox.dat; 1100 resolution combo; 1102/1103 language combo when language mode 4; 1104/1105 graphic On/Off buttons; 1106 second graphic combo; 1102/1103 first/primary graphic combo; 1104/1105 brightness combo. Native strings are resolved through `CTextStringManager`; missing text source falls back to keys.
+- `sub_43A780`: memory DC sized to client rect; selected base background `bg_1/bg_2/bg_3.dat`; blits `window_option.dat` using specs `3004` (position) and `6` (size).
+- `sub_43AB30`: draws translated labels via vtable slot 104: `UILM_TEXT_RESOLUTION`, `UIIT_STT_GRAPHIC_QUALITY_CONTROL1/2`, `UILM_TEXT_BRIGHT`, optional `UILM_TEXT_MANY_LANGUAGES_SUPPORT`, `UILM_TEXT_SOUND`, `UILM_TEXT_TURN_ON`, `UILM_TEXT_TURN_OFF`.
+- `sub_43D170` / `sub_43D2E0`: sync combo selection from state; on OK read `CB_GETCURSEL`, map resolution via global table, update state, save, and `PostMessageA(parent, WM_USER+0x470, 2, 0)`.
+
+Runtime anchors already confirmed earlier: config child window `332x231`; controls at relative rects: OK `(161,290,217,319)`, sound `(197,256,217,276)`/`(257,256,277,276)`, resolution combo `(47,149,159,169)`, brightness combo `(197,149,309,223)` area, graphic buttons `(47,181,67,201)`/`(197,181,217,201)`, secondary combo `(197,203,309,223)`. These match spec positions after `-100` Y adjustment in native code.
+
+Evidence correction (same session): the lowercase probe path is absent, but `server_dep\Silkroad\TextData\textuisystem.txt` exists in `Media.pk2` (1,040,428 bytes, UTF-16LE BOM). Extracted to `C:\Users\ImPro\AppData\Local\Temp\opencode\silk_assets\textuisystem.txt` via `tools\re\extract_text_table.py`. Confirmed key captions include `UILM_TEXT_RESOLUTION="Set Resolution"`, `UILM_TEXT_BRIGHT="Set Brightness"`, `UILM_TEXT_SOUND="Set Sound"`, `UILM_TEXT_TURN_ON="On"`, `UILM_TEXT_TURN_OFF="Off"`, `UIIT_STT_LOW="Low"`, `UIIT_STT_MIDDLE="Medium"`, `UIIT_STT_HIGH="High"`, `UIIT_STT_GRAPHIC_QUALITY_CONTROL1="Graphic 1"`, `UIIT_STT_GRAPHIC_QUALITY_CONTROL2="Graphic 2"`, `UIC_STT_FONTNAME="Arial"`. The visible `Environment Setting` title comes from native spec rendering/dialog chrome, not a simple text key; use the exact visible caption only where the original screenshot proves it.
+
+Remaining evidence limit: `Launcher\LauncherReview.dat` remains absent from `Media.pk2`; review/guide/movie visible content cannot be fabricated.
+
+## Config controls: native ids, assets, and commit (verified 2026-11-29)
+
+`sub_43BFA0` creates the controls at runtime with ids `1,2,3,5,6,7,8,9,10`, and the OK button is the dialog member bound by `DDX_Control(a2, 0x3F1, this + 29)` (`0x3F1 = 1009`). The `11xx` numbers come from `sub_448A00(field, 11xx)` and select layout rects only, never control ids. Creating the OK button as `1109` silently disables `ON_BN_CLICKED(1009)` and the config is never committed. Probe proof after the fix: `silkcfg.dat` goes from `03 00 00 00 01 00 00 00 00 05 00 00 00 04 00 00 02 02 00 01 00 02 01` to `03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 03 04 01 01 00 02 01` (23 bytes, 800x600, brightness 4, graphic1 3).
+
+Combo assets: `sub_4436E0(combo, "\\Launcher\\config_box.dat", "\\Launcher\\new_scroll_down.dat")`. `config_box.dat` is 183x14 (1 px light border, black interior) and is stretched into the item rect `(0, 0, rcButton.left, clientHeight)`. `new_scroll_down.dat` is 20x60: three 20x20 frames stacked vertically, selected by the byte at `+224` (`sub_443250`: 0 normal, 1 focus -> srcY = 2H/3, 2 pressed -> srcY = H/3). `soundbox.dat` is 40x20 = two frames, frame 0 unchecked and frame 1 checked, confirmed by a 0.0 pixel diff for all four check boxes.
+
+Label rendering: `sub_43AB30` draws every caption with `DrawTextA(..., flags = 0)`, i.e. DT_LEFT|DT_TOP inside the 14 px spec rect. DT_VCENTER|DT_SINGLELINE shifted every glyph one pixel down; with `DT_LEFT` the label pixel bounds match the reference exactly (`Set Resolution` at x33..104 / y38..44).
+
+Pixel verification (probe screenshot vs the original 332x231 capture, per-control rects): caption, resolution combo, brightness combo, graphic-1/2 checkboxes, graphic-1/2 combos, On/Off and OK all report `avg 0.00, max 0`. The only whole-window residual is the launcher background, because `byte_4BAF66 = rand() % 3` picks `bg_1/bg_2/bg_3` per process; with the matching variant the blit at `(15,99)` is exact.
+
+## Division/article/download dialogs and launcher event flow (verified 2026-11-29)
+
+`DIVISIONINFO.TXT` is binary, parsed by `sub_439170` with the reader `sub_435FF0` (string = `u32 length` + `length + 1` bytes including the NUL):
+
+```
+u8  type                 // byte_4BAF64: 1 = Silkroad_TestIn, 6 = Silkroad_TestExt, else Silkroad
+u8  count
+count * {
+    str  text_key        // resolved through textuisystem ("DIV01" -> "Yahoo Division 01"); empty -> "Unknown"
+    u8   channels
+    channels * str ip
+}
+```
+
+The shipped file is 31 bytes: type `0x16`, count 1, key `DIV01`, 1 channel, `192.168.1.120`; every byte is consumed exactly. The selected division (`byte_4BAF65`, `0xFF` = none) persists at `HKLM\SOFTWARE\Joymax\<application>\Division` as `REG_DWORD`, where application is `Silkroad`, `Silkroad_TestIn` or `Silkroad_TestExt` derived from the type byte (`sub_436060`, `sub_436110`, `sub_452610`).
+
+`CDivisionWindow` layout comes from spec 9/10/11: window 274x121 at (384,99); list rows start at x 3, y 50, width 252, row stride 24, and each row borrows the `bg_division_N` slice at source y `50 + 21*i`. `division_select.dat` is blitted at (15,5) for the selected row. Column text rects: name x 36 to the client width, ping x 136 to right edge 186 (right-aligned, `spec[2]` is the right edge in this handler), condition x 211 to the client width. Ping > 100000 renders "N/A"; 1 ms <= ping < 500 ms renders `UILM_STT_DIVISION_RECOMMENDATION`, otherwise `UILM_STT_DIVISION_NOT_RECOMMENDATION`. The window calls `SetTimer(hwnd, 1, 0x2710)` (`sub_452580`), kills it on close (`sub_452850`), and posts `WM_USER+0x7E8` to its parent (`sub_452700`).
+
+Native message maps (native_map/message_maps.json, now mirrored in the reconstruction):
+
+| class | messages |
+|---|---|
+| CDivisionWindow | 20 WM_ERASEBKGND, 16 WM_CLOSE, 275 WM_TIMER, 2 WM_DESTROY, 1124 = 0x464 (row click), 3024 = 0xBD0 (ping reply) |
+| CArticleWindow | 20, 513 WM_LBUTTONDOWN, 2, 275, 32 WM_SETCURSOR, 522 = 0x20A |
+| CDownloadWindow | 16 WM_CLOSE, 20 WM_ERASEBKGND |
+| CBSClientDlg | 55 WM_QUERYDRAGICON, 273/1000-1012 commands, 20, 132 WM_NCHITTEST, 16 WM_CLOSE, 522, 1135-1137, 5104-5115, 2024 = 0x7E8, 275 |
+
+Message-id convention (corrected 2026-11-29): the native map entries are the literal message ids, and `sub_40BE30` posts them unchanged with `PostMessageA(hwnd, a1, ...)` (`sub_40BE30` only subtracts `WM_USER` for the queue-dispatch path). So the launcher notifications are `0x13F0..0x13FB` and `0x464/0x46F/0x470/0x471/0x7E8/0xBD0` as-is, not `WM_USER + id`. The reconstruction previously registered `WM_USER + id` (0x400 higher), so every live notification was dropped while the hand-written probes posted the same wrong value and passed. All registrations, posts and probe scripts now use the raw ids.
+
+The headline rows keep two states: `0x464` with `wParam 2` selects and `0` clears (`sub_444D40`), and a row click (`sub_444D00`, custom `0xBD11`) posts `0x471` with the row index to the parent, which `sub_434B50` maps to `sub_434A30(this, 1)` + `sub_44C6D0(article, index)`.
+
+`sub_4351D0` launches `sro_client.exe` with the literal command line `"<dir>\sro_client.exe" <hwnd> /<divisiontype> <division> <language>` (256 language when the network engine did not report one). `sub_434EA0`/`sub_4350F0`/`sub_435010` open `IEXPLORE.EXE` with the URLs from `launcher\reflinkurl.txt` (`{ 1, "url" }` homepage, 2 movie, 3 guide), and fall back to `MessageBoxA("Explorer Execute ERROR")` when `ShellExecuteA` returns < 32.
+
+Startup (`sub_439E50`): one division connects directly, otherwise the division window is shown; for the Korea configuration (`dword_4BAF90 == 0`) the review window is created from `LauncherReview.dat` and the refresh timer is `0xBF` at 3,600,000 ms.
+
+Asset check against the shipped `Media.pk2`: `bg_division_1..3.dat` (34472 B), `division_1..3.dat` (10580 B), `division_select.dat` (1056 B) and `new_scroll_down.dat` (2276 B) are all present, so the division window can be rendered from real data. `Launcher\LauncherReview.dat` remains MISSING, which is why the review/guide/movie *content* pages cannot be reconstructed.
+
+The shipped `divisioninfo.txt` contains exactly one division, so the native startup path never opens the division window with this client. The window was validated with a temporary variant that always creates it: child `#32770` at (384,99) size 274x121 with a 252x24 row, the text-table name `Yahoo Division 01`, the `N/A` ping column, the recommendation condition and the `division_select.dat` overlay all rendering from the real assets.
+
+## Gateway handshake and client notifications (T5.1-T5.5, verified 2026-11-29)
+
+`sub_439AD0` (`LoadServerConfig`) validates the client files in this order: `sub_439170`/`DIVISIONINFO.TXT` -> `UILM_MSG_FAILED_LOAD_CONNECT_IP`, `SV.T` -> `UILM_MSG_FAILED_LOAD_VERSION`, `GATEPORT.TXT` -> `UILM_MSG_FAILED_LOAD_CONNECT_PORT`, empty port -> `UILM_MSG_INVALID_CONNECT_PORT`. On success it stores the port at object `+1386` (`u16`) and the decoded version at `+1388` (`u32`).
+
+`SV.T` is `u32 length` + a Blowfish-encrypted payload; the shipped file is 1024 bytes with length 8 and decodes to `"1"` with key `"SILKROAD"` (the first 8 bytes of the 12-byte `"SILKROADVERS"` literal copied by `qmemcpy(v31, "SILKROADVERS", 12)`; `sub_446650` receives key length 8 and `sub_446BE0` runs the block loop). `GATEPORT.TXT` is the ASCII text `"15779"`.
+
+`sub_438CA0` performs the handshake: `SetCurrentDirectoryA(+1364)`, then `CClientNet::StartupAndConnect(1, hwnd(+32), (u8)byte_4BAF64, "SR_Client", version(+1388), gateway list(+1372), &channel(+1384), port(+1386), rootDir(+1364), lpLastError, 0)`. The gateway list is built by `sub_438330`, which selects the stored division (`byte_4BAF65`) out of the parsed division vector (+1396) and appends one node per channel with the random ping value, the channel index and the address; `StartupAndConnect` therefore tries the inner address, then the outer one. `sub_439000` interprets the result: `9` -> `UILM_MSG_GATEWAY_NOT_IN_SERVICE` formatted with `"http://"`, any other non-zero value -> `UILM_MSG_FAILED_INIT_NETENGINE` formatted with `(code, GetLastError())`.
+
+Startup rule (`sub_439E50`): with exactly one division `byte_4BAF65` is forced to `0` and `sub_439000` runs inside `OnInitDialog`; with several divisions `byte_4BAF65` stays `0xFF` and the handshake starts from the division window close notification. The reconstruction mirrors this with `CBSClientDlg::ConnectGateway()`, called from `OnInitDialog` for the single-division case and from the `WM_USER+0x7E8` handler otherwise.
+
+Notification map from `native_map/message_maps.json` plus disassembly of the bodies Hex-Rays could not emit:
+
+| id | body | behavior |
+|---|---|---|
+| 0x13F0 (5104) | `sub_421B50` | `return 0`; the launcher drops game packets |
+| 0x13F1 (5105) | `sub_438540` | switch wParam: 1 `UILM_MSG_DETECTED_ABNORMAL_DIRECTX`, 2 download-manager init (`sub_440870` then `RequestShardList`), 3 `UILM_MSG_GATEWAY_NOT_IN_SERVICE`, 4 `UILM_MSG_DETECTED_ABNORMAL_MODULE`, 5 `UILM_MSG_DETECTED_PATCH_DIABLE` then browser and exit |
+| 0x13F4 (5108) | `sub_434AD0` | copies `CClientNet::GetShardList()` into the runtime server combo |
+| 0x13F5 (5109) | `sub_4344D0` | `sub_43E740(window)`, state 2, invalidate |
+| 0x13F6 (5110) | `sub_4335F0` | `sub_43E750(window, wParam, patchProgress)` |
+| 0x13F7 (5111) | `sub_4335D0` | `sub_440380(window, currentFile)` |
+| 0x13F8 (5112) | `sub_4388A0` | `sub_43F9A0(window)`, patch flag and target version, then `sub_437C00` |
+| 0x13F9 (5113) | `sub_437B30` | `UILM_MSG_FAILED_PATCH` formatted with the error code, teardown, app exit |
+| 0x13FA (5114) | `sub_437990` | teardown, `CClientNet::Shutdown()` |
+| 0x13FB (5115) | `sub_4379B0` | `UILM_MSG_SERVICE_GATEWAY_CONNECT`, then `UILM_MSG_SERVICE_GATEWAY_SELECT` (MB_YESNO), teardown, `Shutdown()` |
+| 0x7E8 (2024) | `sub_439640` | if `GetConnectingFlag()==0` run `sub_439000` |
+
+`sub_437C00` (used by 0x13F8) keeps a live session when `GetConnectingFlag()==1` and `RequestCharacterList()` succeeds; otherwise it tears down and shuts the engine down. The reconstruction implements that branch verbatim.
+
+Remaining evidence limit: the runtime server combo built by `sub_434590`/`sub_4346C0` (called from `sub_434A20`) is absent from the dump, so the 0x13F4 shard-list notification has no UI target and stays unmapped; the `IDD_BSCLIENTDLG` template (resource 102) contains only the six buttons, so the combo is created at runtime and cannot be rebuilt from the resource alone. `sub_434AD0` is decoded and ready once that combo exists.
+
+Correction (Phase 6 disassembly): `sub_434590`/`sub_4346C0` do not create a server combo. They create the two persistent child pages decoded below, and 0x13F4's `sub_44C910` fills the article page from `CClientNet+0x1BC`, whose container element layout is still undecoded.
+
+Runtime proof of the handshake: `Silkroad_probe.exe` (this build) held `TCP 192.168.1.120:31454 -> 192.168.1.120:15779 ESTABLISHED` while the main `#32770` dialog stayed at 700x419 with no message box, confirming that the port from `GATEPORT.TXT` and the division address from `divisioninfo.txt` reach the gateway. The deployed `C:\Users\ImPro\Downloads\Client\Silkroad.exe` (484864 bytes, SHA-256 `27DA5F3C0F860DB41B365A75F3E44965B4BA0E3A4BBF7242EDFA5FE3D0E5DF97`) reproduced the same result (`TCP 192.168.1.120:31529 -> 192.168.1.120:15779 ESTABLISHED`, dialog 700x419), `GFXFileManager.dll` stayed at `E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`, and `silkcfg.dat` is byte-identical to the backup.
+
+## Persistent child pages and page switching (T6.1-T6.4, verified 2026-11-29)
+
+Disassembly of the two functions called by `sub_434A20` inside `OnInitDialog` shows that the launcher never opens the option page or the article page as modal windows:
+
+- `sub_434590` allocates `0x1D0` bytes, runs the `CConfigWindow` constructor (`sub_43D6F0`), calls virtual slot `0x134` (index 77) as `Create(0x9C, parent)`, `MoveWindow(spec 6 = 15, 99, 332, 231, FALSE)` and `ShowWindow(SW_HIDE)`. The pointer lands in `+0x4F0` and `+0x4F4`.
+- `sub_4346C0` calls `sub_44C7C0(+0x52C, parent)`, which allocates `0x278` bytes, runs the `CArticleWindow` constructor (`sub_44D360`, vtable `0x49784C`), calls `Create(0xAC, parent)`, `MoveWindow(spec 3 = 15, 99, 332, 231, TRUE)` and `ShowWindow(SW_HIDE)`. `sub_40E610` reads `+8`, so `+0x4EC` holds the article HWND.
+- The same function then places the six template buttons with `sub_448A00` specs `0x3ED/0x3E9/0x3EA/0x3EB/0x3E8/0x3EC` (1005 start, 1001 home, 1002 exit, 1003 movie, 1000 start-in-template, 1004 exit-in-template) and `MoveWindow(..., TRUE)`.
+
+Page machinery:
+
+| anchor | behavior |
+|---|---|
+| `+0x4E4` | active page byte, `0` after a hide |
+| `+0x4E8[1]` | article HWND |
+| `+0x4E8[2]`, `+0x4E8[3]` | option page object (`CConfigWindow`) |
+| `sub_434A30(index)` | hide the active page via `sub_434670`, `ShowWindow(SW_SHOW)` the requested page, store it in `+0x4E4` |
+| `sub_434670(index)` | hide the active page; when `index == 1` also resets the article scroll with `sub_44C610(article, 0)` |
+| `WM_USER+0x46F` | `sub_434A30(wParam)`: show page |
+| `WM_USER+0x470` | `sub_434670(wParam)`: hide the active page, posted by the option page after a commit |
+| `WM_USER+0x471` | `sub_434B50`: when `wParam < 4` show page 1 and select that article entry |
+| command 1006 | `sub_434B80`: skip when already on page 2, else show page 2 and run `sub_43D540` = reload `silkcfg.dat`, sync controls, redraw |
+| `WM_NCHITTEST` | `sub_433750` returns `2` (HTCLIENT) for every point |
+| `WM_MOUSEWHEEL` | `sub_434550` forwards to the article window through `sub_44D530`, then calls the base handler |
+| `WM_CLOSE` | `sub_434530` posts `WM_DESTROY`, which is `sub_437C40` = teardown plus `PostQuitMessage(-1)` |
+
+The reconstruction now creates both pages as hidden children (`CreateClientWindows`), keeps `m_pages[1..3]`, implements `ShowPage`/`HidePage`, routes `0x46F`/`0x470`/`0x471`, forwards wheel input to the article page, returns `HTCLIENT` from `WM_NCHITTEST`, and sets the window caption with `SetWindowTextA("Silkroad Online Launcher")` as `sub_455C04` does.
+
+Runtime proof (`Silkroad_probe.exe`, this build): the main `#32770` reports the title `Silkroad Online Launcher`; `EnumChildWindows` lists the six buttons plus two hidden `#32770` children of 332x231; `WM_USER+0x471` with `wParam = 1` makes the article page visible, `WM_USER+0x470` hides it again, and command 1006 shows the option page with its combos/checks. Pressing the option page OK button writes `silkcfg.dat` and hides the page. Background sampling with the page hidden and shown returns identical pixels at the same screen coordinates, so the child page blits the correct launcher-background slice; only the per-process `rand()%3` background variant explains any residual against the older modal capture.
+
+`tools\re\verify_pages.py` reproduces that sequence against the client directory and is the gate for this phase. The deployed `C:\Users\ImPro\Downloads\Client\Silkroad.exe` (489984 bytes, SHA-256 `A36CCC7127D50AB0660C40F3F7FFDF8E1C61E8DE8AF94DB2B47124E650D1BA38`) passed build, `ctest` 2/2, `verify_res.py` 65/65 and `verify_deploy.py`; `silkcfg.dat` was restored byte-identical to the backup after the commit probe.
+
+## Download strip (T7.1-T7.4, verified 2026-11-29)
+
+The patch strip is a real child dialog, not a text overlay:
+
+- `sub_43E8D0` reads spec 2 = `(0, 376, 700, 43)`, allocates `0xB4` bytes for the `CDialog` template `0xB0` (176 = `IDD_DOWNLOAD`), calls `Create(176, parent)`, `MoveWindow(..., 1)` and then `sub_441020`.
+- `sub_441020` caches the client rect, calls `sub_440B80` (gauges) and `sub_440EC0` (background cache), then blits the cache.
+- `sub_440EC0` loads `\Launcher\bitmap_g.dat` as the strip background.
+- `sub_440B80` creates gauge A (id 145) at spec 7 = `(6, 6, 688, 13)` and gauge B (id 146) at spec 8 = `(6, 24, 688, 13)`; both use the `sub_445660` ctor, `sub_4457D0(ctrl, 0)` (black cell cache), `sub_445920(ctrl, "\Launcher\gauge.dat")`, and start hidden.
+- `sub_445A00(ctrl, value)`: percent = `value / max * 100`, the gauge bitmap is stretched into `percent * width / 100` at full height, and the caption is either the custom string (`sub_445E00`) or `"NN%"`, drawn with `DrawText` flags `1` (DT_CENTER) over `(0, 0, width, height - 1)`; the cache is then blitted to the window.
+- `sub_43E740` (0x13F5) shows both gauges, clears gauge A's caption and invalidates the strip.
+- `sub_441060` (0x13F6) sets gauge A to the reported percent, formats `"%s\%s"` from the patch entry (`+264` directory, `+4` file name) for gauge B's caption, and sets gauge B to the same percent.
+- `sub_440380` (0x13F7) adds a `0x32C`-byte patch entry to the strip and pushes its progress.
+- `sub_43F9A0` (0x13F8) marks the strip complete.
+
+Reconstruction: `CDownloadWindow` now moves itself to the spec-2 strip, paints `bitmap_g.dat`, hosts two `CProgress` children (ids 145/146) fed by `gauge.dat`, and `CProgress::OnPaint` reproduces `sub_445A00` (black cell, stretched gauge, centred caption). `0x13F1` case 2 creates the strip through `Begin`, `0x13F5` reveals the gauges, `0x13F6`/`0x13F7` update percent and file caption, `0x13F8` completes it.
+
+Runtime proof (`tools\re\verify_download.py`): after `0x13F1` with `wParam = 2` the strip exists at `(333, 531, 700, 43)` in screen coordinates (client `(0, 376)`), gauges at `(339, 537, 688, 13)` and `(339, 555, 688, 13)`, both hidden; `0x13F5` makes them visible. A capture of the strip shows 1366 distinct sampled colours from `bitmap_g.dat` plus black cells with 87 near-white text pixels (the `"0%"` caption).
+
+Deployed `C:\Users\ImPro\Downloads\Client\Silkroad.exe` (497664 bytes, SHA-256 `4200172CEF2F81FDDE55827CA91735D433E0E4576D33D240772CE588AE03DD79`) passed build, `ctest` 2/2, `verify_res.py` 65/65, `verify_pages.py`, `verify_download.py`, `verify_dialogs.py` 70/70, `verify_gateway.py` 34/34, `verify_article.py` and `verify_deploy.py`; `silkcfg.dat` stayed at the backup hash `B0D83206...1521D08`.
+
+## Headline rows and article fill (0x13F4, verified 2026-11-29)
+
+The four texts above the article page are the gateway shard list, not static
+news. Evidence chain:
+
+- `sub_44C7C0(this+1324, launcher)` stores the parent, resizes the row vector
+  with `sub_44C420`, calls `sub_44C4A0` (rows), then creates the article dialog
+  (`0x278` bytes, template `0xAC` = 172) at spec 3 and hides it.
+- `sub_44C4A0` reads `sub_448A00(..., 5)` from `launcher\refresources.txt`,
+  which is `{ 5, 17, 21, 332, 17 }` ("article headline"). It creates exactly four
+  `CImgStaticWnd` controls (`0xD8` bytes, `sub_444A80`) at
+  `(17, 21 + 18*i, 349, 38 + 18*i)`, ids 0..3, and hides each one.
+- Each row loads `\\Launcher\\bg_N.dat` (the same variant as the main window),
+  `\\Launcher\\update_focus.dat` and `\\Launcher\\update_select.dat` through
+  `sub_445560` -> `sub_4451B0`. Both overlay bitmaps are 332x17x8bpp.
+- `sub_455C04` (SetWindowText) sets the caption and `sub_455C9E` shows the row;
+  a row only becomes visible once it has text.
+- `sub_444E80` (WM_PAINT): unselected rows blit the background slice at the
+  control's parent-relative origin (`sub_444D60` caches it), selected rows blit
+  `update_select.dat`; the caption uses Arial 12 (weight 600 and `RGB(255,255,255)`
+  when selected, weight 400 and `RGB(255,229,180)` otherwise) inside
+  `(14, 0, right, bottom)` with `DrawTextA` flags 52 (VCENTER|SINGLELINE|EXPANDTABS).
+- `sub_434AD0` (0x13F4) guards on `this+1416` (the review page flag, set when
+  `LauncherReview.dat` opens) and defers with `this+1420`; otherwise it calls
+  `sub_44C910(article, GetShardList())`, and when the vector is non-empty
+  `sub_434A30(this, 1)` shows page 1 and `sub_44C6D0(article, 0)` selects entry 0.
+- `sub_44C910` walks the shard vector, formats each entry through `sub_44BEE0`
+  (`sprintf("%d.%d %s", u16@58, u16@60, name)`), calls `sub_44C690(index, text)`
+  and advances the append counter at `this[12]`. `sub_44C690` indexes the row
+  vector at `+0x14/+0x18` and sets the text, so more than four shards would throw
+  `std::out_of_range`; the reconstruction clamps to four rows.
+- `sub_44C6D0(index)` deselects the previous row and sends `0x464` with `wParam 2`
+  to the new one (`sub_444D40` stores the state byte and invalidates).
+
+Reconstruction: `CImgStaticWnd` now carries the native row behaviour
+(`SetImages`, `SetSliceOrigin`, `SetRowText`, `SetSelected`, `SetRowIndex`, the
+`0x464` state message and the `0x471` click post). `CBSClientDlg` creates four
+hidden rows at spec 5, `0x13F4` fills them through
+`launcher::FormatArticleCaption` (unit-tested `"%d.%d %s"`), then shows page 1
+and selects row 0; `0x471` selects the clicked row.
+
+Live data flow, corrected in Phase 9: `0xA104` is the gateway's launcher article
+list, not a download abort. The wire format was proven from a 1356-byte capture
+(`a104.bin`):
+
+```
+u8   count
+per entry:
+  u16 len + title (cp949)
+  u16 len + body  (cp949, CRLF line endings, <br> is the drawer's break)
+  6 x u16        timestamp y, m, d, h, mi, s
+  u32            checksum
+```
+
+The capture parses exactly four entries (`Test 4 .. Test 1`, bodies 312/312/312/
+315 bytes, dated 2026-11-29) and `ParseArticleList` rejects any mismatch between
+the declared count and the consumed bytes. The 1356-byte payload plus its 64-byte
+zero tail is kept as `tools\re\fixtures\a104_article_list.bin` and re-parsed by
+`tools\re\verify_article_wire.py`. The old `OnMsgServerList` (0xA101) and
+`OnMsgDownloadAbort` (0xA104) handlers were removed; `0xA101` is never registered
+by the shipped launcher in this flow. The caption is article month/day plus
+title, so `FormatShardCaption` was replaced by `FormatArticleCaption`.
+
+Article page rendering matched against the shipped launcher pixel for pixel:
+
+- the page blits its own `(15, 99)` slice of the launcher background and draws
+  `window_update.dat` (332x23) as the "Notice" caption bar;
+- the body is white text in a box inset 10 px from the page left, starting 30 px
+  below the page top and clipped at the scroll column (x 313);
+- the drawer font is `UIC_STT_FONTNAME` resolved through the launcher text table
+  (Arial) at 12 px; the native lays the body out on a 19 px line pitch and wraps
+  at the page width, so eleven `Test` words fill 281 px and the twelfth starts
+  the next line;
+- `CImgScrollBar` (sub_444600) is the composed native control: `scroll_up` /
+  `scroll_down` carry three 16 px frames (normal, focus, pressed),
+  `scroll_move.dat` is the thumb and `scroll_back*.dat` the track; the bar is
+  created hidden and only appears when the body is taller than the text box.
+
+Deviations and limits recorded here:
+
+- The native review-page guard (`this+1416` / `this+1420`) has no counterpart
+  because `Launcher\LauncherReview.dat` is absent from `Media.pk2`; the article
+  list handler always applies.
+- `sub_44C690` indexes the row vector and throws `std::out_of_range` past four
+  articles; the reconstruction clamps to four rows.
+- The real patch-file transfer (`CDownloadMgr` / `fileTransMgr`, opcode `0x6004`)
+  is still not exercised: the article list arrives on the `0xA100 -> 0x6104 ->
+  0xA104` exchange, so no patch files are requested by this gateway.
+
+Runtime proof (`tools\re\verify_article.py`): the four rows exist at
+`(350, 176)`, `(350, 194)`, `(350, 212)`, `(350, 230)`, each `332x17`; with the
+gateway online all four carry `11.29 <title>` captions and are visible, the page
+opens on `0x13F4`, its rendered body has white pixels inside the text box, and
+`0x470` hides the page again. A screen capture of the reconstruction matches the
+shipped launcher's article page: identical eight wrapped lines at y 132, 151,
+170, 189, 208, 227, 246 and 265 with spans 281/21/281/281/281/47/281/73.
+
+## Patch transfer leg (Phase 10)
+
+`CFileTransMgr::OnFileTransferEvent` imports a completed download through
+`CPackerFM::ImportCompletedFile`, and `CUncompZlib::DecompressFile` expands
+`[u32 unpackedSize][zlib stream]` payloads first. Both legs are now covered by
+`launcher_selftest` (`CheckFileTransferImport`): it mounts a temporary client
+root, imports 4096 plain bytes, decompresses the 19-byte zlib fixture for
+`"ABCDEFGH" x 8`, and compares the written files byte for byte. The test needs
+`GFXFileManager.dll`, so the test target copies the built DLL beside itself.
+
+Bug fixed in the completion path: `OnMsgDownloadComplete` used to hand `nullptr`
+to `OnFileTransferEvent`, so a real transfer could never decompress or import
+anything. The native code passes the session's sink file (`CSession+36`), which
+the reconstruction now exposes as `CNetEngine::GetOpenFile(sessionId)`.
+
+Live gateway behaviour, measured against the running server (account DB
+`SRO_VT_ACCOUNT`, patch metadata in `_ModuleVersion` / `_ModuleVersionFile`):
+
+- `_ModuleVersionFile` is empty on this server, so the gateway answers `0xA100`
+  with `result=1` (client up to date) and the article list follows.
+- Inserting one `_ModuleVersionFile` row and raising `_ModuleVersion.nVersion`
+  to 2 changes nothing while `LastFullVersion_SR_Client` stays 1: the shipped
+  gateway compares the launcher version against that full-version value.
+- Raising `LastFullVersion_SR_Client` to 2 makes the gateway answer `result=2`
+  with `errCode=5`, i.e. "full client required". Both the shipped 32-bit
+  launcher and the reconstruction render the same prompt, `UILM_MSG_DETECTED_PATCH_DIABLE`
+  ("You have to install the full client. ...") in the `Silkroad Onlone` dialog,
+  which proves the `0xA100` error path end to end.
+- The patch-list branch (`result=2`, `errCode=2`, file list, `0x6004` transfer)
+  is unreachable with this gateway configuration: the server has no patch
+  generation setup (`Patch_Internal` is empty, no `download_files` payloads, no
+  registered patch server beyond the local `DownloadServer.exe`), so the file
+  transfer itself stays an evidence limit for the wire protocol. Everything
+  downstream of the received bytes is proven by the selftest above.
+
+The live experiment was reverted: `_ModuleVersionFile` is empty again, every
+`_ModuleVersion.nVersion` is 1, `Server.cfg` matches its backup
+(`4ABD7D14632E7C510960EDCFA7CBA03C5BC31D8B4DA97FD0828634A019EEB507`), the
+`download_files` fixture is deleted, and both services were restarted.
+
+## Patch client leg against a live patch list (Phase 11)
+
+Module 9 is `SR_Client` in this server's `_ModuleVersion` table. With one
+`_ModuleVersionFile` row (module 9, version 2, `patch_test.txt`, 304 bytes) the
+gateway sends the real patch reply: `0xA100 result=2, errCode=2`, then the ansi
+download-server IP, `u16` port, `u32` target version (=2) and one file record
+(index, name, dir, size, packed flag). The reconstruction parsed the list
+exactly (`patch_test.txt`, 304 bytes), which is the first end-to-end proof of
+the client half of the patch message.
+
+Three client bugs surfaced and were fixed on the way:
+
+- `CFileTransMgr::Initialize` was called with an empty client root, because
+  `ClientNetPatchProgress::clientRoot` is only filled by the "DownloadServer"
+  identify path. `OnMsgPatchInfo` now falls back to
+  `ClientNetSharedState::clientRootDir`, which `StartupAndConnect` already
+  stores.
+- `CPackerFM::MountRoot` opened every container in mode 1 and failed on
+  `Media.pk2`; the shipped archives accept mode 0 (the launcher's own
+  `OpenContainer("Media.pk2", "169841", 0)`), after which the client directory
+  and all five pk2 archives mount.
+- The launcher never opened the download-server session named in the patch
+  reply, so `StartTransfers` could never run. `OnMsgPatchInfo` now connects to
+  that address and points `activeSessionId` at the new session; the existing
+  `OnMsgServerIdentify("DownloadServer")` handler then builds the request list
+  and starts the transfer.
+
+Limit: this machine's patch pipeline is not configured (`Patch_Internal` has no
+payloads, no `Patch_Internal_Comp` is generated and the `DownloadServer` keeps
+no patch relay), so the download server closes the connection right after
+accept (`0x1001` then `0x1002`) without its `0x2001` identify. The `0x6004`
+transfer therefore still cannot be completed against this server; everything
+downstream of the received bytes is covered by `CheckFileTransferImport`.
+
+The experiment was reverted again: the `_ModuleVersionFile` row is deleted,
+`_ModuleVersion` is back to version 1, `Patch_Internal` is empty and the
+services were restarted.
+
+
+## Patch transfer end to end (Phase 12)
+
+The server side now carries a real patch: module 9 version 2 (`_ModuleVersion`
+row `Test1`, valid) with 55 `_ModuleVersionFile` records and the payloads in
+`Patch_Internal`, `Patch_Internal_Comp` and `download_files\9_22`. Against that
+setup the launcher performs the whole exchange:
+
+1. `0xA100 result=2 errCode=2` -> download server `192.168.1.120`:`15881`,
+   target version 2, 55 file records (`sro_client.exe` first, 4,273,707 bytes).
+2. `0x6104` acknowledgement to the gateway (4-byte body, matching the native
+   writer at `0x40AB77`).
+3. A second session to the download server, `0x2001` identify, the server
+   answers `0x2001 "DownloadServer"` and the transfer loop starts.
+4. Per file: `0x6004 (index, offset)`, 4090-byte `0x1001` data chunks, a
+   one-byte `0xA004` status from the server, then the client's own one-byte
+   `0xA004` ack and the next `0x6004`.
+
+Every payload arrives as `[u32 uncompressedSize][zlib stream]`, is decoded and
+imported; the 55 imported files are byte-identical to `Patch_Internal`
+(`python tools/re/verify_patch_transfer.py --run` -> `patched files=55
+checked=55 missing=0 mismatch=0`). Root-level names are staged in `TempPath`
+(the native rule) and everything else keeps its relative path; all five pk2
+archives stay untouched because every record has `nToBePacked = 0`.
+
+Five client defects were found while finishing the leg:
+
+- `CSession::OpenFile` called `CSockStream::BeginFileTransfer`, which sets the
+  send-file loop and pushed a 4096-byte chunk of the empty sink at the server
+  right after `0x6004`. The download server dropped the session on it. Opening
+  a sink no longer enters the send loop.
+- `OnMsgDownloadComplete` read a `sessionId`/`fileId` pair from `0xA004`, but
+  the server sends a single status byte; the over-read tripped `/GS`
+  (`0xc0000409` in `ucrtbase`). The handler now reads that byte.
+- `CSockStream::OnSessionMessage` closed the sink as soon as the last chunk
+  arrived, so `CNetEngine::GetOpenFile` returned `nullptr` at import time and
+  every import failed. The sink now stays open until `0xA004`.
+- `CloseFileOrSession(0, fileId)` left the session's active-file slot set, so
+  the next `OpenFileForSession` was refused and the transfer stalled after the
+  first file. It is now called with the session id.
+- The queue popped the finished file but never sent the next `0x6004`; the
+  completion handler now dispatches it.
+
+`verify_patch_transfer.py` is the repeatable proof: it maps every payload to its
+client destination (root files to `TempPath`), optionally runs
+`Silkroad_probe.exe`, and compares sizes and SHA-256. After the run the client
+was restored (loose patch trees deleted, `sro_client.exe` still
+`EB0F3094...`), the probe binary removed and the server left exactly as the
+operator configured it (`_ModuleVersion` 9/1 invalid + 9/2 `Test1` valid,
+`Patch_Internal` populated, gateway and download server running).
+
+Note for the UI verifiers: while the gateway advertises version 2 the launcher
+enters the patch flow instead of showing its pages, so `verify_pages.py` and
+`verify_article.py` are run with the module version temporarily back at 1.
+
+The operator then rolled the patch back and later re-uploaded a regenerated
+one, so the launcher has been checked in both states. Rolled back
+(`_ModuleVersion` module 9 at version 1, empty `_ModuleVersionFile`) the
+gateway answers `0xA100 result=1` and `verify_pages.py`, `verify_article.py`,
+`verify_download.py` and `verify_deploy.py` pass with no database toggle. With
+the regenerated patch (module 9 version 2, 55 records, different payloads: the
+dungeon files and `sro_client.exe` at 11,489,280 uncompressed bytes) the
+transfer again delivers 55/55 byte-identical files.
+
+One environment behaviour worth knowing: the first launcher start in the
+seconds right after a gateway restart writes nothing (the patch reply is
+missed), and the next start transfers normally. `verify_patch_transfer.py`
+therefore retries the launch while no destination file appears.
+
+## Closing the patch loop with the version file (Phase 13)
+
+The launcher reports its client version from `SV.T` inside `Media.pk2`
+(`LoadClientVersionInfo`: u32 plaintext length + the decimal text encrypted with
+Blowfish key `SILKROAD`, padded to 8 bytes). The gateway compares that value
+with `_ModuleVersion`, so a patch that only writes loose files leaves the client
+at version 1 and every launch patches again. Publishing `SV.T` inside the patch
+closes it:
+
+- `_ModuleVersionFile` gains a packed record for module 9 version 2:
+  `szFilename = SV.T`, `szPath = Media`, `nToBePacked = 1`, `nFileSize = 24`
+  (the zlib payload), with the compressed blob at
+  `download_files\9_22\media\sv.t`.
+- The client side had to be able to write into an archive. `CPackerFM::MountRoot`
+  now opens every mount read/write and only falls back to read-only, and the
+  launcher releases its own `Media.pk2` container for the duration of a patch
+  through `CClientNet::SetPatchContainerHook` (release on the patch reply,
+  reopen when the queue drains or the transfer fails).
+- `SplitMountAndInnerPath` then maps the record to `media.pk2` + `SV.T`, and
+  `CPackerFM::ImportCompletedFile` appends the 12-byte blob. `Media.pk2` grows
+  from 887,123,968 to 887,123,980 bytes and carries the updated entry
+  (`SR_Client` version 2), so the next launcher start gets `0xA100 result=1`.
+
+`launcher_selftest --make-svt <version> <path>` produces the blob with the same
+`CBlowFish` schedule the decoder uses and asserts the round trip. Maintenance
+rule: every time the module version is bumped, regenerate `SV.T`, re-compress it
+into the `download_files\<module>_<version>` tree and add the packed record,
+otherwise updated clients keep re-patching.
+
+`verify_patch_transfer.py` now knows about packed records (`--packed
+Media/SV.T`, excluded from the loose-file comparison) and asserts afterwards
+that a second launch does not rewrite any destination; the packed record is
+proven by that no-repatch check plus the archive growth.
+
+`verify_pages.py` and `verify_article.py` now report a precondition instead of a
+puzzling "pages not found" when the client is being patched: no page controls
+plus a `TempPath` staging directory in the client root means the launcher is
+mid-patch, and the scripts print `SKIP: client is mid-patch ...` with exit code
+2. The failing state itself was observed twice today (a stale client at SV.T 1
+against module version 2 leaves the launcher without its child pages); the skip
+branch cannot be reproduced while the client is already updated, so it will be
+exercised on the next version bump.
+
+Unrelated observation from trying to force that state: raising `_ModuleVersion`
+to 3 while `LastFullVersion_SR_Client` stayed at 1 produced no patch reply at
+all, even with 56 file rows copied to version 3 - the gateway treated the client
+(reporting 2) as up to date. Patch eligibility therefore also depends on
+`LastFullVersion_SR_Client`, not only on the module version; that experiment was
+reverted (module back to 2, the version-3 rows deleted, the SV.T payload
+restored).
+
+## Reference project checked: JellyBitz/SilkroadLauncher (C# / WPF)
+
+Evaluated as a possible source for the missing launcher page assets. Result: it
+cannot supply them, but it independently confirms three things this rebuild
+guessed correctly.
+
+**What it does not have.** The repository is a from-scratch WPF launcher with its
+own asset namespace: `Client Resources/media/launcher_wpf/` holds 58 `.dat`
+images plus `link_website.txt`, and `LauncherAssets` reads only
+`launcher_wpf/...` paths from `Media.pk2`. There is no `Launcher/LauncherReview.dat`,
+no `Launcher/*.dat`, and no binary release on GitHub, so the review/guide/movie
+pages stay blocked - the layout, text and scroll behaviour cannot be recovered
+from it. Its "guide" and "movie" buttons are decorative images that open
+`www.google.com` and `www.youtube.com` (MainWindow.xaml), i.e. placeholders, not
+the native in-launcher pages.
+
+**What it confirms (independent reimplementation, same wire protocol):**
+
+- Opcode table identical to ours: `0x6100`/`0xA100` patch, `0x6104`/`0xA104` web
+  notice, `0x6004` file request, `0x6005` ready, `0x1001` chunk, `0xA004` file
+  completed, `0x2001` identification, `0x5000`/`0x9000` handshake.
+- `0xA100 result = 2` layout matches `OnMsgPatchInfo`: `u8 errorCode`, ASCII ip,
+  `u16` port, `u32` target version, then per file `u8 1` + `u32 id`, ASCII name,
+  ASCII path, `u32 size`, `u8 importToPk2`.
+- `0x6004` request body is `u32 fileId` + `u32 offset`, and the reference also
+  always sends `offset = 0` (`RequestFileDownload`). So no third-party launcher
+  uses the resume path either; our unproven `seekOffset` branch is a fidelity
+  feature, not a server requirement.
+- The version file is written as a **root-level `SV.T` entry inside `Media.pk2`**
+  with Blowfish key `SILKROAD` over the decimal text and a `u32` byte-length
+  header. That is exactly the path our packed record produces
+  (`szPath = Media`, `szFilename = SV.T`), which is why the loop closed. The
+  reference pads the blob to 1024 bytes (`UpdateSilkroadVersion`) while the
+  shipped file uses an 8-byte block; our 12-byte blob decodes fine because the
+  reader honours the length header, so no padding change is needed.
+- Packed import path joins `szPath` and `szFilename` the same way we do
+  (`SplitMountAndInnerPath`): container = first path element + `.pk2`, inner path
+  = the rest.
+
+**One fidelity difference found.** The native launcher relaunches itself through
+`Replacer.exe` when the user answers "Yes" at the gateway-select retry prompt:
+`sub_437AB0` sets `this+1356 = 1` and copies the decoded gate port (`this+1388`)
+into `this+1360`, and `sub_4375F0` (shutdown) calls `sub_435380`, which builds
+`<clientRoot>\\Replacer.exe` and starts it with
+`"%s %s %d %ld %s"` = `Silkroad.exe`, `GetModuleHandleA(0)`, gate port and the
+client directory; a missing `Replacer.exe` raises `UILM_MSG_NOTEXITS_REPLACERFILE`,
+a failed `CreateProcessA` raises `UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE`. Our
+`OnGatewaySelect` shows both messages but leaves the launcher running, so a retry
+happens in-process instead of via a relaunch. Recorded in `.todo.md` as a
+fidelity gap; the retry itself works.
+
+## Phase 15: the launcher restart on the gateway-select prompt
+
+`sub_437AB0` answers a dropped gateway session with two boxes: the connect
+message (`UILM_MSG_SERVICE_GATEWAY_CONNECT`) and "Connection to the server has
+ended. Launcher will be restarted" (`UILM_MSG_SERVICE_GATEWAY_SELECT`, no
+placeholder, so the earlier `snprintf` with the error code was both wrong and
+unnecessary). A yes answer stores the decoded gate port, and `sub_4375F0` calls
+`sub_435380` on shutdown, which starts `<clientRoot>\\Replacer.exe` with
+`"%s %s %d %ld %s"`: the launcher file name, `GetModuleHandleA(0)`, the gate
+port and the client directory. A missing helper raises
+`UILM_MSG_NOTEXITS_REPLACERFILE`; a failed `CreateProcessA` raises
+`UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE` with `GetLastError()`.
+
+The rebuild now does the same (`Replacer.h/.cpp`, `CBSClientDlg::OnGatewaySelect`
+and `OnDestroy`). Two details came out of making it provable:
+
+- The notify that triggers the prompt (`0x13FB`) only fires when an *established*
+  session drops. Killing the gateway before the launcher connects yields
+  `0x13F1 wParam = 3` instead, i.e. the "server is undergoing inspection" box,
+  so a live check has to connect first and only then drop the session.
+- Message boxes created by this launcher expose their OK button with control id
+  `2` (a yes/no box shows `Yes`=6, `No`=7). Posted `WM_COMMAND IDOK` is ignored,
+  which is why the first automation attempts never dismissed a box; pressing the
+  button itself (`BM_CLICK` on the labelled child) works.
+
+The native helper is the actual self-updater, not a plain relauncher: its strings
+mention `Replace.pk`, `Media.pk2 file is damaged. Can't save version.` and
+`Failed to replace %s file`. Nothing in the patch pipeline produces `Replace.pk`,
+so the rebuild only reproduces the restart leg; adding a self-update package is a
+separate feature.
+
+Proof: `launcher_selftest` builds the command line, exercises the missing-helper
+branch, and starts this test binary standing in for the helper to compare the
+received argv (`Silkroad.exe|324337664|15779|C:\Users\ImPro\Downloads\Client`).
+`tools/re/verify_replacer.py` does the same through the real dialog: it waits for
+a clean connect, kills the gateway, answers both prompts and confirms the launcher
+exits and the helper starts with that argument list.
+
+## The second 0x6004 dword is reserved, not a resume offset
+
+The transfer request was documented as `u32 fileIndex` + `u32 seekOffset`, with
+the resume branch left unproven because no run ever produced a partial file. The
+source says there is nothing to prove:
+
+- Native `sub_40CA6C` (transfer dispatch) builds the request from the queue node:
+  `v9 = v6 + 2` points at the request struct, then two 4-byte writes follow -
+  `sub_406610(msg, 4, v9)` and `sub_406610(msg, 4, v9 + 4)`. The second dword is
+  read from the struct, never computed from a staged file.
+- Nothing in `Silkroad.exe.c` assigns that field. Every `FileTransferRequest` is
+  zero-initialised and only `fileIndex`, `destPath`, `expectedSize`, `flags` and
+  `userEntry` are filled (`ClientProcess.cpp`, `OnMsgPatchInfo`), so the wire
+  value is constant 0.
+- The `0xA100` file record carries `id`, name, path, size and `importToPk2` - no
+  offset - so a client could only invent one locally, and no implementation does.
+- The independent C# launcher sends a literal 0 as well (`RequestFileDownload`:
+  `WriteUInt32(file.ID); WriteUInt32(0);`).
+
+Conclusion: the field is reserved. `seekOffset` stays in `FileTransferRequest` to
+keep the record layout faithful, and the todo item about "exercising the resume
+path" is closed as a non-feature rather than an untested branch.
+
+## Phase 16: the mid-patch precondition as a tested predicate
+
+Both UI verifiers carried the same inline guard (`no controls && TempPath exists`),
+which meant the condition could only be exercised by catching a live patch. It now
+lives in `tools/re/verify_support.py` (`mid_patch`, `skip_if_mid_patch`) and that
+module runs a four-case truth table when executed directly:
+
+```
+ok: patching client, no pages -> True
+ok: patching client, pages visible -> False
+ok: clean client, no pages -> False
+ok: clean client, pages visible -> False
+```
+
+`verify_pages.py` and `verify_article.py` import the predicate, so the live
+patch-time behaviour and the proven condition cannot drift apart.
+
+## Phase 17: the review page is dead code, not a missing feature
+
+`sub_434330` only builds the third launcher page when
+`Launcher\\LauncherReview.dat` exists inside a mounted archive, and the guard is
+the flag at `this+1416`. The asset is not shipped: `verify_review_asset.py` probes
+the entry through `IFileManager::Open` in all ten archives available here - the
+live client (`Data`, `Map`, `Media`, `Music`, `Particles`) and the pristine
+32-bit copy under `original 32x` - and every one reports `absent`.
+
+That means the native review page could never open in any shipped client, so
+there is no layout, text or scroll behaviour to recover: the branch is dead code.
+The rebuild keeps the article page path (`sub_434AD0`) without the review guard,
+and the omission is now documented at that call site. The verifier exits 0 while
+the asset is absent and 1 if a future client carries it, which is the signal to
+reconstruct the page for real.

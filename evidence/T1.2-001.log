@@ -1,0 +1,8 @@
+$ python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\probe_cfg_ok.py
+(exit 0)
+
+before 23 03 00 00 00 01 00 00 00 00 05 00 00 00 04 00 00 02 02 00 01 00 02 01
+config controls: [('ok', '0x4f059a'), ('soundOn', '0x54130e'), ('soundOff', '0x6c138e'), ('g1check', '0x1a13bc'), ('g2check', '0x4a13d8'), ('resolution', '0x5613dc'), ('brightness', '0x1e14b4'), ('graphic1', '0x2814f4'), ('graphic2', '0x4515b6')]
+res count 11 sel 3
+after  23 03 00 00 00 01 00 00 00 20 03 00 00 58 02 00 00 03 04 01 01 00 02 01
+bytes 23 changed True

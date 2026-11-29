@@ -1,0 +1,90 @@
+# Task Plan
+
+## Goal
+Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays dump and native message maps: config dialog, division/article/download dialogs, gateway/event flow, and guide/movie behavior, while preserving the existing strict x64 build and deployed-client integrity.
+
+## Phase 1: Reconstruct CConfigWindow natively
+- [x] T1.1 Decode native config control creation and drawing anchors | accept: exact recoverable specs, rects, assets, and translated keys recorded in findings.md
+- [x] T1.2 Replace text config with native binary silkcfg.dat layout and committed parent message | accept: CConfigWindow reads/writes 23-byte format and posts WM_USER+0x470, wParam=2
+- [x] T1.3 Build dynamic asset-backed config controls and native text rendering | accept: controls at captured rects, asset images loaded, zero warnings in strict build
+- [x] T1.4 Verify config build/tests/resource integrity | accept: `cmake --build --preset x64-release --clean-first`, `ctest --preset x64-release`, `python tools\re\verify_res.py` all pass
+
+## Phase 2: Align remaining dialogs
+- [x] T2.1 Fix CDivisionWindow message map and native list/destroy behavior | accept: WM_USER+0x464 and WM_USER+0xBD0 handlers plus native destroy semantics
+- [x] T2.2 Align CArticleWindow and CDownloadWindow with native message maps | accept: WM_SETCURSOR/WM_TIMER/WM_LBUTTONDOWN/WM_COMMAND and WM_PAINT/WM_DESTROY behavior implemented
+- [x] T2.3 Verify dialog build/tests | accept: strict build and ctest pass
+
+## Phase 3: Launcher event flow
+- [x] T3.1 Decode native CBSClientDlg message map and handler bodies | accept: handlers 5104-5115, 2024, 1135-1137, 0x470, and guide/movie/home-page routes recorded
+- [x] T3.2 Implement event flow and config commit handling in CBSClientDlg | accept: message-map entries added and no speculative dialogs fabricated
+- [x] T3.3 Final build, tests, resources, deployment, and hash verification | accept: build/ctest/verify_res pass, deploy to Downloads\Client\Silkroad.exe, GFXFileManager hash unchanged
+
+## Phase 4: Evidence-backed limits
+- [x] T4.1 Verify missing assets and text source remain absent | accept: PK2 probe confirms LauncherReview.dat is missing while division assets and textuisystem.txt are present
+- [x] T4.2 Record unresolved visible-content gaps in findings and handoff | accept: findings.md records evidence-backed blockers and no fabricated UI
+
+## Phase 5: Gateway handshake
+- [x] T5.1 Decode SV.T/GATEPORT.TXT loading and gateway startup path | accept: sub_439AD0 field offsets, sub_438CA0/sub_439000 startup call, and 0x13F1..0x13FB handler bodies recorded in findings.md
+- [x] T5.2 Implement native startup validation and version/port decode | accept: UILM_MSG_FAILED_LOAD_VERSION and UILM_MSG_FAILED_LOAD_CONNECT_PORT paths plus SV.T unit test
+- [x] T5.3 Wire CClientNet gateway connection into CBSClientDlg | accept: StartupAndConnect called with "SR_Client", SV.T version, GATEPORT.TXT port, division channels; failure shows UILM_MSG_GATEWAY_NOT_IN_SERVICE / UILM_MSG_FAILED_INIT_NETENGINE
+- [x] T5.4 Map native client notifications 0x13F0..0x13FB | accept: message map matches native ids, download/patch messages drive CDownloadWindow, 0x7E8 starts the handshake
+- [x] T5.5 Verify gateway handshake, tests, resources, and deployment | accept: live TCP session to GATEPORT.TXT host, ctest 2/2, verify_res 65/65, deployed Silkroad.exe hash recorded
+
+## Phase 6: Native child pages and input routing
+- [x] T6.1 Decode the persistent option/article child pages and page-switch anchors | accept: sub_434590/sub_4346C0/sub_434A30/sub_434670/sub_434B80/sub_433750/sub_434550 bodies recorded in findings.md
+- [x] T6.2 Implement the persistent pages and the native page messages | accept: both pages created hidden at (15,99,332x231), WM_USER+0x46F/0x470/0x471 route to ShowPage/HidePage, command 1006 shows the option page after reloading silkcfg.dat
+- [x] T6.3 Implement native window identity and input routing | accept: caption "Silkroad Online Launcher", WM_NCHITTEST returns HTCLIENT, wheel forwarded to the article page
+- [x] T6.4 Verify pages, build, tests, resources, and deployment | accept: verify_pages.py passes, ctest 2/2, verify_res 65/65, verify_deploy.py clean with the new hash
+
+## Phase 7: Native download strip
+- [x] T7.1 Decode the patch strip anchors | accept: sub_43E8D0/sub_441020/sub_440EC0/sub_440B80/sub_445A00/sub_445E00/sub_441060/sub_43E740/sub_440380/sub_43F9A0 behavior recorded in findings.md
+- [x] T7.2 Implement the spec-2 strip and its two gauges | accept: CDownloadWindow moves to (0,376,700,43), paints bitmap_g.dat, hosts CProgress children 145/146 at specs 7/8 with gauge.dat
+- [x] T7.3 Implement the native gauge paint and progress routing | accept: CProgress draws black cell + stretched gauge + centred caption, 0x13F5/0x13F6/0x13F7/0x13F8 update it
+- [x] T7.4 Verify the strip, build, tests, resources, and deployment | accept: verify_download.py passes, ctest 2/2, verify_res 65/65, verify_deploy.py clean with the new hash
+
+## Phase 8: Headline rows and article fill (0x13F4)
+- [x] T8.1 Decode the spec-5 headline list and selection protocol | accept: sub_44C7C0/sub_44C4A0/sub_444E80/sub_44BEE0/sub_44C910/sub_444D00/sub_434AD0 behavior and the raw message-id convention recorded in findings.md
+- [x] T8.2 Implement the four headline rows | accept: CBSClientDlg creates four hidden CImgStaticWnd rows at spec 5 (17,21,332,17) stride 18 with the bg_N slice and update_select.dat plate
+- [x] T8.3 Route 0x13F4, 0x471 and the row selection message | accept: 0x13F4 fills "%d.%d %s" captions, shows page 1 and selects row 0; 0x471 selects the clicked row; all launcher notifications use the raw native ids
+- [x] T8.4 Verify the rows, build, tests, resources, and deployment | accept: verify_article.py passes, ctest 2/2, verify_res 65/65, verify_dialogs 70/70, verify_gateway 34/34, verify_pages/verify_download pass, verify_deploy.py clean with the new hash
+
+## Phase 9: Gateway article list and native article page
+- [x] T9.1 Decode the 0xA104 article list and retire the 0xA101/abort reading | accept: count/u16 title/u16 body/6x u16 timestamp/u32 checksum format proven on the 1356-byte capture and the correction recorded in findings.md
+- [x] T9.2 Implement the article list path end to end | accept: CClientProcess::OnMsgArticleList + ParseArticleList fill ClientSharedState::articles, CClientNet::GetArticleList exposes them, and 0x13F4 captions read "%d.%d title"
+- [x] T9.3 Rebuild the article page against the shipped launcher | accept: window_update.dat caption, background slice, 12 px UIC_STT_FONTNAME body on a 19 px pitch wrapped at page width, CImgScrollBar composed from the scroll_* dat files
+- [x] T9.4 Verify the article flow, build, tests, resources, and deployment | accept: verify_article.py 0 failures with populated rows and body pixels, ctest 2/2, verify_res 65/65, all page verifiers pass, verify_deploy.py clean with the new hash
+
+## Phase 10: Patch transfer leg
+- [x] T10.1 Decode and match the 0xA100 patch error paths against the live gateway | accept: result=2/errCode=5 renders the same full-client prompt as the shipped launcher, errCode mapping recorded in findings.md
+- [x] T10.2 Hand the completed download sink to the transfer manager | accept: OnMsgDownloadComplete passes CNetEngine::GetOpenFile(sessionId) into CFileTransMgr::OnFileTransferEvent instead of nullptr
+- [x] T10.3 Prove the import and decompression legs offline | accept: launcher_selftest imports plain and zlib-packed payloads into a temporary client root and compares the written bytes
+- [x] T10.4 Verify build, tests, verifiers, and deployment | accept: ctest 2/2 with the transfer test, verify_article/verify_pages/verify_download green, verify_deploy.py clean with the new hash
+
+## Phase 11: Patch client leg against a live patch list
+- [x] T11.1 Capture the real 0xA100 patch reply and confirm the parsed file list | accept: result=2/errCode=2 with ip/port/target version and one 304-byte record parsed as patch_test.txt, recorded in findings.md
+- [x] T11.2 Fix the client root and container mode used by the transfer manager | accept: Initialize falls back to ClientNetSharedState::clientRootDir and CPackerFM::MountRoot mounts the client dir plus all pk2 archives
+- [x] T11.3 Open the download-server session from the patch reply | accept: OnMsgPatchInfo connects to the advertised address and the DownloadServer identify path becomes reachable
+- [x] T11.4 Verify build, tests, verifiers, and deployment after the patch-leg fixes | accept: ctest 2/2, all verifiers green, verify_deploy.py clean with the new hash
+
+## Phase 12: Live patch transfer
+- [x] T12.1 Complete the 0x6004 exchange against the real patch payloads | accept: 55 of 55 records requested and received from the download server, each decoded from [u32 size][zlib] and imported
+- [x] T12.2 Fix the sink lifetime and per-file dispatch in the transfer leg | accept: the sink stays open until 0xA004, CloseFileOrSession uses the session id, and every completion dispatches the next 0x6004
+- [x] T12.3 Prove the imported bytes match the published patch | accept: python tools/re/verify_patch_transfer.py --run reports patched files=55 checked=55 missing=0 mismatch=0
+- [x] T12.4 Verify build, tests, verifiers, and deployment after the patch leg | accept: ctest 2/2 with zero warnings, verify_res/verify_dialogs/verify_gateway/verify_pages/verify_download/verify_article/verify_article_wire green, verify_deploy.py clean
+- [x] T12.5 Re-verify against the regenerated patch payloads | accept: python tools/re/verify_patch_transfer.py --run reports 55/55 byte-identical after the operator re-uploaded the patch
+
+## Phase 13: Close the patch loop
+- [x] T13.1 Publish the client version file inside the patch | accept: packed _ModuleVersionFile record for Media/SV.T plus download_files\9_22\media\sv.t; Media.pk2 grows by the 12-byte blob
+- [x] T13.2 Let the launcher write packed records into the pk2 archive | accept: MountRoot opens mounts read/write with a read-only fallback and the launcher releases Media.pk2 through SetPatchContainerHook
+- [x] T13.3 Prove the loop is closed | accept: python tools/re/verify_patch_transfer.py --run reports 55/55 loose files identical and a second launch does not patch
+- [x] T13.4 Verify build, tests, verifiers and deployment after the version-file change | accept: ctest 2/2 with the --make-svt mode, all verifiers green, verify_deploy.py clean
+
+## Phase 14: Operator documentation
+- [x] T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | accept: README.md covers every verifier, the deploy hashes and the version-bump sequence
+- [x] T14.2 Keep a live todo list beside the plan | accept: horus_todo.py list reports the finished milestones and the open gaps
+## Phase 15: Gateway-select relaunch
+- [x] T15.1 Restart the launcher through Replacer.exe after the gateway-select prompt | accept: sub_435380 port with the native argument list, both failure texts, unit check plus a live dialog run
+## Phase 16: Verifier precondition
+- [x] T16.1 Prove the mid-patch guard instead of leaving it unexercised | accept: one shared predicate with a four-case truth table, used by both UI verifiers
+## Phase 17: Review page resolved as dead code
+- [x] T17.1 Prove the review-page asset is absent from every archive | accept: Launcher\\LauncherReview.dat probed in all client and pristine archives, all absent

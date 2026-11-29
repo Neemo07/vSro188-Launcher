@@ -1,0 +1,30 @@
+$ python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\probe_cfg.py
+(exit 0)
+
+windows: [('0xaa1372', '#32770', '')]
+main-child 0x2e05b4 Button '' 1000 (859, 500, 168, 30)
+main-child 0x5e08b6 Button '' 1001 (761, 223, 88, 40)
+main-child 0x38047e Button '' 1002 (758, 503, 91, 23)
+main-child 0x9c015a Button '' 1006 (368, 503, 103, 23)
+main-child 0x2615da Button '' 1012 (488, 503, 115, 23)
+main-child 0x7515ee Button '' 1003 (617, 503, 115, 23)
+option button: {'hwnd': 10223962, 'cls': 'Button', 'text': '', 'left': 368, 'top': 503, 'width': 103, 'height': 23, 'id': 1006}
+after-child 0x2e05b4 Button '' 1000 (859, 500, 168, 30)
+after-child 0x5e08b6 Button '' 1001 (761, 223, 88, 40)
+after-child 0x38047e Button '' 1002 (758, 503, 91, 23)
+after-child 0x9c015a Button '' 1006 (368, 503, 103, 23)
+after-child 0x2615da Button '' 1012 (488, 503, 115, 23)
+after-child 0x7515ee Button '' 1003 (617, 503, 115, 23)
+after-child 0x4615b6 #32770 '' 0 (348, 254, 332, 231)
+after-child 0x63161a Button '' 1009 (564, 522, 66, 40)
+after-child 0x2914f4 Button '' 1009 (494, 445, 56, 29)
+after-child 0x521520 Button '' 1 (530, 411, 20, 20)
+after-child 0x1f14b4 Button '' 2 (590, 411, 20, 20)
+after-child 0x9314be Button '' 7 (380, 336, 20, 20)
+after-child 0x5713dc Button '' 8 (530, 336, 20, 20)
+after-child 0xe51418 ComboBox '' 3 (380, 304, 112, 20)
+after-child 0x1b13bc ComboBox '' 9 (530, 304, 112, 20)
+after-child 0x55130e ComboBox '' 10 (380, 358, 112, 20)
+after-child 0x7e0638 ComboBox '' 5 (530, 358, 112, 20)
+config 0x4615b6 ''
+saved C:\Users\ImPro\AppData\Local\Temp\opencode\new_config.bmp

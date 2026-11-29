@@ -1,0 +1,15 @@
+$ python -X utf8 tools\re\verify_divisioninfo.py
+(exit 0)
+
+Launcher\bg_division_1.dat: size=34472
+Launcher\bg_division_2.dat: size=34472
+Launcher\bg_division_3.dat: size=34472
+Launcher\division_1.dat: size=10580
+Launcher\division_2.dat: size=10580
+Launcher\division_3.dat: size=10580
+Launcher\division_select.dat: size=1056
+Launcher\new_scroll_down.dat: size=2276
+Launcher\LauncherReview.dat: MISSING
+server_dep\Silkroad\TextData\textuisystem.txt: size=1040428
+divisioninfo.txt: type=22 count=1 entries=[('DIV01', ['192.168.1.120'])] consumed=31/31
+failures=0

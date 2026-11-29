@@ -1,0 +1,9 @@
+$ python tools\re\verify_article_wire.py
+(exit 0)
+
+payload=1420 count=4 consumed=1356 padding=64
+  11.29 'Test 4' body=312B checksum=0x389FD980
+  11.29 'Test 3' body=312B checksum=0x01C9C380
+  11.29 'Test 2' body=312B checksum=0x29B92700
+  11.29 'Test 1' body=315B checksum=0x232AAF80
+failures=0

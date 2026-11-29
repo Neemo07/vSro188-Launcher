@@ -1,0 +1,193 @@
+#pragma once
+
+// Native File: Silkroad/Launcher/app/Managers.cpp (header companion)
+// RTTI classes: CAutoFileManager, CStringProcess, CMemBufManager, CTextStringManager,
+// CArticleManager, CDivisionManager, CToolBarManager, CDownloadMgr.
+
+#include <afxwin.h>
+
+#include "ClientNet.h"
+
+#include <cstdint>
+#include <list>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+class IFileManager;
+
+class CAutoFileManager {
+public:
+    CAutoFileManager() noexcept = default;
+    ~CAutoFileManager() = default;
+
+    bool LoadText(const std::string& path, std::string& out);
+    bool SaveText(const std::string& path, const std::string& text);
+};
+
+namespace launcher {
+
+std::string ConvertAnsi(const std::string& input);
+std::string StripLineEndings(const std::string& input);
+std::vector<std::string> SplitLines(const std::string& text);
+
+// byte_4BAF66: one of bg_1/bg_2/bg_3 for the main window and the matching
+// bg_division_1/bg_division_2/bg_division_3 for the division window.
+uint8_t BackgroundVariant();
+void SetBackgroundVariant(uint8_t variant);
+
+// byte_4BAF65: selected division persisted at
+// HKLM\SOFTWARE\Joymax\<application>\Division, where <application> is
+// "Silkroad", "Silkroad_TestIn" or "Silkroad_TestExt" chosen by the
+// division-info type byte. 0xFF means "no saved selection".
+constexpr uint8_t kNoDivision = 0xFF;
+uint8_t ReadSavedDivision(const std::string& application);
+bool WriteSavedDivision(const std::string& application, uint8_t index);
+const char* DivisionApplicationName(uint8_t type);
+
+// SV.T is a length-prefixed Blowfish blob keyed with "SILKROAD"; GATEPORT.TXT
+// is the ASCII gateway port (sub_439AD0).
+struct SClientVersionInfo {
+    uint16_t gatePort{0};
+    uint32_t version{0};
+};
+
+enum class EClientVersionError {
+    None,
+    VersionFile,
+    PortFile,
+    PortInvalid,
+};
+
+bool DecodeClientVersion(const void* svtBytes, size_t bytes, uint32_t& version);
+bool LoadClientVersionInfo(IFileManager* files, SClientVersionInfo& out,
+                           EClientVersionError& error);
+
+} // namespace launcher
+
+class CMemBufManager {
+public:
+    CMemBufManager() noexcept = default;
+    ~CMemBufManager() = default;
+
+    void Reset();
+    void Append(const void* data, size_t bytes);
+    const std::vector<std::byte>& Buffer() const noexcept { return m_buffer; }
+
+private:
+    std::vector<std::byte> m_buffer;
+};
+
+class CTextStringManager {
+public:
+    CTextStringManager() noexcept = default;
+    virtual ~CTextStringManager() = default;
+
+    void Add(std::string key, std::string text);
+    std::optional<std::string> Find(const std::string& key) const;
+    std::string Resolve(const std::string& key) const;
+    void Clear();
+
+private:
+    std::map<std::string, std::string, std::less<>> m_strings;
+};
+
+CTextStringManager& LauncherTextStrings();
+bool LoadLauncherTextStrings(IFileManager* files);
+
+struct SArticle {
+    std::string title;
+    std::string body;
+    std::string date;
+};
+
+class CArticleManager {
+public:
+    CArticleManager() noexcept = default;
+    ~CArticleManager() = default;
+
+    void Clear();
+    void Add(SArticle article);
+    const std::vector<SArticle>& Articles() const noexcept { return m_articles; }
+
+private:
+    std::vector<SArticle> m_articles;
+};
+
+struct SDivisionEntry {
+    std::string name;
+    std::string innerIp;
+    std::string outerIp;
+    uint16_t    port{0};
+    bool        test{false};
+    // +60 in the native 64-byte record; 100000.0f renders as "N/A".
+    float       ping{100000.0f};
+};
+
+namespace launcher {
+
+// sub_438330: one gateway list node per division channel, in file order.
+std::list<DivisionEntry> BuildGatewayCandidates(const SDivisionEntry& entry);
+
+// sub_44BEE0: headline caption "%d.%d %s" from the article month/day and title.
+std::string FormatArticleCaption(uint16_t month, uint16_t day, const std::string& title);
+
+} // namespace launcher
+
+class CDivisionManager {
+public:
+    CDivisionManager() noexcept = default;
+    ~CDivisionManager() = default;
+
+    static CDivisionManager& Instance();
+
+    void Clear();
+    bool Load(IFileManager* files, const std::string& path);
+    const std::vector<SDivisionEntry>& Entries() const noexcept { return m_entries; }
+    uint8_t Type() const noexcept { return m_type; }
+
+private:
+    std::vector<SDivisionEntry> m_entries;
+    uint8_t m_type{0};
+};
+
+struct SToolBarButtonSpec {
+    std::string image;
+    int32_t     command{0};
+    CRect       rect{};
+};
+
+class CToolBarManager {
+public:
+    CToolBarManager() noexcept = default;
+    ~CToolBarManager() = default;
+
+    static CToolBarManager& Instance();
+
+    void Clear();
+    void Add(SToolBarButtonSpec spec);
+    const std::vector<SToolBarButtonSpec>& Buttons() const noexcept { return m_buttons; }
+
+private:
+    std::vector<SToolBarButtonSpec> m_buttons;
+};
+
+class CDownloadMgr {
+public:
+    CDownloadMgr() noexcept = default;
+    virtual ~CDownloadMgr() = default;
+
+    virtual bool Start(IFileManager* files, const std::string& url, const std::string& target);
+    virtual void Cancel();
+    void Reset() noexcept {
+        m_done = false;
+        m_received = 0;
+    }
+    virtual bool IsDone() const noexcept { return m_done; }
+    virtual int64_t BytesReceived() const noexcept { return m_received; }
+
+protected:
+    bool    m_done{false};
+    int64_t m_received{0};
+};

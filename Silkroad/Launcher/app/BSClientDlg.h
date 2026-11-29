@@ -1,0 +1,130 @@
+#pragma once
+
+// Native File: Silkroad/Launcher/app/BSClientDlg.cpp (header companion)
+// RTTI class: CBSClientDlg (vtable 0x004957BC, 88 slots).
+// Message map: 0x00495918, 28 own handlers + 29-button base map.
+// Anchors: 0x00439E50 (OnInitDialog), 0x00439AA0 (dtor),
+//          0x004342A0 (DoDataExchange), 0x00439E40 (GetMessageMap).
+
+#include "StdAfx.h"
+#include "Resource.h"
+
+#include "ClientNet.h"
+#include "Dialogs.h"
+#include "LauncherControls.h"
+#include "Managers.h"
+#include "Replacer.h"
+
+class CBSClientDlg : public CDialog {
+public:
+    enum { IDD = IDD_BSCLIENTDLG };
+
+    CBSClientDlg(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
+    ~CBSClientDlg() override;
+
+    static CBSClientDlg* Instance() noexcept { return s_instance; }
+
+    [[nodiscard]] IFileManager* Files() const noexcept { return m_files; }
+    void SetFiles(IFileManager* files) noexcept { m_files = files; }
+
+    void RefreshAssets();
+
+protected:
+    void DoDataExchange(CDataExchange* dx) override;
+    BOOL OnInitDialog() override;
+    BOOL OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) override;
+    afx_msg int  OnCreate(LPCREATESTRUCT create);
+    afx_msg void OnDestroy();
+    afx_msg BOOL OnEraseBkgnd(CDC* dc);
+    afx_msg HCURSOR OnQueryDragIcon();
+    afx_msg void OnTimer(UINT_PTR eventId);
+    afx_msg void OnClose();
+    afx_msg void OnStart();
+    afx_msg void OnOption();
+    afx_msg void OnHomePage();
+    afx_msg void OnGuide();
+    afx_msg void OnMovie();
+    afx_msg void OnDivision();
+    afx_msg void OnUpdate();
+    afx_msg void OnExit();
+    afx_msg LRESULT OnGameMessage(WPARAM, LPARAM);
+    afx_msg LRESULT OnClientNotify(WPARAM, LPARAM);
+    afx_msg LRESULT OnPatchReset(WPARAM, LPARAM);
+    afx_msg LRESULT OnPatchProgress(WPARAM, LPARAM);
+    afx_msg LRESULT OnPatchFile(WPARAM, LPARAM);
+    afx_msg LRESULT OnPatchComplete(WPARAM, LPARAM);
+    afx_msg LRESULT OnPatchFailed(WPARAM, LPARAM);
+    afx_msg LRESULT OnClientShutdown(WPARAM, LPARAM);
+    afx_msg LRESULT OnGatewaySelect(WPARAM, LPARAM);
+    afx_msg LRESULT OnPageShow(WPARAM, LPARAM);
+    afx_msg LRESULT OnPageHide(WPARAM, LPARAM);
+    afx_msg LRESULT OnArticleOpen(WPARAM, LPARAM);
+    afx_msg LRESULT OnArticleList(WPARAM, LPARAM);
+    afx_msg BOOL OnMouseWheel(UINT flags, short delta, CPoint point);
+    afx_msg LRESULT OnNcHitTest(CPoint point);
+    afx_msg LRESULT OnConfigCommitted(WPARAM, LPARAM);
+    afx_msg LRESULT OnDivisionClosed(WPARAM, LPARAM);
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    void LoadLauncherAssets();
+    bool LoadServerConfig();
+    bool ConnectGateway();
+    void CreateClientWindows();
+    void CreateHeadlineRows();
+    void FillHeadlineRows();
+    void SelectHeadlineRow(uint8_t index);
+    void ShowPage(uint8_t index);
+    void HidePage();
+    void CloseClient();
+    void CloseLauncher();
+    void ShowLauncherError(const char* key);
+    void OpenLink(uint16_t index);
+    bool DetectOtherClient();
+    bool LaunchClient();
+    const std::vector<std::byte>* Asset(const char* name) const;
+    bool LoadDib(CDIB& target, const char* name) const;
+    bool LoadBackground(CDIB& target) const;
+    CRect ButtonRect(int32_t id) const;
+    void ConfigureButtons();
+
+    static CBSClientDlg* s_instance;
+
+    static constexpr UINT_PTR kLauncherTimer = 0xBF;
+    static constexpr UINT kLauncherTimerPeriodMs = 0x36EE80;
+
+    IFileManager* m_files{nullptr};
+    HANDLE        m_clientMutex{nullptr};
+    HANDLE        m_launcherMutex{nullptr};
+    CClientNet    m_clientNet;
+    CProgress     m_progress;
+    CDivisionInfoButton m_divisionButton;
+    CDlgHoverButton     m_startButton;
+    CDlgHoverButton     m_toolbarButtons[7];
+    CDivisionWindow* m_divisionWindow{nullptr};
+    CDownloadWindow* m_downloadWindow{nullptr};
+    CConfigWindow*   m_configWindow{nullptr};
+    CArticleWindow*  m_articleWindow{nullptr};
+    CImgStaticWnd    m_headlineRows[4];
+    CWnd*            m_pages[4]{nullptr, nullptr, nullptr, nullptr};
+    uint8_t          m_pageIndex{launcher::kNoDivision};
+    CString       m_agreementText;
+    std::string   m_clientRoot;
+    bool          m_initialized{false};
+    bool          m_patchPending{false};
+    bool          m_mediaReleased{false};
+    bool          m_restartOnExit{false};
+    uint8_t       m_randomBackground{0};
+    uint8_t       m_divisionType{0};
+    uint8_t       m_divisionIndex{launcher::kNoDivision};
+    uint8_t       m_serviceType{0};
+    uint8_t       m_connectedChannel{launcher::kNoDivision};
+    uint16_t      m_gatePort{0};
+    uint16_t      m_restartGatePort{0};
+    uint32_t      m_clientVersion{0};
+    uint32_t      m_patchTargetVersion{0};
+    std::map<uint16_t, std::string> m_linkUrls;
+    CDIB          m_sceneBackground;
+    std::unordered_map<std::string, std::vector<std::byte>> m_assetBytes;
+};

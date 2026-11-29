@@ -1,0 +1,941 @@
+// Native File: Silkroad/Launcher/app/BSClientDlg.cpp
+// VAs:
+//   0x00439E50 OnInitDialog (mutex "Silkroad Client"/"Silkroad Online Launcher",
+//        sub_438DB0 bg/patch loaders, sub_439AD0 SV.T config, sub_432AA0 anti-multi-client,
+//        sub_437C70 asset load, sub_434330 LauncherReview.dat, timer 0xBF)
+//   0x00439AA0 destructor, 0x004342A0 DoDataExchange, 0x004320C0 OnCmdMsg,
+//   0x00433530 WM_QUERYDRAGICON (0x37), handlers 1000..1012 and 0x13F0..0x13FB.
+
+#include "BSClientDlg.h"
+
+#include "GFXFileManager/GFXFileManagerAPI.hpp"
+
+#include <tlhelp32.h>
+
+#include <array>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+CBSClientDlg* CBSClientDlg::s_instance = nullptr;
+
+namespace {
+
+constexpr std::array<const char*, 19> kLauncherAssets = {
+    "start.dat", "option.dat", "exit.dat", "guide.dat", "movie.dat",
+    "bg_1.dat", "bg_2.dat", "bg_3.dat", "patch.dat", "window_update.dat",
+    "window_option.dat", "window_close.dat", "soundbox.dat", "config_box.dat",
+    "config_graphic.dat", "config_resolution.dat", "config_bright.dat",
+    "gauge.dat", "update_select.dat",
+};
+
+// Spec 5 in launcher\refresources.txt: { 5, 17, 21, 332, 17 } "article
+// headline". sub_44C4A0 creates four rows and advances by height + 1.
+constexpr int32_t kHeadlineLeft = 17;
+constexpr int32_t kHeadlineTop = 21;
+constexpr int32_t kHeadlineWidth = 332;
+constexpr int32_t kHeadlineHeight = 17;
+constexpr int32_t kHeadlineStride = kHeadlineHeight + 1;
+constexpr uint8_t kHeadlineCount = 4;
+
+// sub_44C6D0 / sub_444D40: row selection state (2 selected, 0 cleared).
+constexpr UINT kRowSelectMessage = 0x464;
+
+constexpr const char* kClientMutexName = "Silkroad Client";
+constexpr const char* kLauncherMutexName = "Silkroad Online Launcher";
+
+// Every launcher message box formats the resolved UILM_MSG_* template with the
+// native sprintf arguments (sub_439000, sub_438540, sub_4379B0, sub_437B30).
+void ShowLauncherText(const char* key, const char* title, UINT flags, ...) {
+    const std::string text = LauncherTextStrings().Resolve(key);
+    char buffer[1024]{};
+    va_list args;
+    va_start(args, flags);
+    std::vsnprintf(buffer, sizeof(buffer), text.c_str(), args);
+    va_end(args);
+    ::MessageBoxA(nullptr, buffer, title, flags);
+}
+
+} // namespace
+
+CBSClientDlg::~CBSClientDlg() {
+    if (m_clientMutex) {
+        CloseHandle(m_clientMutex);
+        m_clientMutex = nullptr;
+    }
+    if (m_launcherMutex) {
+        CloseHandle(m_launcherMutex);
+        m_launcherMutex = nullptr;
+    }
+    if (s_instance == this) {
+        s_instance = nullptr;
+    }
+}
+
+void CBSClientDlg::DoDataExchange(CDataExchange* dx) {
+    CDialog::DoDataExchange(dx);
+    DDX_Control(dx, ID_LAUNCHER_START, m_startButton);
+    DDX_Control(dx, ID_LAUNCHER_OPTION, m_toolbarButtons[0]);
+    DDX_Control(dx, ID_LAUNCHER_GUIDE, m_toolbarButtons[1]);
+    DDX_Control(dx, ID_LAUNCHER_MOVIE, m_toolbarButtons[2]);
+    DDX_Control(dx, ID_LAUNCHER_EXIT, m_toolbarButtons[3]);
+    DDX_Control(dx, ID_LAUNCHER_HOME, m_toolbarButtons[4]);
+}
+BOOL CBSClientDlg::OnInitDialog() {
+    CDialog::OnInitDialog();
+    s_instance = this;
+
+    m_clientMutex = CreateMutexA(nullptr, FALSE, kClientMutexName);
+    m_launcherMutex = CreateMutexA(nullptr, FALSE, kLauncherMutexName);
+
+    if (!m_files) {
+        AfxMessageBox(_T("Failed To Initialize FileManager."), MB_ICONSTOP);
+        EndDialog(IDABORT);
+        return FALSE;
+    }
+
+    CRect windowRect;
+    GetWindowRect(&windowRect);
+    MoveWindow(windowRect.left, windowRect.top, 700, 419, TRUE);
+
+    char modulePath[MAX_PATH]{};
+    GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+    m_clientRoot = std::filesystem::path(modulePath).parent_path().string();
+
+    LoadLauncherAssets();
+    LoadBackground(m_sceneBackground);
+    ConfigureButtons();
+    if (!LoadServerConfig()) {
+        EndDialog(IDABORT);
+        return FALSE;
+    }
+
+    // sub_455C04: the launcher window keeps the native caption.
+    SetWindowTextA("Silkroad Online Launcher");
+    CreateClientWindows();
+
+    // sub_439E50: exactly one division connects directly; otherwise the
+    // division window is shown and 0x7E8 starts the gateway handshake.
+    if (CDivisionManager::Instance().Entries().size() > 1) {
+        m_divisionIndex = launcher::kNoDivision;
+        m_divisionWindow = new CDivisionWindow(this);
+        if (m_divisionWindow->Create(CDivisionWindow::IDD, this)) {
+            m_divisionWindow->ShowWindow(SW_SHOW);
+        } else {
+            delete m_divisionWindow;
+            m_divisionWindow = nullptr;
+        }
+    }
+
+    if (!DetectOtherClient()) {
+        AfxMessageBox(_T("Detected Abnormal Process..(System Error)"), MB_ICONSTOP | MB_ICONEXCLAMATION);
+        EndDialog(IDABORT);
+        return FALSE;
+    }
+
+    if (m_divisionIndex != launcher::kNoDivision) {
+        ConnectGateway();
+    }
+
+    SetTimer(kLauncherTimer, kLauncherTimerPeriodMs, nullptr);
+    m_initialized = true;
+    return TRUE;
+}
+
+BOOL CBSClientDlg::OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) {
+    return CDialog::OnCmdMsg(code, id, extra, handler);
+}
+
+int CBSClientDlg::OnCreate(LPCREATESTRUCT create) {
+    return CDialog::OnCreate(create);
+}
+
+void CBSClientDlg::OnDestroy() {
+    KillTimer(kLauncherTimer);
+    m_clientNet.Shutdown();
+    m_pages[1] = nullptr;
+    m_pages[2] = nullptr;
+    m_pages[3] = nullptr;
+    if (m_downloadWindow != nullptr) {
+        m_downloadWindow->DestroyWindow();
+        delete m_downloadWindow;
+        m_downloadWindow = nullptr;
+    }
+    if (m_configWindow != nullptr) {
+        m_configWindow->DestroyWindow();
+        delete m_configWindow;
+        m_configWindow = nullptr;
+    }
+    if (m_articleWindow != nullptr) {
+        m_articleWindow->DestroyWindow();
+        delete m_articleWindow;
+        m_articleWindow = nullptr;
+    }
+    if (m_divisionWindow != nullptr) {
+        m_divisionWindow->DestroyWindow();
+        delete m_divisionWindow;
+        m_divisionWindow = nullptr;
+    }
+    // sub_4375F0: the gateway-select answer hands the restart to Replacer.exe.
+    // The native helper reports a missing or broken file through two texts.
+    if (m_restartOnExit) {
+        const launcher::SReplacerResult result =
+            launcher::LaunchReplacer(m_clientRoot, m_restartGatePort);
+        if (result.error == launcher::EReplacerError::MissingFile) {
+            ShowLauncherText("UILM_MSG_NOTEXITS_REPLACERFILE", "Silkroad Online", MB_ICONHAND);
+        } else if (result.error == launcher::EReplacerError::SpawnFailed) {
+            ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE", "Silkroad Online",
+                             MB_ICONHAND, static_cast<int>(result.lastError));
+        }
+        m_restartOnExit = false;
+    }
+    CDialog::OnDestroy();
+}
+
+BOOL CBSClientDlg::OnEraseBkgnd(CDC* dc) {
+    CRect rect;
+    GetClientRect(&rect);
+    if (m_sceneBackground.Bitmap()) {
+        m_sceneBackground.Draw(dc->m_hDC, 0, 0, rect.Width(), rect.Height());
+    } else {
+        dc->FillSolidRect(&rect, RGB(0, 0, 0));
+    }
+    return TRUE;
+}
+
+HCURSOR CBSClientDlg::OnQueryDragIcon() {
+    return static_cast<HCURSOR>(GetIcon(FALSE));
+}
+
+void CBSClientDlg::OnTimer(UINT_PTR eventId) {
+    if (eventId == kLauncherTimer) {
+        RefreshAssets();
+    }
+}
+
+void CBSClientDlg::OnClose() {
+    if (m_launcherMutex) {
+        CloseHandle(m_launcherMutex);
+        m_launcherMutex = nullptr;
+    }
+    EndDialog(IDCANCEL);
+}
+
+void CBSClientDlg::OnStart() {
+    if (LaunchClient()) {
+        EndDialog(IDOK);
+    } else {
+        AfxMessageBox(_T("Failed to execute client."), MB_ICONSTOP);
+    }
+}
+
+void CBSClientDlg::OnOption() {
+    // sub_434B80: the option page is the persistent config child window.
+    if (m_pageIndex == 2) {
+        return;
+    }
+    ShowPage(2);
+    if (m_configWindow != nullptr) {
+        m_configWindow->Reload();
+    }
+}
+
+void CBSClientDlg::OnHomePage() {
+    OpenLink(1);
+}
+
+void CBSClientDlg::OnGuide() {
+    OpenLink(3);
+}
+
+void CBSClientDlg::OnMovie() {
+    OpenLink(2);
+}
+
+void CBSClientDlg::OpenLink(uint16_t index) {
+    const auto it = m_linkUrls.find(index);
+    if (it == m_linkUrls.end() || it->second.empty()) {
+        return;
+    }
+    if (reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open", "IEXPLORE.EXE",
+                                                 it->second.c_str(), nullptr, SW_SHOWNORMAL)) < 32) {
+        ::MessageBoxA(nullptr, "Explorer Execute ERROR", "Silkroad Online", MB_OK);
+    }
+}
+
+void CBSClientDlg::OnDivision() {
+    CDivisionWindow dlg(this);
+    dlg.DoModal();
+}
+
+LRESULT CBSClientDlg::OnDivisionClosed(WPARAM, LPARAM) {
+    if (m_divisionWindow != nullptr) {
+        m_divisionWindow->DestroyWindow();
+        delete m_divisionWindow;
+        m_divisionWindow = nullptr;
+    }
+    m_divisionIndex = launcher::ReadSavedDivision(
+        launcher::DivisionApplicationName(m_divisionType));
+    RefreshAssets();
+    // sub_439640: the selected division starts the gateway handshake unless a
+    // session is already being established.
+    if (!m_clientNet.GetConnectingFlag()) {
+        ConnectGateway();
+    }
+    return 0;
+}
+
+void CBSClientDlg::OnUpdate() {
+    RefreshAssets();
+}
+
+void CBSClientDlg::OnExit() {
+    EndDialog(IDCANCEL);
+}
+
+// sub_434590 + sub_4346C0: the option page (IDD_CONFIG, id 0x9C, spec 6) and the
+// article page (IDD_ARTICLE, id 0xAC, spec 3) live as hidden child windows.
+void CBSClientDlg::CreateClientWindows() {
+    // sub_44C7C0: the four headline rows are created before the article page.
+    CreateHeadlineRows();
+
+    m_configWindow = new CConfigWindow(this, m_files);
+    m_configWindow->SetBackground(&m_sceneBackground, CPoint(15, 99));
+    if (m_configWindow->Create(CConfigWindow::IDD, this)) {
+        m_configWindow->ShowWindow(SW_HIDE);
+        m_pages[2] = m_configWindow;
+        m_pages[3] = m_configWindow;
+    } else {
+        delete m_configWindow;
+        m_configWindow = nullptr;
+    }
+
+    m_articleWindow = new CArticleWindow(this);
+    m_articleWindow->SetBackground(&m_sceneBackground, CPoint(15, 99));
+    CDIB caption;
+    if (LoadDib(caption, "window_update.dat")) {
+        m_articleWindow->SetCaption(std::move(caption));
+    }
+    if (m_articleWindow->Create(CArticleWindow::IDD, this)) {
+        m_articleWindow->ShowWindow(SW_HIDE);
+        m_pages[1] = m_articleWindow;
+    } else {
+        delete m_articleWindow;
+        m_articleWindow = nullptr;
+    }
+}
+
+// sub_44C4A0: four hidden headline rows at spec 5. Each row paints the slice of
+// the launcher background under it (sub_444E80) and swaps to update_select.dat
+// while selected.
+void CBSClientDlg::CreateHeadlineRows() {
+    for (uint8_t i = 0; i < kHeadlineCount; ++i) {
+        const int32_t top = kHeadlineTop + static_cast<int32_t>(i) * kHeadlineStride;
+        const CRect rect(kHeadlineLeft, top, kHeadlineLeft + kHeadlineWidth, top + kHeadlineHeight);
+        if (!m_headlineRows[i].Create(nullptr, WS_CHILD | SS_LEFT, rect, this, i)) {
+            continue;
+        }
+        CDIB background;
+        LoadBackground(background);
+        CDIB selection;
+        LoadDib(selection, "update_select.dat");
+        m_headlineRows[i].SetRowIndex(i);
+        m_headlineRows[i].SetSliceOrigin(CPoint(rect.left, rect.top));
+        m_headlineRows[i].SetImages(std::move(background), std::move(selection));
+        m_headlineRows[i].ShowWindow(SW_HIDE);
+    }
+}
+
+// sub_44C910: row captions are "%d.%d %s" from the article month/day and title.
+// The native loop indexes rows 0..3 only, so extra articles are skipped.
+void CBSClientDlg::FillHeadlineRows() {
+    const std::vector<ArticleEntry>* articles = m_clientNet.GetArticleList();
+    if (articles == nullptr) {
+        return;
+    }
+    uint8_t row = 0;
+    for (const ArticleEntry& article : *articles) {
+        if (row >= kHeadlineCount) {
+            break;
+        }
+        m_headlineRows[row].SetRowText(
+            launcher::FormatArticleCaption(article.month, article.day, article.title));
+        ++row;
+    }
+}
+
+// sub_44C6D0: exactly one row carries the selection plate and the article page
+// renders that entry's body (sub_44DA10).
+void CBSClientDlg::SelectHeadlineRow(uint8_t index) {
+    if (index >= kHeadlineCount) {
+        return;
+    }
+    for (uint8_t i = 0; i < kHeadlineCount; ++i) {
+        m_headlineRows[i].SendMessage(kRowSelectMessage, i == index ? 2 : 0, 0);
+    }
+    const std::vector<ArticleEntry>* articles = m_clientNet.GetArticleList();
+    if (m_articleWindow != nullptr && articles != nullptr && index < articles->size()) {
+        m_articleWindow->SetArticle((*articles)[index].body);
+    }
+}
+
+// sub_434A30: show one page after hiding the current one.
+void CBSClientDlg::ShowPage(uint8_t index) {
+    if (index >= 4 || m_pages[index] == nullptr) {
+        return;
+    }
+    if (m_pageIndex < 4 && m_pages[m_pageIndex] != nullptr) {
+        HidePage();
+    }
+    m_pages[index]->ShowWindow(SW_SHOW);
+    m_pageIndex = index;
+}
+
+// sub_434670: hide the active page and mark none selected.
+void CBSClientDlg::HidePage() {
+    if (m_pageIndex < 4 && m_pages[m_pageIndex] != nullptr) {
+        m_pages[m_pageIndex]->ShowWindow(SW_HIDE);
+    }
+    m_pageIndex = 0;
+}
+
+// sub_433750: the whole client area is hit-tested as HTCLIENT.
+LRESULT CBSClientDlg::OnNcHitTest(CPoint) {
+    return HTCLIENT;
+}
+
+// sub_434550: wheel input belongs to the article page when it exists.
+BOOL CBSClientDlg::OnMouseWheel(UINT flags, short delta, CPoint point) {
+    if (m_articleWindow != nullptr) {
+        m_articleWindow->SendMessage(WM_MOUSEWHEEL,
+                                     MAKEWPARAM(flags, static_cast<WORD>(delta)),
+                                     MAKELPARAM(point.x, point.y));
+    }
+    return CDialog::OnMouseWheel(flags, delta, point);
+}
+
+// 0x46F: page switch request.
+LRESULT CBSClientDlg::OnPageShow(WPARAM wParam, LPARAM) {
+    ShowPage(static_cast<uint8_t>(wParam));
+    return 0;
+}
+
+// 0x470: hide the active page (posted by the option page after a commit).
+LRESULT CBSClientDlg::OnPageHide(WPARAM, LPARAM) {
+    HidePage();
+    RefreshAssets();
+    return 0;
+}
+
+// 0x471: open the article page with the requested entry.
+LRESULT CBSClientDlg::OnArticleOpen(WPARAM wParam, LPARAM) {
+    const uint8_t index = static_cast<uint8_t>(wParam);
+    if (index < 4) {
+        ShowPage(1);
+        SelectHeadlineRow(index);
+    }
+    return 0;
+}
+
+// sub_434AD0: the gateway article list fills the headline rows, then the
+// article page is shown with its first entry selected. The native review-page
+// guard (this+1416) is deliberately absent: sub_434330 only builds that page
+// when Launcher\LauncherReview.dat exists, and no shipped archive carries it
+// (verify_review_asset.py probes every pk2), so the branch is dead code.
+LRESULT CBSClientDlg::OnArticleList(WPARAM, LPARAM) {
+    FillHeadlineRows();
+    const std::vector<ArticleEntry>* articles = m_clientNet.GetArticleList();
+    if (articles == nullptr || articles->empty()) {
+        return 0;
+    }
+    ShowPage(1);
+    SelectHeadlineRow(0);
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnConfigCommitted(WPARAM, LPARAM) {
+    HidePage();
+    RefreshAssets();
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnGameMessage(WPARAM, LPARAM) {
+    // sub_421B50: game packets addressed to the launcher are dropped.
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
+    switch (wParam) {
+        case 1:
+            ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_DIRECTX", "Silkroad Online", MB_ICONHAND);
+            break;
+        case 2: {
+            ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
+            if (m_downloadWindow == nullptr) {
+                m_downloadWindow = new CDownloadWindow(this);
+                if (!m_downloadWindow->Create(CDownloadWindow::IDD, this)) {
+                    delete m_downloadWindow;
+                    m_downloadWindow = nullptr;
+                }
+            }
+            const std::string* gateway = m_clientNet.GetGatewayIpPtr();
+            const std::list<DownloadPatchFile*>* files = m_clientNet.GetPatchFileList();
+            const uint32_t patchFiles = files != nullptr ? static_cast<uint32_t>(files->size()) : 0;
+            const bool started = m_downloadWindow != nullptr &&
+                                 m_downloadWindow->Begin(gateway != nullptr ? *gateway : std::string(),
+                                                         patchFiles);
+            if (started) {
+                m_clientNet.RequestShardList();
+            } else {
+                char text[128]{};
+                std::snprintf(text, sizeof(text),
+                              "Download Manager Init Failed with [ error_code = (%d)]", 1);
+                ::MessageBoxA(nullptr, text, "Silkroad Online", MB_ICONHAND);
+            }
+            break;
+        }
+        case 3:
+            ShowLauncherText("UILM_MSG_GATEWAY_NOT_IN_SERVICE", "Silkroad Online",
+                             MB_ICONWARNING, "http://");
+            break;
+        case 4:
+            ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_MODULE", "WARNING", MB_ICONHAND);
+            break;
+        case 5: {
+            const std::string text = LauncherTextStrings().Resolve("UILM_MSG_DETECTED_PATCH_DIABLE");
+            const int answer = ::MessageBoxA(nullptr, text.c_str(), "Silkroad Onlone",
+                                             MB_YESNO | MB_ICONWARNING);
+            if (answer == IDYES) {
+                const auto link = m_linkUrls.find(5);
+                const intptr_t opened = link == m_linkUrls.end()
+                    ? 0
+                    : reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open", "IEXPLORE.EXE",
+                                                              link->second.c_str(), nullptr,
+                                                              SW_SHOWNORMAL));
+                if (opened < 32) {
+                    ShowLauncherText("UILM_MSG_FAILED_EXECUTE_EXPLORER", "Silkroad Online", MB_OK);
+                }
+            }
+            CloseLauncher();
+            break;
+        }
+        default:
+            break;
+    }
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnPatchReset(WPARAM, LPARAM) {
+    if (m_downloadWindow != nullptr) {
+        m_downloadWindow->Reset();
+    }
+    ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnPatchProgress(WPARAM, LPARAM lParam) {
+    const auto* progress = reinterpret_cast<const ClientNetPatchProgress*>(lParam);
+    if (progress == nullptr || m_downloadWindow == nullptr) {
+        return 0;
+    }
+    const std::string current = progress->currentFile != nullptr
+                                    ? std::string(progress->currentFile->fileName)
+                                    : std::string();
+    m_downloadWindow->SetProgress(progress->overallPercent, current, progress->currentFilePercent);
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnPatchFile(WPARAM, LPARAM lParam) {
+    const auto* file = reinterpret_cast<const DownloadPatchFile*>(lParam);
+    if (file == nullptr || m_downloadWindow == nullptr) {
+        return 0;
+    }
+    m_downloadWindow->SetCurrentFile(file->fileName);
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnPatchComplete(WPARAM, LPARAM lParam) {
+    if (m_downloadWindow != nullptr) {
+        m_downloadWindow->Complete();
+    }
+    m_patchPending = true;
+    m_patchTargetVersion = static_cast<uint32_t>(lParam);
+    // sub_437C00: an active session keeps running, otherwise the launcher
+    // releases the engine.
+    if (m_clientNet.GetConnectingFlag() && m_clientNet.RequestCharacterList()) {
+        return 0;
+    }
+    CloseClient();
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnPatchFailed(WPARAM, LPARAM lParam) {
+    ShowLauncherText("UILM_MSG_FAILED_PATCH", "Silkroad Online", MB_ICONHAND,
+                     static_cast<int>(lParam));
+    CloseLauncher();
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnClientShutdown(WPARAM, LPARAM) {
+    CloseClient();
+    return 0;
+}
+
+LRESULT CBSClientDlg::OnGatewaySelect(WPARAM wParam, LPARAM) {
+    ShowLauncherText("UILM_MSG_SERVICE_GATEWAY_CONNECT", "Silkroad Online", MB_ICONHAND,
+                     static_cast<int>(wParam));
+    // sub_437AB0: the retry text carries no placeholder, and a "yes" answer
+    // records the gate port so shutdown can restart the launcher through
+    // Replacer.exe instead of retrying inside this process.
+    const std::string text = LauncherTextStrings().Resolve("UILM_MSG_SERVICE_GATEWAY_SELECT");
+    const int answer = ::MessageBoxA(nullptr, text.c_str(), "Silkroad Online", MB_YESNO);
+    if (answer == IDYES) {
+        m_restartOnExit   = true;
+        m_restartGatePort = m_gatePort;
+    }
+    CloseClient();
+    CloseLauncher();
+    return 0;
+}
+
+void CBSClientDlg::LoadLauncherAssets() {
+    for (const auto* asset : kLauncherAssets) {
+        const std::string path = std::string("Launcher\\") + asset;
+        const int32_t handle = m_files->Open(path.c_str(), 0, 0);
+        if (handle < 0) {
+            continue;
+        }
+        const uint32_t size = m_files->GetFileSize(handle, nullptr);
+        std::vector<std::byte> data(size);
+        uint32_t read = 0;
+        m_files->Read(handle, data.data(), size, &read);
+        data.resize(read);
+        m_files->Close(handle);
+        m_assetBytes[path] = std::move(data);
+    }
+    m_randomBackground = launcher::BackgroundVariant();
+}
+
+const std::vector<std::byte>* CBSClientDlg::Asset(const char* name) const {
+    const std::string path = std::string("Launcher\\") + name;
+    const auto it = m_assetBytes.find(path);
+    return it == m_assetBytes.end() ? nullptr : &it->second;
+}
+
+bool CBSClientDlg::LoadDib(CDIB& target, const char* name) const {
+    const auto* bytes = Asset(name);
+    return bytes != nullptr && target.LoadFromMemory(bytes->data(), bytes->size());
+}
+
+bool CBSClientDlg::LoadBackground(CDIB& target) const {
+    const char* name = m_randomBackground == 0 ? "bg_1.dat"
+                     : (m_randomBackground == 1 ? "bg_2.dat" : "bg_3.dat");
+    return LoadDib(target, name);
+}
+
+CRect CBSClientDlg::ButtonRect(int32_t id) const {
+    switch (id) {
+        case ID_LAUNCHER_START:  return CRect(526, 345, 694, 375);
+        case ID_LAUNCHER_EXIT:   return CRect(425, 348, 516, 371);
+        case ID_LAUNCHER_MOVIE:  return CRect(284, 348, 399, 371);
+        case ID_LAUNCHER_OPTION: return CRect(35, 348, 138, 371);
+        case ID_LAUNCHER_GUIDE:  return CRect(155, 348, 270, 371);
+        default:                 return CRect();
+    }
+}
+
+bool CBSClientDlg::LoadServerConfig() {
+    if (!m_files) {
+        return false;
+    }
+    if (!CDivisionManager::Instance().Load(m_files, "divisioninfo.txt")) {
+        ShowLauncherError("UILM_MSG_FAILED_LOAD_CLIENT");
+        return false;
+    }
+    m_divisionType = CDivisionManager::Instance().Type();
+    const size_t divisions = CDivisionManager::Instance().Entries().size();
+    m_divisionIndex = divisions == 1 ? 0 : launcher::ReadSavedDivision(
+        launcher::DivisionApplicationName(m_divisionType));
+
+    launcher::SClientVersionInfo version;
+    launcher::EClientVersionError versionError = launcher::EClientVersionError::None;
+    if (!launcher::LoadClientVersionInfo(m_files, version, versionError)) {
+        switch (versionError) {
+            case launcher::EClientVersionError::VersionFile:
+                ShowLauncherError("UILM_MSG_FAILED_LOAD_VERSION");
+                break;
+            case launcher::EClientVersionError::PortFile:
+                ShowLauncherError("UILM_MSG_FAILED_LOAD_CONNECT_PORT");
+                break;
+            case launcher::EClientVersionError::PortInvalid:
+                ShowLauncherError("UILM_MSG_INVALID_CONNECT_PORT");
+                break;
+            case launcher::EClientVersionError::None:
+                break;
+        }
+        return false;
+    }
+    m_gatePort = version.gatePort;
+    m_clientVersion = version.version;
+    m_serviceType = CDivisionManager::Instance().Type();
+
+    // launcher\reflinkurl.txt: { <index>, "<url>" } entries (sub_439170).
+    const int32_t handle = m_files->Open("launcher\\reflinkurl.txt", 0x80000000, 0);
+    if (handle < 0) {
+        return true;
+    }
+    const uint32_t size = m_files->GetFileSize(handle, nullptr);
+    std::string text(size, '\0');
+    uint32_t read = 0;
+    m_files->Read(handle, text.data(), size, &read);
+    m_files->Close(handle);
+    text.resize(read);
+
+    size_t pos = 0;
+    while ((pos = text.find('{', pos)) != std::string::npos) {
+        const size_t comma = text.find(',', pos);
+        const size_t quote = text.find('"', pos);
+        if (comma == std::string::npos || quote == std::string::npos || quote < comma) {
+            ++pos;
+            continue;
+        }
+        const std::string number = text.substr(pos + 1, comma - pos - 1);
+        const size_t end = text.find('"', quote + 1);
+        if (end == std::string::npos) {
+            break;
+        }
+        const unsigned long index = std::strtoul(number.c_str(), nullptr, 10);
+        if (index > 0 && index <= 0xFFFF) {
+            m_linkUrls[static_cast<uint16_t>(index)] = text.substr(quote + 1, end - quote - 1);
+        }
+        pos = end + 1;
+    }
+    return true;
+}
+
+void CBSClientDlg::ShowLauncherError(const char* key) {
+    ShowLauncherText(key, "Silkroad Online", MB_ICONHAND);
+}
+
+// sub_438CA0 / sub_439000: opens the gateway session for the selected division.
+bool CBSClientDlg::ConnectGateway() {
+    if (m_divisionIndex == launcher::kNoDivision) {
+        return false;
+    }
+    const auto& entries = CDivisionManager::Instance().Entries();
+    if (static_cast<size_t>(m_divisionIndex) >= entries.size()) {
+        return false;
+    }
+    const SDivisionEntry& entry = entries[m_divisionIndex];
+
+    // sub_438330 flattens the division channels into one list node per
+    // address; CClientNet walks the list until a session connects.
+    std::list<DivisionEntry> divisions = launcher::BuildGatewayCandidates(entry);
+    if (divisions.empty()) {
+        return false;
+    }
+
+    ::SetCurrentDirectoryA(m_clientRoot.c_str());
+    m_clientNet.BindWindowHandle(GetSafeHwnd());
+    // A patch can write straight into a pk2 archive, so the Media container the
+    // launcher keeps open has to be released for the duration of the transfer.
+    m_clientNet.SetPatchContainerHook([this](bool release) {
+        if (!m_files) {
+            return;
+        }
+        if (release) {
+            if (!m_mediaReleased) {
+                m_files->CloseContainer();
+                m_mediaReleased = true;
+            }
+        } else if (m_mediaReleased) {
+            const std::string media =
+                (std::filesystem::path(m_clientRoot) / "Media.pk2").string();
+            m_files->OpenContainer(media.c_str(), "169841", 0);
+            m_mediaReleased = false;
+        }
+    });
+    const uint32_t clientTag = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetSafeHwnd()));
+    const uint8_t result = m_clientNet.StartupAndConnect(
+        1, clientTag, m_serviceType, "SR_Client", m_clientVersion, divisions,
+        &m_connectedChannel, m_gatePort, m_clientRoot.c_str(), 0, false);
+    if (result == 0) {
+        return true;
+    }
+    if (result == 9) {
+        ShowLauncherText("UILM_MSG_GATEWAY_NOT_IN_SERVICE", "Silkroad Online",
+                         MB_ICONWARNING, "http://");
+    } else {
+        ShowLauncherText("UILM_MSG_FAILED_INIT_NETENGINE", "Silkroad Online", MB_ICONWARNING,
+                         static_cast<int>(result), static_cast<int>(::GetLastError()));
+    }
+    return false;
+}
+
+// sub_4375F0: releases the launcher timers, child windows and engine.
+void CBSClientDlg::CloseClient() {
+    KillTimer(kLauncherTimer);
+    m_pages[1] = nullptr;
+    m_pages[2] = nullptr;
+    m_pages[3] = nullptr;
+    if (m_downloadWindow != nullptr) {
+        m_downloadWindow->DestroyWindow();
+        delete m_downloadWindow;
+        m_downloadWindow = nullptr;
+    }
+    if (m_configWindow != nullptr) {
+        m_configWindow->DestroyWindow();
+        delete m_configWindow;
+        m_configWindow = nullptr;
+    }
+    if (m_articleWindow != nullptr) {
+        m_articleWindow->DestroyWindow();
+        delete m_articleWindow;
+        m_articleWindow = nullptr;
+    }
+    if (m_divisionWindow != nullptr) {
+        m_divisionWindow->DestroyWindow();
+        delete m_divisionWindow;
+        m_divisionWindow = nullptr;
+    }
+    m_clientNet.Shutdown();
+}
+
+// sub_437C40: teardown followed by the launcher exit.
+void CBSClientDlg::CloseLauncher() {
+    CloseClient();
+    EndDialog(IDABORT);
+}
+
+bool CBSClientDlg::DetectOtherClient() {
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    const DWORD self = GetCurrentProcessId();
+    bool ok = true;
+    BOOL more = Process32FirstW(snapshot, &entry);
+    while (more) {
+        if (entry.th32ProcessID != self && entry.th32ProcessID != 0 &&
+            _wcsicmp(entry.szExeFile, L"Silkroad.exe") == 0) {
+            HANDLE process = OpenProcess(PROCESS_ALL_ACCESS, FALSE, entry.th32ProcessID);
+            if (process) {
+                DWORD exitCode = 0;
+                GetExitCodeProcess(process, &exitCode);
+                ok = TerminateProcess(process, exitCode) != FALSE;
+                CloseHandle(process);
+            }
+        }
+        more = Process32NextW(snapshot, &entry);
+    }
+    CloseHandle(snapshot);
+    return ok;
+}
+
+bool CBSClientDlg::LaunchClient() {
+    char modulePath[MAX_PATH]{};
+    GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+    std::filesystem::path exe = std::filesystem::path(modulePath).parent_path() / "sro_client.exe";
+    if (!std::filesystem::exists(exe)) {
+        return false;
+    }
+    char hwndBuffer[32]{};
+    std::snprintf(hwndBuffer, sizeof(hwndBuffer), "%llu",
+                  static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(GetSafeHwnd())));
+    // sub_4351D0: "<dir>\sro_client.exe <hwnd> /<divisiontype> <division> <language>".
+    const std::string args = exe.string() + " " + hwndBuffer + " /" +
+                             std::to_string(m_divisionType) + " " +
+                             std::to_string(m_divisionIndex) + " 255";
+    STARTUPINFOA startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    std::vector<char> mutableArgs(args.begin(), args.end());
+    mutableArgs.push_back('\0');
+    const BOOL created = CreateProcessA(exe.string().c_str(), mutableArgs.data(), nullptr, nullptr,
+                                        FALSE, 0, nullptr, nullptr, &startup, &process);
+    if (!created) {
+        return false;
+    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return true;
+}
+
+void CBSClientDlg::RefreshAssets() {
+    Invalidate();
+    for (CWnd* child : {static_cast<CWnd*>(&m_startButton), static_cast<CWnd*>(&m_toolbarButtons[0]),
+                        static_cast<CWnd*>(&m_toolbarButtons[1]), static_cast<CWnd*>(&m_toolbarButtons[2]),
+                        static_cast<CWnd*>(&m_toolbarButtons[3]), static_cast<CWnd*>(&m_toolbarButtons[4])}) {
+        child->Invalidate();
+    }
+}
+
+
+void CBSClientDlg::ConfigureButtons() {
+    struct ButtonSpec {
+        int32_t id;
+        const char* asset;
+        int32_t slot;
+    };
+    const std::array<ButtonSpec, 6> specs = {{
+        {ID_LAUNCHER_OPTION, "option.dat", 0},
+        {ID_LAUNCHER_GUIDE,  "guide.dat",  1},
+        {ID_LAUNCHER_MOVIE,  "movie.dat",  2},
+        {ID_LAUNCHER_EXIT,   "exit.dat",   3},
+        {ID_LAUNCHER_HOME,   "homepage_1.dat", 4},
+        {ID_LAUNCHER_START,  "start.dat",  5},
+    }};
+    for (const auto& spec : specs) {
+        const auto* bytes = Asset(spec.asset);
+        CDlgHoverButton& button = spec.slot == 5 ? m_startButton : m_toolbarButtons[spec.slot];
+        if (bytes != nullptr) {
+            CDIB normal, focus, pressed;
+            normal.LoadFrameFromMemory(bytes->data(), bytes->size(), 0, 3);
+            focus.LoadFrameFromMemory(bytes->data(), bytes->size(), 1, 3);
+            pressed.LoadFrameFromMemory(bytes->data(), bytes->size(), 2, 3);
+            button.SetImages(std::move(normal), std::move(focus), std::move(pressed));
+        }
+        CRect rect = ButtonRect(spec.id);
+        if (!rect.IsRectEmpty()) {
+            button.MoveWindow(rect);
+        }
+        button.ShowWindow(spec.id == ID_LAUNCHER_HOME ? SW_HIDE : SW_SHOW);
+    }
+}
+
+BEGIN_MESSAGE_MAP(CBSClientDlg, CDialog)
+    ON_WM_CREATE()
+    ON_WM_DESTROY()
+    ON_WM_ERASEBKGND()
+    ON_WM_QUERYDRAGICON()
+    ON_WM_TIMER()
+    ON_WM_CLOSE()
+    ON_WM_NCHITTEST()
+    ON_WM_MOUSEWHEEL()
+    ON_BN_CLICKED(ID_LAUNCHER_START, &CBSClientDlg::OnStart)
+    ON_BN_CLICKED(ID_LAUNCHER_OPTION, &CBSClientDlg::OnOption)
+    ON_BN_CLICKED(ID_LAUNCHER_HOME, &CBSClientDlg::OnHomePage)
+    ON_BN_CLICKED(ID_LAUNCHER_GUIDE, &CBSClientDlg::OnGuide)
+    ON_BN_CLICKED(ID_LAUNCHER_MOVIE, &CBSClientDlg::OnMovie)
+    ON_BN_CLICKED(ID_LAUNCHER_EXIT, &CBSClientDlg::OnExit)
+    ON_MESSAGE(0x13F0, &CBSClientDlg::OnGameMessage)
+    ON_MESSAGE(0x13F1, &CBSClientDlg::OnClientNotify)
+    ON_MESSAGE(0x13F4, &CBSClientDlg::OnArticleList)
+    ON_MESSAGE(0x13F5, &CBSClientDlg::OnPatchReset)
+    ON_MESSAGE(0x13F6, &CBSClientDlg::OnPatchProgress)
+    ON_MESSAGE(0x13F7, &CBSClientDlg::OnPatchFile)
+    ON_MESSAGE(0x13F8, &CBSClientDlg::OnPatchComplete)
+    ON_MESSAGE(0x13F9, &CBSClientDlg::OnPatchFailed)
+    ON_MESSAGE(0x13FA, &CBSClientDlg::OnClientShutdown)
+    ON_MESSAGE(0x13FB, &CBSClientDlg::OnGatewaySelect)
+    ON_MESSAGE(0x470, &CBSClientDlg::OnConfigCommitted)
+    ON_MESSAGE(0x46F, &CBSClientDlg::OnPageShow)
+    ON_MESSAGE(0x471, &CBSClientDlg::OnArticleOpen)
+    ON_MESSAGE(0x7E8, &CBSClientDlg::OnDivisionClosed)
+END_MESSAGE_MAP()

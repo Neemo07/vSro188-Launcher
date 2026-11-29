@@ -1,0 +1,113 @@
+# Progress
+
+<!-- PROGRESS:START -->
+**Progress: [####################] 100% proven** (55/55 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-29 21:03:54Z
+
+| Phase | Proven | Total | % |
+|---|---|---|---|
+| Phase 1: Reconstruct CConfigWindow natively | 4 | 4 | 100% |
+| Phase 2: Align remaining dialogs | 3 | 3 | 100% |
+| Phase 3: Launcher event flow | 3 | 3 | 100% |
+| Phase 4: Evidence-backed limits | 2 | 2 | 100% |
+| Phase 5: Gateway handshake | 5 | 5 | 100% |
+| Phase 6: Native child pages and input routing | 4 | 4 | 100% |
+| Phase 7: Native download strip | 4 | 4 | 100% |
+| Phase 8: Headline rows and article fill (0x13F4) | 4 | 4 | 100% |
+| Phase 9: Gateway article list and native article page | 4 | 4 | 100% |
+| Phase 10: Patch transfer leg | 4 | 4 | 100% |
+| Phase 11: Patch client leg against a live patch list | 4 | 4 | 100% |
+| Phase 12: Live patch transfer | 5 | 5 | 100% |
+| Phase 13: Close the patch loop | 4 | 4 | 100% |
+| Phase 14: Operator documentation | 2 | 2 | 100% |
+| Phase 15: Gateway-select relaunch | 1 | 1 | 100% |
+| Phase 16: Verifier precondition | 1 | 1 | 100% |
+| Phase 17: Review page resolved as dead code | 1 | 1 | 100% |
+<!-- PROGRESS:END -->
+
+## Log
+- [2026-11-29 04:30:57Z] START T1.1 Decode native config control creation and drawing anchors
+- [2026-11-29 04:36:23Z] DONE T1.1 Decode native config control creation and drawing anchors | evidence: file
+- [2026-11-29 04:36:35Z] START T1.2 Replace text config with native binary silkcfg.dat layout and committed parent message
+- [2026-11-29 13:57:56Z] DONE T1.2 Replace text config with native binary silkcfg.dat layout and committed parent message | evidence: run
+- [2026-11-29 13:58:07Z] DONE T1.3 Build dynamic asset-backed config controls and native text rendering | evidence: run
+- [2026-11-29 14:00:21Z] DONE T1.4 Verify config build/tests/resource integrity | evidence: run
+- [2026-11-29 14:00:40Z] FAILED T1.1: `python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\check_anchors.py` exit 1 -> evidence/T1.1-002.log
+- [2026-11-29 14:00:57Z] DONE T1.1 Decode native config control creation and drawing anchors | evidence: run
+- [2026-11-29 14:22:10Z] DONE T2.1 Fix CDivisionWindow message map and native list/destroy behavior | evidence: run
+- [2026-11-29 14:22:11Z] DONE T2.2 Align CArticleWindow and CDownloadWindow with native message maps | evidence: run
+- [2026-11-29 14:22:11Z] DONE T2.3 Verify dialog build/tests | evidence: run
+- [2026-11-29 14:22:11Z] DONE T3.1 Decode native CBSClientDlg message map and handler bodies | evidence: run
+- [2026-11-29 14:22:12Z] DONE T3.2 Implement event flow and config commit handling in CBSClientDlg | evidence: run
+- [2026-11-29 14:22:12Z] DONE T4.1 Verify missing assets and text source remain absent | evidence: run
+- [2026-11-29 14:22:22Z] DONE T4.2 Record unresolved visible-content gaps in findings and handoff | evidence: run
+- [2026-11-29 14:22:34Z] DONE T3.3 Final build, tests, resources, deployment, and hash verification | evidence: run
+- [2026-11-29 14:22:49Z] HANDOFF written
+- [2026-11-29 15:09:15Z] DONE T5.1 Decode SV.T/GATEPORT.TXT loading and gateway startup path | evidence: run
+- [2026-11-29 15:09:16Z] DONE T5.2 Implement native startup validation and version/port decode | evidence: run
+- [2026-11-29 15:09:18Z] DONE T5.3 Wire CClientNet gateway connection into CBSClientDlg | evidence: run
+- [2026-11-29 15:09:19Z] DONE T5.4 Map native client notifications 0x13F0..0x13FB | evidence: run
+- [2026-11-29 15:09:19Z] DONE T5.5 Verify gateway handshake, tests, resources, and deployment | evidence: run
+- [2026-11-29 15:10:28Z] DONE T5.5 Verify gateway handshake, tests, resources, and deployment | evidence: run
+- [2026-11-29 15:10:35Z] HANDOFF written
+- [2026-11-29 15:19:26Z] DONE T6.1 Decode the persistent option/article child pages and page-switch anchors | evidence: run
+- [2026-11-29 15:19:33Z] DONE T6.2 Implement the persistent pages and the native page messages | evidence: run
+- [2026-11-29 15:19:33Z] DONE T6.3 Implement native window identity and input routing | evidence: run
+- [2026-11-29 15:19:37Z] DONE T6.4 Verify pages, build, tests, resources, and deployment | evidence: run
+- [2026-11-29 15:19:52Z] HANDOFF written
+- [2026-11-29 15:46:52Z] DONE T7.1 Decode the patch strip anchors | evidence: run
+- [2026-11-29 15:46:59Z] DONE T7.2 Implement the spec-2 strip and its two gauges | evidence: run
+- [2026-11-29 15:47:05Z] DONE T7.3 Implement the native gauge paint and progress routing | evidence: run
+- [2026-11-29 15:47:08Z] DONE T7.4 Verify the strip, build, tests, resources, and deployment | evidence: run
+- [2026-11-29 15:47:21Z] HANDOFF written
+- [2026-11-29 16:09:25Z] DONE T8.1 Decode the spec-5 headline list and selection protocol | evidence: run
+- [2026-11-29 16:09:31Z] DONE T8.2 Implement the four headline rows | evidence: run
+- [2026-11-29 16:09:32Z] DONE T8.3 Route 0x13F4, 0x471 and the row selection message | evidence: run
+- [2026-11-29 16:09:32Z] DONE T8.4 Verify the rows, build, tests, resources, and deployment | evidence: run
+- [2026-11-29 16:09:50Z] HANDOFF written
+- [2026-11-29 16:47:14Z] DONE T9.1 Decode the 0xA104 article list and retire the 0xA101/abort reading | evidence: run
+- [2026-11-29 16:47:18Z] DONE T9.2 Implement the article list path end to end | evidence: run
+- [2026-11-29 16:47:28Z] DONE T9.3 Rebuild the article page against the shipped launcher | evidence: run
+- [2026-11-29 16:47:59Z] DONE T9.4 Verify the article flow, build, tests, resources, and deployment | evidence: run
+- [2026-11-29 16:48:33Z] HANDOFF written
+- [2026-11-29 16:48:46Z] HANDOFF written
+- [2026-11-29 17:05:56Z] DONE T10.1 Decode and match the 0xA100 patch error paths against the live gateway | evidence: run
+- [2026-11-29 17:06:03Z] DONE T10.2 Hand the completed download sink to the transfer manager | evidence: run
+- [2026-11-29 17:06:03Z] DONE T10.3 Prove the import and decompression legs offline | evidence: run
+- [2026-11-29 17:06:33Z] DONE T10.4 Verify build, tests, verifiers, and deployment | evidence: run
+- [2026-11-29 17:06:41Z] HANDOFF written
+- [2026-11-29 17:22:22Z] DONE T11.1 Capture the real 0xA100 patch reply and confirm the parsed file list | evidence: run
+- [2026-11-29 17:22:22Z] DONE T11.2 Fix the client root and container mode used by the transfer manager | evidence: run
+- [2026-11-29 17:22:23Z] DONE T11.3 Open the download-server session from the patch reply | evidence: run
+- [2026-11-29 17:22:49Z] DONE T11.4 Verify build, tests, verifiers, and deployment after the patch-leg fixes | evidence: run
+- [2026-11-29 17:22:54Z] HANDOFF written
+- [2026-11-29 19:22:35Z] DONE T12.4 Verify build, tests, verifiers, and deployment after the patch leg | evidence: run
+- [2026-11-29 19:25:45Z] FAILED T12.1: `python tools\re\verify_patch_transfer.py --run` exit 1 -> evidence/T12.1-001.log
+- [2026-11-29 19:26:21Z] DONE T12.1 Complete the 0x6004 exchange against the real patch payloads | evidence: run
+- [2026-11-29 19:26:24Z] DONE T12.2 Fix the sink lifetime and per-file dispatch in the transfer leg | evidence: run
+- [2026-11-29 19:26:26Z] DONE T12.3 Prove the imported bytes match the published patch | evidence: run
+- [2026-11-29 19:26:42Z] HANDOFF written
+- [2026-11-29 19:40:46Z] HANDOFF written
+- [2026-11-29 19:46:54Z] DONE T12.5 Re-verify against the regenerated patch payloads | evidence: run
+- [2026-11-29 19:47:12Z] HANDOFF written
+- [2026-11-29 19:58:47Z] DONE T13.1 Publish the client version file inside the patch | evidence: run
+- [2026-11-29 19:58:48Z] DONE T13.2 Let the launcher write packed records into the pk2 archive | evidence: run
+- [2026-11-29 19:59:23Z] DONE T13.3 Prove the loop is closed | evidence: run
+- [2026-11-29 19:59:48Z] DONE T13.4 Verify build, tests, verifiers and deployment after the version-file change | evidence: run
+- [2026-11-29 20:00:01Z] HANDOFF written
+- [2026-11-29 20:07:16Z] HANDOFF written
+- [2026-11-29 20:16:04Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 20:16:04Z] DONE T14.2 Keep a live todo list beside the plan | evidence: file
+- [2026-11-29 20:16:09Z] HANDOFF written
+- [2026-11-29 20:25:05Z] HANDOFF written
+- [2026-11-29 20:52:18Z] DONE T15.1 Restart the launcher through Replacer.exe after the gateway-select prompt | evidence: run
+- [2026-11-29 20:52:22Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 20:52:22Z] DONE T14.2 Keep a live todo list beside the plan | evidence: file
+- [2026-11-29 20:52:57Z] HANDOFF written
+- [2026-11-29 20:56:18Z] DONE T16.1 Prove the mid-patch guard instead of leaving it unexercised | evidence: run
+- [2026-11-29 20:56:21Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 20:56:21Z] DONE T14.2 Keep a live todo list beside the plan | evidence: file
+- [2026-11-29 20:56:58Z] HANDOFF written
+- [2026-11-29 21:03:49Z] DONE T17.1 Prove the review-page asset is absent from every archive | evidence: run
+- [2026-11-29 21:03:49Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-29 21:03:50Z] DONE T14.2 Keep a live todo list beside the plan | evidence: file
+- [2026-11-29 21:03:54Z] HANDOFF written

@@ -1,0 +1,232 @@
+#pragma once
+
+// Native File: Silkroad/Launcher/app/Dialogs.cpp (header companion)
+// Dialog resources and message-map handler addresses recovered from the binary.
+
+#include "StdAfx.h"
+#include "Resource.h"
+
+#include "ConfigModel.h"
+#include "GFXFileManager/IFileManager.hpp"
+
+#include "DIB.h"
+#include "HTMLDrawer.h"
+#include "LauncherControls.h"
+#include "Managers.h"
+
+class CAgreement : public CDialog {
+public:
+    explicit CAgreement(CWnd* parent = nullptr) : CDialog(IDD_AGREEMENT, parent) {}
+    ~CAgreement() override = default;
+
+    [[nodiscard]] const std::string& AgreementText() const noexcept { return m_agreementText; }
+
+    enum { IDD = IDD_AGREEMENT };
+
+protected:
+    void DoDataExchange(CDataExchange* dx) override;
+    BOOL OnInitDialog() override;
+    BOOL OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) override;
+
+    DECLARE_MESSAGE_MAP()
+    afx_msg void OnAgreed();
+    afx_msg void OnDeclined();
+    afx_msg int  OnCreate(LPCREATESTRUCT create);
+    afx_msg void OnPaint();
+
+private:
+    bool        m_agreed{false};
+    std::string m_agreementText;
+    CHTMLDrawer m_drawer;
+};
+
+class CConfigWindow : public CDialog {
+public:
+    enum { IDD = IDD_CONFIG };
+
+    explicit CConfigWindow(CWnd* parent, IFileManager* files) : CDialog(IDD, parent), m_files(files) {}
+    ~CConfigWindow() override;
+
+    [[nodiscard]] const SLauncherConfig& Config() const noexcept { return m_config; }
+    void SetBackground(const CDIB* background, CPoint origin) noexcept {
+        m_background = background;
+        m_backgroundOrigin = origin;
+    }
+    // sub_43D540: option page re-read of silkcfg.dat before it is shown.
+    void Reload();
+
+protected:
+    void DoDataExchange(CDataExchange* dx) override;
+    BOOL OnInitDialog() override;
+    afx_msg BOOL OnEraseBkgnd(CDC* dc);
+    afx_msg void OnDestroy();
+    afx_msg void OnOk();
+    afx_msg void OnPaint();
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    void CreateControls();
+    void DrawCachedBackground();
+    void SyncControls();
+    void Commit();
+    void SetFiles(IFileManager* files) noexcept { m_files = files; }
+
+    IFileManager* m_files{nullptr};
+    SLauncherConfig m_config;
+    const CDIB* m_background{nullptr};
+    CPoint m_backgroundOrigin{15, 99};
+    HDC m_cacheDc{nullptr};
+    HBITMAP m_cacheBitmap{nullptr};
+    HGDIOBJ m_cacheOldBitmap{nullptr};
+    CFont m_font;
+    CDlgHoverButton m_ok;
+    CBitmapCheckButton m_soundOn;
+    CBitmapCheckButton m_soundOff;
+    CBitmapCheckButton m_graphic1Check;
+    CBitmapCheckButton m_graphic2Check;
+    CImgComboBox m_resolution;
+    CImgComboBox m_graphic1;
+    CImgComboBox m_graphic2;
+    CImgComboBox m_brightness;
+};
+
+class CDivisionWindow : public CDialog {
+public:
+    enum { IDD = IDD_DIVISION };
+
+    explicit CDivisionWindow(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
+    ~CDivisionWindow() override = default;
+
+    [[nodiscard]] const SDivisionEntry* Selected() const noexcept {
+        return m_selectedIndex >= 0 && static_cast<size_t>(m_selectedIndex) < m_entries.size()
+                   ? &m_entries[static_cast<size_t>(m_selectedIndex)] : nullptr;
+    }
+
+protected:
+    BOOL OnInitDialog() override;
+    afx_msg BOOL OnEraseBkgnd(CDC* dc);
+    afx_msg void OnTimer(UINT_PTR eventId);
+    afx_msg void OnClose();
+    afx_msg void OnDestroy();
+    afx_msg void OnOk();
+    afx_msg LRESULT OnListClick(WPARAM, LPARAM);
+    afx_msg LRESULT OnPingUpdate(WPARAM, LPARAM);
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    void BuildRows();
+    void CommitSelection();
+    void PaintBackground(CDC& dc);
+
+    std::vector<SDivisionEntry> m_entries;
+    std::vector<std::unique_ptr<CDivisionInfoButton>> m_rows;
+    CDIB m_background;
+    int32_t m_selectedIndex{-1};
+};
+
+class CDownloadWindow : public CDialog {
+public:
+    enum { IDD = IDD_DOWNLOAD };
+
+    explicit CDownloadWindow(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
+    ~CDownloadWindow() override = default;
+
+    // sub_440870: starts the transfer and shows the spec-2 progress strip.
+    bool Begin(const std::string& gatewayIp, uint32_t fileCount);
+    // sub_43E740 / 0x13F5: reveal both gauges and clear them.
+    void Reset();
+    // sub_43E750 / 0x13F6: overall gauge plus the file gauge and its caption.
+    void SetProgress(uint8_t overallPercent, const std::string& currentFile, uint8_t currentPercent);
+    // sub_440380 / 0x13F7: name of the file currently being transferred.
+    void SetCurrentFile(const std::string& currentFile);
+    // sub_43F9A0 / 0x13F8: all patch files received.
+    void Complete();
+
+protected:
+    BOOL OnInitDialog() override;
+    afx_msg BOOL OnEraseBkgnd(CDC* dc);
+    afx_msg void OnClose();
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    void CreateGauges();
+
+    CDownloadMgr m_download;
+    CProgress    m_overall;
+    CProgress    m_file;
+    CDIB         m_background;
+    std::string  m_gatewayIp;
+    std::string  m_currentFile;
+    uint32_t     m_fileCount{0};
+    uint8_t      m_overallPercent{0};
+    uint8_t      m_currentPercent{0};
+    bool         m_complete{false};
+};
+
+class CArticleWindow : public CDialog {
+public:
+    enum { IDD = IDD_ARTICLE };
+
+    explicit CArticleWindow(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
+    ~CArticleWindow() override = default;
+
+    // sub_44DA10: renders the selected article body through the CHTMLDrawer.
+    void SetArticle(const std::string& body);
+    // sub_44D6A0: the page blits its own slice of the launcher background.
+    void SetBackground(const CDIB* background, CPoint origin) noexcept {
+        m_background = background;
+        m_backgroundOrigin = origin;
+    }
+    // sub_44D6A0: window_update.dat paints the 332x23 caption bar.
+    void SetCaption(CDIB caption) { m_caption = std::move(caption); }
+
+protected:
+    BOOL OnInitDialog() override;
+    afx_msg BOOL OnEraseBkgnd(CDC* dc);
+    afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);
+    afx_msg BOOL OnMouseWheel(UINT flags, short delta, CPoint point);
+    afx_msg void OnLButtonDown(UINT flags, CPoint point);
+    afx_msg void OnDestroy();
+    afx_msg void OnTimer(UINT_PTR eventId);
+    afx_msg void OnVScroll(UINT code, UINT position, CScrollBar* bar);
+    afx_msg LRESULT OnScrollMessage(WPARAM, LPARAM);
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    void PaintPage(CDC& dc);
+    void SyncScrollBar();
+    void ScrollTo(int32_t offset);
+
+    CArticleManager m_articles;
+    CHTMLDrawer     m_drawer;
+    const CDIB*     m_background{nullptr};
+    CPoint          m_backgroundOrigin{15, 99};
+    CDIB            m_caption;
+    CImgScrollBar   m_scroll;
+    int32_t         m_offset{0};
+    int32_t         m_contentHeight{0};
+};
+
+class CDlgSelectHomePage : public CDialog {
+public:
+    enum { IDD = IDD_SELECT_HOME_PAGE };
+
+    explicit CDlgSelectHomePage(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
+    ~CDlgSelectHomePage() override = default;
+
+    [[nodiscard]] int32_t Selection() const noexcept { return m_selection; }
+
+protected:
+    BOOL OnInitDialog() override;
+    afx_msg void OnFirstHomePage();
+    afx_msg void OnSecondHomePage();
+
+    DECLARE_MESSAGE_MAP()
+
+private:
+    int32_t m_selection{0};
+};

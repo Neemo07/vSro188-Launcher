@@ -1,0 +1,14 @@
+$ python tools\re\verify_review_asset.py
+(exit 0)
+
+Data.pk2       absent
+Map.pk2        absent
+Media.pk2      absent
+Music.pk2      absent
+Particles.pk2  absent
+Data.pk2       absent
+Map.pk2        absent
+Media.pk2      absent
+Music.pk2      absent
+Particles.pk2  absent
+Launcher\LauncherReview.dat absent from 10 archives -> the review page is dead code

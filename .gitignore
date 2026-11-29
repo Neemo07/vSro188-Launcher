@@ -1,0 +1,30 @@
+# Build output
+/build/
+
+# IDA analysis databases (regenerate with the .c dump)
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+*.idb
+
+# Shipped binaries: never commit game client artifacts
+*.exe
+*.dll
+*.pk2
+*.dat
+
+# Local run artifacts
+TempPath/
+replacer_args.txt
+*.log
+!evidence/*.log
+
+# Editor / tooling
+.vs/
+.vscode/
+*.user
+*.suo
+CMakeUserPresets.json

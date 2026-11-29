@@ -1,0 +1,2201 @@
+{
+ ".?AVCButton@@": {
+  "vtable": 4802564,
+  "msgmap": 4821640,
+  "entries": [
+   {
+    "msg": 312,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 307,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 309,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 308,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 310,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 306,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 311,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 7,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 35,
+    "pfn": 4558908,
+    "fn": ""
+   },
+   {
+    "msg": 43,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562232,
+    "fn": ""
+   },
+   {
+    "msg": 44,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4560017,
+    "fn": ""
+   },
+   {
+    "msg": 25,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 8,
+    "pfn": 4559206,
+    "fn": ""
+   },
+   {
+    "msg": 57,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 47,
+    "pfn": 4562293,
+    "fn": ""
+   },
+   {
+    "msg": 289,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 26,
+    "pfn": 4559142,
+    "fn": ""
+   },
+   {
+    "msg": 276,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 277,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 45,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562335,
+    "fn": ""
+   },
+   {
+    "msg": 47,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 46,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 130,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558224,
+    "fn": ""
+   },
+   {
+    "msg": 528,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 30,
+    "pfn": 4560561,
+    "fn": ""
+   },
+   {
+    "msg": 21,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4562884,
+    "fn": ""
+   },
+   {
+    "msg": 27,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 44,
+    "pfn": 4562954,
+    "fn": ""
+   },
+   {
+    "msg": 83,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 7,
+    "pfn": 4558943,
+    "fn": ""
+   },
+   {
+    "msg": 26,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 45,
+    "pfn": 4567010,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558165,
+    "fn": ""
+   },
+   {
+    "msg": 878,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4553636,
+    "fn": ""
+   },
+   {
+    "msg": 126,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4563029,
+    "fn": ""
+   },
+   {
+    "msg": 49152,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5032104,
+    "pfn": 4560606,
+    "fn": ""
+   },
+   {
+    "msg": 61,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4559049,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCAgreement@@": {
+  "vtable": 4802980,
+  "msgmap": 4802892,
+  "entries": [
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1028,
+    "last": 1028,
+    "sig": 56,
+    "pfn": 4399168,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1027,
+    "last": 1027,
+    "sig": 56,
+    "pfn": 4399232,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCBSClientApp@@": {
+  "vtable": 4803436,
+  "msgmap": 4803352,
+  "entries": [
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 57670,
+    "last": 57670,
+    "sig": 56,
+    "pfn": 4580547,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCBSClientDlg@@": {
+  "vtable": 4806588,
+  "msgmap": 4806936,
+  "entries": [
+   {
+    "msg": 55,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 40,
+    "pfn": 4404528,
+    "fn": "int __thiscall sub_433530(_DWORD *this)"
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1002,
+    "last": 1002,
+    "sig": 56,
+    "pfn": 4422656,
+    "fn": "#error \"437C28: call analysis failed (funcsize=23)\""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1001,
+    "last": 1001,
+    "sig": 56,
+    "pfn": 4411040,
+    "fn": "void sub_434EA0()"
+   },
+   {
+    "msg": 20,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 1,
+    "pfn": 4414544,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1000,
+    "last": 1000,
+    "sig": 56,
+    "pfn": 4411856,
+    "fn": "int __thiscall sub_4351D0(int this)"
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4422720,
+    "fn": "#error \"437C4A: call analysis failed (funcsize=12)\""
+   },
+   {
+    "msg": 132,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 69,
+    "pfn": 4405072,
+    "fn": "int __stdcall sub_433750(int a1, int a2)"
+   },
+   {
+    "msg": 16,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4408624,
+    "fn": ""
+   },
+   {
+    "msg": 522,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 55,
+    "pfn": 4408656,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1006,
+    "last": 1006,
+    "sig": 56,
+    "pfn": 4410240,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1012,
+    "last": 1012,
+    "sig": 56,
+    "pfn": 4411408,
+    "fn": "void sub_435010()"
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1003,
+    "last": 1003,
+    "sig": 56,
+    "pfn": 4411632,
+    "fn": "void sub_4350F0()"
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1004,
+    "last": 1004,
+    "sig": 56,
+    "pfn": 4408576,
+    "fn": ""
+   },
+   {
+    "msg": 1135,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4410176,
+    "fn": ""
+   },
+   {
+    "msg": 1136,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4409872,
+    "fn": ""
+   },
+   {
+    "msg": 1137,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4410192,
+    "fn": "int __thiscall sub_434B50(_BYTE *this, unsigned int a2, int a3)"
+   },
+   {
+    "msg": 5104,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4332368,
+    "fn": "int __stdcall sub_421B50(int a1, int a2)"
+   },
+   {
+    "msg": 5105,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4425024,
+    "fn": "int __thiscall sub_438540(CDialog *this, int a2, int a3)"
+   },
+   {
+    "msg": 5108,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4410064,
+    "fn": "int __thiscall sub_434AD0(int this, int a2, int a3)"
+   },
+   {
+    "msg": 5109,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4408528,
+    "fn": ""
+   },
+   {
+    "msg": 5111,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4404688,
+    "fn": ""
+   },
+   {
+    "msg": 5110,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4404720,
+    "fn": ""
+   },
+   {
+    "msg": 5112,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4425888,
+    "fn": ""
+   },
+   {
+    "msg": 5113,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4422448,
+    "fn": "int __userpurge sub_437B30@<eax>(HANDLE *a1@<ecx>, int a2@<ebx>, int a3, int a4)"
+   },
+   {
+    "msg": 5114,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4422032,
+    "fn": ""
+   },
+   {
+    "msg": 5115,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4422064,
+    "fn": "int __thiscall sub_4379B0(int this, int a2, int a3)"
+   },
+   {
+    "msg": 2024,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4429376,
+    "fn": ""
+   },
+   {
+    "msg": 275,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 20,
+    "pfn": 4410304,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCConfigWindow@@": {
+  "vtable": 4808788,
+  "msgmap": 4808656,
+  "entries": [
+   {
+    "msg": 20,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 1,
+    "pfn": 4432592,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4432672,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1009,
+    "last": 1009,
+    "sig": 56,
+    "pfn": 4444896,
+    "fn": "BOOL __cdecl sub_43D2E0(int a1, int a2)"
+   },
+   {
+    "msg": 15,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4433024,
+    "fn": "void __thiscall sub_43A480(struct CWnd *this)"
+   }
+  ]
+ },
+ ".?AVCDlgSelectHomePage@@": {
+  "vtable": 4809220,
+  "msgmap": 4809608,
+  "entries": [
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1024,
+    "last": 1024,
+    "sig": 56,
+    "pfn": 4449856,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1025,
+    "last": 1025,
+    "sig": 56,
+    "pfn": 4449888,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4449280,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCDownloadWindow@@": {
+  "vtable": 4809756,
+  "msgmap": 4810104,
+  "entries": [
+   {
+    "msg": 16,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4460048,
+    "fn": ""
+   },
+   {
+    "msg": 20,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 1,
+    "pfn": 4459968,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCBitmapCheckButton@@": {
+  "vtable": 4810332,
+  "msgmap": 4810648,
+  "entries": [
+   {
+    "msg": 48401,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4464800,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCDivisionInfoButton@@": {
+  "vtable": 4810708,
+  "msgmap": 4811024,
+  "entries": [
+   {
+    "msg": 512,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4465616,
+    "fn": "int __thiscall sub_4423D0(CWnd *this, int a2, int a3, int a4)"
+   },
+   {
+    "msg": 675,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4465184,
+    "fn": ""
+   },
+   {
+    "msg": 673,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4465200,
+    "fn": ""
+   },
+   {
+    "msg": 48401,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4465568,
+    "fn": ""
+   },
+   {
+    "msg": 1,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 13,
+    "pfn": 4466256,
+    "fn": ""
+   },
+   {
+    "msg": 16,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4465696,
+    "fn": ""
+   },
+   {
+    "msg": 1124,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4542352,
+    "fn": ""
+   },
+   {
+    "msg": 1224,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4465392,
+    "fn": ""
+   },
+   {
+    "msg": 1324,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4465424,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCDlgHoverButton@@": {
+  "vtable": 4811548,
+  "msgmap": 4811388,
+  "entries": [
+   {
+    "msg": 1,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 13,
+    "pfn": 4475744,
+    "fn": ""
+   },
+   {
+    "msg": 512,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4467744,
+    "fn": "int __thiscall sub_442C20(CWnd *this, int a2, int a3, int a4)"
+   },
+   {
+    "msg": 32,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5,
+    "pfn": 4467296,
+    "fn": ""
+   },
+   {
+    "msg": 675,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4467824,
+    "fn": ""
+   },
+   {
+    "msg": 673,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4467856,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCComboBox@@": {
+  "vtable": 4811868,
+  "msgmap": 4821640,
+  "entries": [
+   {
+    "msg": 312,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 307,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 309,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 308,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 310,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 306,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 311,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 7,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 35,
+    "pfn": 4558908,
+    "fn": ""
+   },
+   {
+    "msg": 43,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562232,
+    "fn": ""
+   },
+   {
+    "msg": 44,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4560017,
+    "fn": ""
+   },
+   {
+    "msg": 25,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 8,
+    "pfn": 4559206,
+    "fn": ""
+   },
+   {
+    "msg": 57,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 47,
+    "pfn": 4562293,
+    "fn": ""
+   },
+   {
+    "msg": 289,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 26,
+    "pfn": 4559142,
+    "fn": ""
+   },
+   {
+    "msg": 276,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 277,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 45,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562335,
+    "fn": ""
+   },
+   {
+    "msg": 47,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 46,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 130,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558224,
+    "fn": ""
+   },
+   {
+    "msg": 528,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 30,
+    "pfn": 4560561,
+    "fn": ""
+   },
+   {
+    "msg": 21,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4562884,
+    "fn": ""
+   },
+   {
+    "msg": 27,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 44,
+    "pfn": 4562954,
+    "fn": ""
+   },
+   {
+    "msg": 83,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 7,
+    "pfn": 4558943,
+    "fn": ""
+   },
+   {
+    "msg": 26,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 45,
+    "pfn": 4567010,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558165,
+    "fn": ""
+   },
+   {
+    "msg": 878,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4553636,
+    "fn": ""
+   },
+   {
+    "msg": 126,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4563029,
+    "fn": ""
+   },
+   {
+    "msg": 49152,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5032104,
+    "pfn": 4560606,
+    "fn": ""
+   },
+   {
+    "msg": 61,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4559049,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCImgComboBox@@": {
+  "vtable": 4812468,
+  "msgmap": 4812196,
+  "entries": [
+   {
+    "msg": 15,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4469328,
+    "fn": "void __thiscall sub_443250(struct CWnd *this)"
+   },
+   {
+    "msg": 673,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4468912,
+    "fn": ""
+   },
+   {
+    "msg": 675,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4468960,
+    "fn": ""
+   },
+   {
+    "msg": 512,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4469008,
+    "fn": "int __thiscall sub_443110(CWnd *this, int a2, int a3, int a4)"
+   },
+   {
+    "msg": 48401,
+    "code": 4,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4469088,
+    "fn": ""
+   },
+   {
+    "msg": 48401,
+    "code": 7,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4469120,
+    "fn": ""
+   },
+   {
+    "msg": 48401,
+    "code": 8,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4469168,
+    "fn": ""
+   },
+   {
+    "msg": 48401,
+    "code": 1,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4469168,
+    "fn": ""
+   },
+   {
+    "msg": 25,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 8,
+    "pfn": 4469232,
+    "fn": "int __thiscall sub_4431F0(CWnd *this, struct CDC *a2, struct CWnd *a3, unsigned int a4)"
+   }
+  ]
+ },
+ ".?AVCImgScrollBar@@": {
+  "vtable": 4813004,
+  "msgmap": 4812796,
+  "entries": [
+   {
+    "msg": 15,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4472992,
+    "fn": "void __thiscall sub_4440A0(struct CWnd *this)"
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4471760,
+    "fn": "void __thiscall sub_443BD0(CWnd *this)"
+   },
+   {
+    "msg": 513,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4473120,
+    "fn": ""
+   },
+   {
+    "msg": 514,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4471840,
+    "fn": "int __thiscall sub_443C20(CWnd *this, int a2, int a3, int a4)"
+   },
+   {
+    "msg": 512,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4473552,
+    "fn": "int __thiscall sub_4442D0(int this, int a2, POINT pt)"
+   },
+   {
+    "msg": 7,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 35,
+    "pfn": 4471296,
+    "fn": "void __thiscall sub_443A00(CWnd *this, struct CWnd *a2)"
+   },
+   {
+    "msg": 275,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 20,
+    "pfn": 4472656,
+    "fn": "int __thiscall sub_443F50(CWnd *this, UINT_PTR uIDEvent)"
+   }
+  ]
+ },
+ ".?AVCImgStaticWnd@@": {
+  "vtable": 4813316,
+  "msgmap": 4813952,
+  "entries": [
+   {
+    "msg": 1,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 13,
+    "pfn": 4475744,
+    "fn": ""
+   },
+   {
+    "msg": 512,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4475760,
+    "fn": ""
+   },
+   {
+    "msg": 32,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5,
+    "pfn": 4475424,
+    "fn": ""
+   },
+   {
+    "msg": 48401,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4476160,
+    "fn": ""
+   },
+   {
+    "msg": 15,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4476544,
+    "fn": "void __thiscall sub_444E80(struct CWnd *this)"
+   },
+   {
+    "msg": 48153,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 9,
+    "pfn": 4475456,
+    "fn": ""
+   },
+   {
+    "msg": 16,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4476448,
+    "fn": "int __thiscall sub_444E20(CWnd *this)"
+   },
+   {
+    "msg": 1124,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4476224,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCStatic@@": {
+  "vtable": 4813636,
+  "msgmap": 4821640,
+  "entries": [
+   {
+    "msg": 312,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 307,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 309,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 308,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 310,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 306,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 311,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 7,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 35,
+    "pfn": 4558908,
+    "fn": ""
+   },
+   {
+    "msg": 43,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562232,
+    "fn": ""
+   },
+   {
+    "msg": 44,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4560017,
+    "fn": ""
+   },
+   {
+    "msg": 25,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 8,
+    "pfn": 4559206,
+    "fn": ""
+   },
+   {
+    "msg": 57,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 47,
+    "pfn": 4562293,
+    "fn": ""
+   },
+   {
+    "msg": 289,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 26,
+    "pfn": 4559142,
+    "fn": ""
+   },
+   {
+    "msg": 276,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 277,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 45,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562335,
+    "fn": ""
+   },
+   {
+    "msg": 47,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 46,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 130,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558224,
+    "fn": ""
+   },
+   {
+    "msg": 528,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 30,
+    "pfn": 4560561,
+    "fn": ""
+   },
+   {
+    "msg": 21,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4562884,
+    "fn": ""
+   },
+   {
+    "msg": 27,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 44,
+    "pfn": 4562954,
+    "fn": ""
+   },
+   {
+    "msg": 83,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 7,
+    "pfn": 4558943,
+    "fn": ""
+   },
+   {
+    "msg": 26,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 45,
+    "pfn": 4567010,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558165,
+    "fn": ""
+   },
+   {
+    "msg": 878,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4553636,
+    "fn": ""
+   },
+   {
+    "msg": 126,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4563029,
+    "fn": ""
+   },
+   {
+    "msg": 49152,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5032104,
+    "pfn": 4560606,
+    "fn": ""
+   },
+   {
+    "msg": 61,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4559049,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCProgress@@": {
+  "vtable": 4814180,
+  "msgmap": 4814504,
+  "entries": [
+   {
+    "msg": 1,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 13,
+    "pfn": 4480016,
+    "fn": "int __thiscall sub_445C10(int this, int a2)"
+   },
+   {
+    "msg": 20,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 1,
+    "pfn": 4478352,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4478496,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCArticleWindow@@": {
+  "vtable": 4814924,
+  "msgmap": 4815272,
+  "entries": [
+   {
+    "msg": 20,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 1,
+    "pfn": 4509296,
+    "fn": ""
+   },
+   {
+    "msg": 513,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4510368,
+    "fn": "int __thiscall sub_44D2A0(HWND *this, int a2, int a3, int a4)"
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4509216,
+    "fn": ""
+   },
+   {
+    "msg": 275,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 20,
+    "pfn": 4509760,
+    "fn": "void __thiscall sub_44D040(int this, int a2)"
+   },
+   {
+    "msg": 32,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5,
+    "pfn": 4510080,
+    "fn": ""
+   },
+   {
+    "msg": 522,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 55,
+    "pfn": 4405472,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCDivisionWindow@@": {
+  "vtable": 4818692,
+  "msgmap": 4819040,
+  "entries": [
+   {
+    "msg": 20,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 1,
+    "pfn": 4532320,
+    "fn": ""
+   },
+   {
+    "msg": 16,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4532400,
+    "fn": ""
+   },
+   {
+    "msg": 275,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 20,
+    "pfn": 4532256,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4539040,
+    "fn": "unsigned int __cdecl sub_4542A0(int a1, int a2)"
+   },
+   {
+    "msg": 1124,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4537584,
+    "fn": ""
+   },
+   {
+    "msg": 3024,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4537760,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCToolBarButton@@": {
+  "vtable": 4819332,
+  "msgmap": 4819648,
+  "entries": [
+   {
+    "msg": 512,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 53,
+    "pfn": 4542240,
+    "fn": "int __thiscall sub_454F20(CWnd *this, int a2, int a3, int a4)"
+   },
+   {
+    "msg": 675,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4542320,
+    "fn": ""
+   },
+   {
+    "msg": 673,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4542352,
+    "fn": ""
+   },
+   {
+    "msg": 48401,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 56,
+    "pfn": 4542208,
+    "fn": ""
+   },
+   {
+    "msg": 1,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 13,
+    "pfn": 4543008,
+    "fn": ""
+   },
+   {
+    "msg": 16,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4542384,
+    "fn": ""
+   },
+   {
+    "msg": 32,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5,
+    "pfn": 4541680,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCWnd@@": {
+  "vtable": 4820876,
+  "msgmap": 4821640,
+  "entries": [
+   {
+    "msg": 312,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 307,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 309,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 308,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 310,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 306,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 311,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4558590,
+    "fn": ""
+   },
+   {
+    "msg": 7,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 35,
+    "pfn": 4558908,
+    "fn": ""
+   },
+   {
+    "msg": 43,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562232,
+    "fn": ""
+   },
+   {
+    "msg": 44,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4560017,
+    "fn": ""
+   },
+   {
+    "msg": 25,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 8,
+    "pfn": 4559206,
+    "fn": ""
+   },
+   {
+    "msg": 57,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 47,
+    "pfn": 4562293,
+    "fn": ""
+   },
+   {
+    "msg": 289,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 26,
+    "pfn": 4559142,
+    "fn": ""
+   },
+   {
+    "msg": 276,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 277,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 42,
+    "pfn": 4559109,
+    "fn": ""
+   },
+   {
+    "msg": 45,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 46,
+    "pfn": 4562335,
+    "fn": ""
+   },
+   {
+    "msg": 47,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 46,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 10,
+    "pfn": 4559974,
+    "fn": ""
+   },
+   {
+    "msg": 130,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558224,
+    "fn": ""
+   },
+   {
+    "msg": 528,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 30,
+    "pfn": 4560561,
+    "fn": ""
+   },
+   {
+    "msg": 21,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4562884,
+    "fn": ""
+   },
+   {
+    "msg": 27,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 44,
+    "pfn": 4562954,
+    "fn": ""
+   },
+   {
+    "msg": 83,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 7,
+    "pfn": 4558943,
+    "fn": ""
+   },
+   {
+    "msg": 26,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 45,
+    "pfn": 4567010,
+    "fn": ""
+   },
+   {
+    "msg": 2,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4558165,
+    "fn": ""
+   },
+   {
+    "msg": 878,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4553636,
+    "fn": ""
+   },
+   {
+    "msg": 126,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4563029,
+    "fn": ""
+   },
+   {
+    "msg": 49152,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 5032104,
+    "pfn": 4560606,
+    "fn": ""
+   },
+   {
+    "msg": 61,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4559049,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCDialog@@": {
+  "vtable": 4822468,
+  "msgmap": 4822824,
+  "entries": [
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 1,
+    "last": 1,
+    "sig": 56,
+    "pfn": 4569870,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 2,
+    "last": 2,
+    "sig": 56,
+    "pfn": 4569862,
+    "fn": ""
+   },
+   {
+    "msg": 869,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4570854,
+    "fn": ""
+   },
+   {
+    "msg": 870,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4569837,
+    "fn": ""
+   },
+   {
+    "msg": 272,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4570386,
+    "fn": ""
+   },
+   {
+    "msg": 48,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 14,
+    "pfn": 4570352,
+    "fn": ""
+   },
+   {
+    "msg": 15,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4569625,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCWinApp@@": {
+  "vtable": 4824516,
+  "msgmap": 4823880,
+  "entries": [
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 57665,
+    "last": 57665,
+    "sig": 56,
+    "pfn": 4583310,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 4294967295,
+    "id": 57616,
+    "last": 57616,
+    "sig": 64,
+    "pfn": 4583218,
+    "fn": ""
+   },
+   {
+    "msg": 273,
+    "code": 0,
+    "id": 57616,
+    "last": 57631,
+    "sig": 59,
+    "pfn": 4583329,
+    "fn": ""
+   }
+  ]
+ },
+ ".?AVCOleBusyDialog@@": {
+  "vtable": 4830916,
+  "msgmap": 4829600,
+  "entries": [
+   {
+    "msg": 83,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 7,
+    "pfn": 4658208,
+    "fn": ""
+   },
+   {
+    "msg": 15,
+    "code": 0,
+    "id": 0,
+    "last": 0,
+    "sig": 19,
+    "pfn": 4658203,
+    "fn": ""
+   }
+  ]
+ }
+}

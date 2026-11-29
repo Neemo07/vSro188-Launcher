@@ -1,0 +1,480 @@
+// Launcher self-test: verifies the SV.T version blob decodes with the same
+// Blowfish schedule used by sub_446650 / sub_446BE0 and that the division
+// channels collapse into gateway candidates like sub_438330.
+#include "Managers.h"
+
+#include "BlowFish.h"
+#include "FileSystem.h"
+#include "FileTransMgr.h"
+#include "Replacer.h"
+#include "third_party/zlib-1.1.4/zlib.h"
+
+#include <array>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::vector<uint8_t> ReadAllBytes(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::vector<uint8_t>(std::istreambuf_iterator<char>(in),
+                                std::istreambuf_iterator<char>());
+}
+
+int CheckGatewayCandidates() {
+    SDivisionEntry entry;
+    entry.name = "DIV01";
+    entry.innerIp = "192.168.1.120";
+    entry.outerIp = "203.0.113.7";
+
+    const std::list<DivisionEntry> both = launcher::BuildGatewayCandidates(entry);
+    if (both.size() != 2) {
+        std::printf("FAIL: expected two gateway candidates, got %zu\n", both.size());
+        return 1;
+    }
+    auto it = both.begin();
+    if (it->locale != 0 || it->name != entry.name || it->gatewayIps.size() != 1 ||
+        it->gatewayIps[0] != entry.innerIp) {
+        std::printf("FAIL: inner channel candidate mismatch\n");
+        return 2;
+    }
+    ++it;
+    if (it->locale != 1 || it->gatewayIps.size() != 1 || it->gatewayIps[0] != entry.outerIp) {
+        std::printf("FAIL: outer channel candidate mismatch\n");
+        return 3;
+    }
+
+    SDivisionEntry innerOnly;
+    innerOnly.name = "DIV02";
+    innerOnly.innerIp = "10.0.0.5";
+    const std::list<DivisionEntry> single = launcher::BuildGatewayCandidates(innerOnly);
+    if (single.size() != 1 || single.front().locale != 0) {
+        std::printf("FAIL: single channel candidate mismatch\n");
+        return 4;
+    }
+
+    if (!launcher::BuildGatewayCandidates(SDivisionEntry{}).empty()) {
+        std::printf("FAIL: division without addresses produced candidates\n");
+        return 5;
+    }
+    return 0;
+}
+
+// sub_44BEE0 formats every headline caption as "%d.%d %s" from the article
+// month/day and title; the buffer is bounded against oversized titles.
+int CheckArticleCaptions() {
+    struct Case {
+        uint16_t month;
+        uint16_t day;
+        const char* title;
+        const char* expected;
+    };
+    const Case cases[] = {
+        {11, 29, "Test 4", "11.29 Test 4"},
+        {0, 0, "", "0.0 "},
+        {12, 31, "Notice", "12.31 Notice"},
+    };
+    for (const Case& item : cases) {
+        const std::string caption = launcher::FormatArticleCaption(item.month, item.day, item.title);
+        if (caption != item.expected) {
+            std::printf("FAIL: caption %u.%u '%s' formatted as '%s'\n", item.month, item.day,
+                        item.title, caption.c_str());
+            return 1;
+        }
+    }
+    const std::string longTitle(1500, 'x');
+    if (launcher::FormatArticleCaption(1, 2, longTitle).size() > 1023) {
+        std::printf("FAIL: long article title was not bounded\n");
+        return 2;
+    }
+    return 0;
+}
+
+// 0xA104 wire format captured from the gateway: u8 count, then per entry
+// [u16 title][u16 body][6 x u16 timestamp][u32].
+int CheckArticleParser() {
+    std::vector<uint8_t> payload;
+    auto pushU16 = [&payload](uint16_t value) {
+        payload.push_back(static_cast<uint8_t>(value & 0xFF));
+        payload.push_back(static_cast<uint8_t>(value >> 8));
+    };
+    auto pushU32 = [&payload](uint32_t value) {
+        for (int i = 0; i < 4; ++i) {
+            payload.push_back(static_cast<uint8_t>((value >> (8 * i)) & 0xFF));
+        }
+    };
+    auto pushString = [&](const std::string& value) {
+        pushU16(static_cast<uint16_t>(value.size()));
+        payload.insert(payload.end(), value.begin(), value.end());
+    };
+
+    payload.push_back(2);
+    pushString("Test 4");
+    pushString("body\r\n");
+    for (uint16_t part : std::array<uint16_t, 6>{2026, 11, 29, 17, 15, 3}) {
+        pushU16(part);
+    }
+    pushU32(0x11223344u);
+    pushString("Test 3");
+    pushString("");
+    for (uint16_t part : std::array<uint16_t, 6>{2026, 11, 28, 9, 5, 1}) {
+        pushU16(part);
+    }
+    pushU32(0u);
+
+    std::vector<ArticleEntry> articles;
+    if (!ParseArticleList(payload.data(), payload.size(), articles) || articles.size() != 2) {
+        std::printf("FAIL: article list did not parse\n");
+        return 1;
+    }
+    const ArticleEntry& first = articles[0];
+    if (first.title != "Test 4" || first.body != "body\r\n" || first.year != 2026 ||
+        first.month != 11 || first.day != 29 || first.hour != 17 || first.minute != 15 ||
+        first.second != 3 || first.checksum != 0x11223344u) {
+        std::printf("FAIL: first article fields mismatch\n");
+        return 2;
+    }
+    if (articles[1].title != "Test 3" || !articles[1].body.empty() || articles[1].month != 11 ||
+        articles[1].day != 28 || articles[1].checksum != 0) {
+        std::printf("FAIL: second article fields mismatch\n");
+        return 3;
+    }
+    std::vector<ArticleEntry> truncated;
+    if (ParseArticleList(payload.data(), payload.size() - 3, truncated) || !truncated.empty()) {
+        std::printf("FAIL: truncated article list accepted\n");
+        return 4;
+    }
+    return 0;
+}
+
+// The patch transfer path: a completed download lands in the client root as the
+// requested file, and a zlib-packed payload is expanded before import. The
+// gateway only requests files when _ModuleVersionFile has rows, so this keeps
+// the import leg covered without a live patch server.
+int CheckFileTransferImport() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_transfer_selftest";
+    if (ec) {
+        std::printf("FAIL: temp directory unavailable (%s)\n", ec.message().c_str());
+        return 1;
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root, ec);
+    if (ec) {
+        std::printf("FAIL: cannot create %s (%s)\n", root.string().c_str(), ec.message().c_str());
+        return 2;
+    }
+
+    std::string payload(4096, '\0');
+    for (size_t i = 0; i < payload.size(); ++i) {
+        payload[i] = static_cast<char>('A' + (i % 26));
+    }
+
+    char savedCwd[MAX_PATH]{};
+    GetCurrentDirectoryA(MAX_PATH, savedCwd);
+
+    CPackerFM packer;
+    bool mounted = packer.MountRoot(root.string());
+    if (!mounted) {
+        SetCurrentDirectoryA(savedCwd);
+        fs::remove_all(root, ec);
+        std::printf("FAIL: CPackerFM::MountRoot rejected the client root\n");
+        return 3;
+    }
+
+    // Plain download: the raw bytes are written to the destination file.
+    CFileMem raw;
+    if (raw.PrepareOpen("download.bin", payload.size(), 1) != 0 || raw.GetBackingPointer() == nullptr) {
+        packer.CloseAll();
+        SetCurrentDirectoryA(savedCwd);
+        fs::remove_all(root, ec);
+        std::printf("FAIL: CFileMem::PrepareOpen failed\n");
+        return 4;
+    }
+    std::memcpy(raw.GetBackingPointer(), payload.data(), payload.size());
+
+    const fs::path plainDest = root / "plain.bin";
+    const bool plainImported = packer.ImportCompletedFile(&raw, plainDest.string());
+    raw.Close();
+    if (!plainImported) {
+        packer.CloseAll();
+        SetCurrentDirectoryA(savedCwd);
+        fs::remove_all(root, ec);
+        std::printf("FAIL: ImportCompletedFile rejected a completed transfer\n");
+        return 5;
+    }
+    const std::vector<uint8_t> written = ReadAllBytes(plainDest);
+    if (written.size() != payload.size() ||
+        std::memcmp(written.data(), payload.data(), payload.size()) != 0) {
+        packer.CloseAll();
+        SetCurrentDirectoryA(savedCwd);
+        fs::remove_all(root, ec);
+        std::printf("FAIL: imported file differs from the transferred bytes\n");
+        return 6;
+    }
+
+    // Packed download: [u32 uncompressedSize][zlib stream] is expanded first.
+    // The module ships inflate only, so the fixture is a precomputed zlib
+    // stream for "ABCDEFGH" x 8 (Python zlib level 6, 19 bytes).
+    constexpr uint8_t kZlibPayload[] = {
+        0x78, 0x9C, 0x73, 0x74, 0x72, 0x76, 0x71, 0x75, 0x73, 0xF7,
+        0x70, 0x24, 0x93, 0x06, 0x00, 0x2B, 0x9E, 0x11, 0x21};
+    const std::string packedText = "ABCDEFGHABCDEFGHABCDEFGHABCDEFGH"
+                                   "ABCDEFGHABCDEFGHABCDEFGHABCDEFGH";
+    std::vector<uint8_t> packed(sizeof(uint32_t) + sizeof(kZlibPayload));
+    const uint32_t rawSize = static_cast<uint32_t>(packedText.size());
+    std::memcpy(packed.data(), &rawSize, sizeof(rawSize));
+    std::memcpy(packed.data() + sizeof(rawSize), kZlibPayload, sizeof(kZlibPayload));
+
+    CFileMem stream;
+    if (stream.PrepareOpen("packed.bin", packed.size(), 1) != 0 || stream.GetBackingPointer() == nullptr) {
+        packer.CloseAll();
+        SetCurrentDirectoryA(savedCwd);
+        fs::remove_all(root, ec);
+        std::printf("FAIL: CFileMem::PrepareOpen failed for the packed fixture\n");
+        return 7;
+    }
+    std::memcpy(stream.GetBackingPointer(), packed.data(), packed.size());
+    uint32_t unpacked = 0;
+    if (CUncompZlib::DecompressFile(&stream, unpacked) != 0 || unpacked != packedText.size() ||
+        std::memcmp(stream.GetBackingPointer(), packedText.data(), packedText.size()) != 0) {
+        stream.Close();
+        packer.CloseAll();
+        SetCurrentDirectoryA(savedCwd);
+        fs::remove_all(root, ec);
+        std::printf("FAIL: CUncompZlib::DecompressFile did not restore the payload\n");
+        return 8;
+    }
+
+    const fs::path packedDest = root / "packed_out.bin";
+    const bool packedImported = packer.ImportCompletedFile(&stream, packedDest.string());
+    stream.Close();
+    packer.CloseAll();
+    SetCurrentDirectoryA(savedCwd);
+    const std::vector<uint8_t> unpackedWritten = ReadAllBytes(packedDest);
+    fs::remove_all(root, ec);
+    if (!packedImported || unpackedWritten.size() != packedText.size() ||
+        std::memcmp(unpackedWritten.data(), packedText.data(), packedText.size()) != 0) {
+        std::printf("FAIL: packed transfer was not expanded before import\n");
+        return 9;
+    }
+    std::printf("file transfer import ok (%zu bytes plain, %zu bytes packed)\n", payload.size(),
+                packed.size());
+    return 0;
+}
+
+} // namespace
+
+// Acts as the shipped Replacer.exe: the launcher starts it with
+// "<exe> Silkroad.exe <module base> <gate port> <client dir>", so the stub
+// records that argv beside its own copy for the relaunch check in main().
+int RunReplacerStub(int argc, char** argv) {
+    if (argc != 5 || std::strcmp(argv[1], "Silkroad.exe") != 0) {
+        return 7;
+    }
+    std::string record;
+    for (int i = 1; i < argc; ++i) {
+        if (i != 1) {
+            record += "|";
+        }
+        record += argv[i];
+    }
+    const std::string path = std::string(argv[4]) + "\\replacer_args.txt";
+    FILE* file = std::fopen(path.c_str(), "wb");
+    if (!file) {
+        return 8;
+    }
+    std::fwrite(record.data(), 1, record.size(), file);
+    std::fclose(file);
+    return 0;
+}
+
+// sub_435380: the gateway-select retry hands the restart to Replacer.exe. The
+// helper path, the argument order and both failure branches are checked here;
+// the spawn itself uses this binary as a stub helper inside a temp directory.
+int CheckReplacer() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_replacer_selftest";
+    if (ec) {
+        std::printf("FAIL: temp directory unavailable (%s)\n", ec.message().c_str());
+        return 1;
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root, ec);
+    if (ec) {
+        std::printf("FAIL: cannot create %s (%s)\n", root.string().c_str(), ec.message().c_str());
+        return 2;
+    }
+
+    const std::string expectedPrefix = launcher::ReplacerPath(root.string()) + " Silkroad.exe ";
+    const std::string expectedTail   = " 13000 " + root.string();
+    const std::string command        = launcher::BuildReplacerCommand(root.string(), 13000);
+    if (command.rfind(expectedPrefix, 0) != 0 ||
+        command.size() <= expectedPrefix.size() + expectedTail.size() ||
+        command.compare(command.size() - expectedTail.size(), expectedTail.size(), expectedTail) != 0) {
+        std::printf("FAIL: replacer command %s does not match the native format\n", command.c_str());
+        fs::remove_all(root, ec);
+        return 3;
+    }
+
+    // No helper in the client root: the NOTEXITS branch.
+    const launcher::SReplacerResult missing = launcher::LaunchReplacer(root.string(), 13000);
+    if (missing.error != launcher::EReplacerError::MissingFile) {
+        std::printf("FAIL: missing Replacer.exe reported as error %d\n",
+                    static_cast<int>(missing.error));
+        fs::remove_all(root, ec);
+        return 4;
+    }
+
+    // Real spawn: this binary stands in for the helper and records its argv.
+    char self[MAX_PATH]{};
+    if (::GetModuleFileNameA(nullptr, self, MAX_PATH) == 0) {
+        std::printf("FAIL: cannot resolve the test binary path\n");
+        fs::remove_all(root, ec);
+        return 5;
+    }
+    fs::copy_file(self, root / "Replacer.exe", fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        std::printf("FAIL: cannot install the stub helper (%s)\n", ec.message().c_str());
+        fs::remove_all(root, ec);
+        return 6;
+    }
+    // The test binary loads the file-manager DLL at startup, so the stub copy
+    // needs it beside itself to report its argv.
+    fs::copy_file(fs::path(self).parent_path() / "GFXFileManager.dll", root / "GFXFileManager.dll",
+                  fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+        std::printf("FAIL: cannot install the stub file-manager DLL (%s)\n", ec.message().c_str());
+        fs::remove_all(root, ec);
+        return 6;
+    }
+
+    const launcher::SReplacerResult spawned = launcher::LaunchReplacer(root.string(), 13000);
+    if (spawned.error != launcher::EReplacerError::None || spawned.processId == 0) {
+        std::printf("FAIL: LaunchReplacer error %d lastError %u\n", static_cast<int>(spawned.error),
+                    spawned.lastError);
+        fs::remove_all(root, ec);
+        return 7;
+    }
+    if (const HANDLE process = ::OpenProcess(SYNCHRONIZE, FALSE, spawned.processId)) {
+        ::WaitForSingleObject(process, 10000);
+        ::CloseHandle(process);
+    }
+
+    const std::vector<uint8_t> record = ReadAllBytes(root / "replacer_args.txt");
+    const std::string observed(record.begin(), record.end());
+    if (observed.rfind("Silkroad.exe|", 0) != 0 ||
+        observed.find("|13000|") == std::string::npos ||
+        observed.size() < root.string().size() ||
+        observed.compare(observed.size() - root.string().size(), root.string().size(), root.string()) != 0) {
+        std::printf("FAIL: replacer stub received %s\n", observed.c_str());
+        fs::remove_all(root, ec);
+        return 8;
+    }
+    std::printf("replacer stub argv=%s\n", observed.c_str());
+    fs::remove_all(root, ec);
+    return 0;
+}
+
+// Builds an SV.T blob for the given client version: u32 plaintext length
+// followed by the Blowfish-encrypted decimal text, zero padded to the block
+// size. Used to publish the version file inside a patch.
+int WriteClientVersionBlob(uint32_t version, const std::filesystem::path& path) {
+    char text[32]{};
+    const int length = std::snprintf(text, sizeof(text), "%u", version);
+    if (length <= 0) {
+        return -1;
+    }
+    const size_t blockBytes = ((static_cast<size_t>(length) + 7u) / 8u) * 8u;
+    std::vector<uint8_t> plain(blockBytes, 0);
+    std::memcpy(plain.data(), text, static_cast<size_t>(length));
+
+    CBlowFish cipher;
+    cipher.Initialize(reinterpret_cast<const uint8_t*>("SILKROAD"), 8);
+    std::vector<uint8_t> blob(sizeof(uint32_t) + blockBytes, 0);
+    const uint32_t header = static_cast<uint32_t>(length);
+    std::memcpy(blob.data(), &header, sizeof(header));
+    cipher.Encode(plain.data(), blob.data() + sizeof(uint32_t), blockBytes);
+
+    uint32_t check = 0;
+    if (!launcher::DecodeClientVersion(blob.data(), blob.size(), check) || check != version) {
+        std::printf("FAIL: generated SV.T does not decode back to %u\n", version);
+        return -1;
+    }
+    FILE* file = std::fopen(path.string().c_str(), "wb");
+    if (!file) {
+        std::printf("FAIL: cannot write %s\n", path.string().c_str());
+        return -1;
+    }
+    const size_t written = std::fwrite(blob.data(), 1, blob.size(), file);
+    std::fclose(file);
+    if (written != blob.size()) {
+        std::printf("FAIL: short write for %s\n", path.string().c_str());
+        return -1;
+    }
+    std::printf("wrote %s (%zu bytes, version %u)\n", path.string().c_str(), blob.size(), version);
+    return 0;
+}
+
+int main(int argc, char** argv) {
+    if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
+        return RunReplacerStub(argc, argv);
+    }
+    if (argc == 4 && std::strcmp(argv[1], "--make-svt") == 0) {
+        return WriteClientVersionBlob(static_cast<uint32_t>(std::strtoul(argv[2], nullptr, 10)),
+                                      std::filesystem::path(argv[3])) == 0
+                   ? 0
+                   : 5;
+    }
+    if (argc != 1) {
+        std::printf("usage: launcher_selftest [--make-svt <version> <path>]\n");
+        return 6;
+    }
+    // First 16 bytes of the shipped SV.T: u32 length 8 followed by the
+    // encrypted "1" block (92 79 6d 6c 69 01 b1 dc).
+    const uint8_t svt[16] = {8, 0, 0, 0, 0x92, 0x79, 0x6D, 0x6C,
+                             0x69, 0x01, 0xB1, 0xDC, 0, 0, 0, 0};
+    uint32_t version = 0;
+    if (!launcher::DecodeClientVersion(svt, sizeof(svt), version)) {
+        std::printf("FAIL: DecodeClientVersion rejected the SV.T header\n");
+        return 1;
+    }
+    std::printf("SV.T version=%u\n", version);
+    if (version != 1) {
+        std::printf("FAIL: expected version 1\n");
+        return 2;
+    }
+
+    const uint8_t bad[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+    if (launcher::DecodeClientVersion(bad, sizeof(bad), version)) {
+        std::printf("FAIL: zero-length SV.T accepted\n");
+        return 3;
+    }
+
+    if (const int rc = CheckGatewayCandidates(); rc != 0) {
+        return 10 + rc;
+    }
+    if (const int rc = CheckArticleCaptions(); rc != 0) {
+        return 20 + rc;
+    }
+    if (const int rc = CheckArticleParser(); rc != 0) {
+        return 30 + rc;
+    }
+    if (const int rc = CheckReplacer(); rc != 0) {
+        return 30 + rc;
+    }
+    if (const int rc = CheckFileTransferImport(); rc != 0) {
+        return 40 + rc;
+    }
+    std::printf("Launcher_UnitTest passed\n");
+    return 0;
+}

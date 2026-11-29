@@ -1,0 +1,340 @@
+class	slot	method_va	base_method_va	kind
+CAgreement	1	0x004326C0	0x0045BC58	override
+CAgreement	10	0x004323E0	0x0045BF46	override
+CAgreement	61	0x00432280	0x004527E0	override
+CAgreement	64	0x004320C0	0x0045BB38	override
+CAgreement	82	0x00432850	0x0045BDEE	override
+CAutoFileManager	0	0x00401090		new
+CBSClientApp	1	0x00432DC0	0x0045E4A7	override
+CBSClientApp	10	0x00432A40	0x0045D783	override
+CBSClientApp	20	0x00432FE0	0x0045DD50	override
+CBSClientApp	26	0x00432C30	0x0045DA10	override
+CBSClientDlg	1	0x00439AA0	0x0045BC58	override
+CBSClientDlg	10	0x00439E40	0x0045BF46	override
+CBSClientDlg	61	0x004342A0	0x004527E0	override
+CBSClientDlg	64	0x004320C0	0x0045BB38	override
+CBSClientDlg	82	0x00439E50	0x0045BDEE	override
+CBSClientDlg	84	0x00418EC0	0x0045BACC	override
+CBSClientDlg	85	0x00418EC0	0x0045BAE5	override
+CBSClientDlg	87	0x0045BF46		new
+CStringProcess	0	0x0043A220		new
+CConfigWindow	1	0x0043DAB0	0x0045BC58	override
+CConfigWindow	10	0x0043D5C0	0x0045BF46	override
+CConfigWindow	61	0x0043A2A0	0x004527E0	override
+CConfigWindow	82	0x0043DFD0	0x0045BDEE	override
+CDIB	0	0x0043E1C0		new
+CDlgSelectHomePage	0	0x0043E380	0x0045BB00	override
+CDlgSelectHomePage	1	0x0043E4A0	0x0045BC58	override
+CDlgSelectHomePage	10	0x0043E690	0x0045BF46	override
+CDlgSelectHomePage	61	0x0043E4C0	0x004527E0	override
+CDlgSelectHomePage	82	0x0043E4F0	0x0045BDEE	override
+CDownloadMgr	0	0x00440850		new
+CDownloadWindow	1	0x00440B60	0x0045BC58	override
+CDownloadWindow	10	0x00440E80	0x0045BF46	override
+CDownloadWindow	82	0x004409D0	0x0045BDEE	override
+CDownloadWindow	87	0x0045BF46		new
+CMemBufManager	0	0x00441440		new
+CBitmapCheckButton	1	0x00442140	0x00432160	override
+CBitmapCheckButton	10	0x00442190	0x0045B363	override
+CBitmapCheckButton	78	0x004418F0	0x00462B37	override
+CBitmapCheckButton	79	0x0045B363		new
+CDivisionInfoButton	1	0x004422D0	0x00432160	override
+CDivisionInfoButton	10	0x00442690	0x0045B363	override
+CDivisionInfoButton	78	0x004426A0	0x00462B37	override
+CDivisionInfoButton	79	0x0045B363		new
+CDlgHoverButton	1	0x00442FF0	0x00432160	override
+CDlgHoverButton	10	0x00442CC0	0x0045B363	override
+CDlgHoverButton	20	0x00442A80	0x00456F4A	override
+CDlgHoverButton	78	0x00442CD0	0x00462B37	override
+CImgComboBox	1	0x00443950	0x00443080	override
+CImgComboBox	10	0x00443560	0x0045B363	override
+CImgComboBox	77	0x00443020	0x0045CBA9	override
+CImgScrollBar	1	0x00444960	0x00459CD7	override
+CImgScrollBar	10	0x004444B0	0x0045B363	override
+CImgScrollBar	64	0x00443A60	0x00456FA7	override
+CImgStaticWnd	1	0x00444B40	0x00444A60	override
+CImgStaticWnd	10	0x004451A0	0x0045B363	override
+CImgStaticWnd	20	0x00444BF0	0x00456F4A	override
+CImgStaticWnd	59	0x00444A50	0x00459ED4	override
+CImgStaticWnd	64	0x00444A10	0x00456FA7	override
+CProgress	1	0x004457B0	0x00459CD7	override
+CProgress	10	0x00445E80	0x0045B363	override
+CBlowFish	0	0x00446C80		new
+CTextStringManager	0	0x0044B150		new
+CArticleManager	0	0x0044CC40		new
+CArticleWindow	1	0x0044D5A0	0x0045BC58	override
+CArticleWindow	10	0x0044D5C0	0x0045BF46	override
+CArticleWindow	58	0x0044D330	0x00459E3D	override
+CArticleWindow	82	0x004409D0	0x0045BDEE	override
+CArticleWindow	87	0x0045BF46		new
+CHTMLAtom	0	0x004618FD		new
+CHTMLAtom	1	0x0044DD30		new
+CHTMLAtom	2	0x004527E0		new
+CHTMLDrawer	0	0x0044E120		new
+CHTMLFont	0	0x004618FD		new
+CHTMLFont	1	0x004520B0		new
+CHTMLFont	2	0x004527E0		new
+CDivisionManager	0	0x004525F0		new
+CDivisionWindow	1	0x00454280	0x0045BC58	override
+CDivisionWindow	10	0x004547F0	0x0045BF46	override
+CDivisionWindow	87	0x0045BF46		new
+CMStream	0	0x00454C50		new
+CToolBarButton	1	0x00454D90	0x00432160	override
+CToolBarButton	10	0x004553F0	0x0045B363	override
+CToolBarButton	20	0x00454DB0	0x00456F4A	override
+CToolBarButton	78	0x00455250	0x00462B37	override
+CToolBarButton	79	0x0045B363		new
+CToolBarManager	0	0x00455A90		new
+CClientNet	0	0x00402420		new
+CClientNet	1	0x00402950		new
+CClientNet	2	0x00402BC0		new
+CClientNet	3	0x00402C30		new
+CClientNet	4	0x00402A30		new
+CClientNet	5	0x00402CA0		new
+CClientNet	6	0x00402F60		new
+CClientNet	7	0x00402B50		new
+CClientNet	8	0x00402B80		new
+CClientNet	9	0x00402980		new
+CClientNet	10	0x004029B0		new
+CClientNet	11	0x004029D0		new
+CClientNet	12	0x00402DE0		new
+CClientNet	13	0x00402200		new
+CClientNet	14	0x00402210		new
+CClientNet	15	0x00402220		new
+CClientNet	16	0x00402230		new
+CClientNet	17	0x00402FA0		new
+CClientNet	18	0x00403050		new
+CClientNet	19	0x00403100		new
+CClientNet	20	0x004030D0		new
+CClientNet	21	0x00403130		new
+CClientNet	22	0x00403240		new
+CClientNet	23	0x00402240		new
+CClientNet	24	0x00402260		new
+CClientNet	25	0x00402DF0		new
+CClientNet	26	0x00402E00		new
+CClientNet	27	0x00402E10		new
+CClientNet	28	0x00402970		new
+CClientNet	29	0x004022B0		new
+CClientNet	30	0x00402E50		new
+CClientNet	31	0x00402E60		new
+CClientNet	32	0x00402E90		new
+CClientNet	33	0x00402EA0		new
+CClientNet	34	0x00402EB0		new
+CClientNet	35	0x00402EC0		new
+CClientNet	36	0x00402ED0		new
+CClientNet	37	0x00402EE0		new
+CClientNet	38	0x00402F00		new
+CClientNet	39	0x00402F10		new
+CClientNet	40	0x00402F30		new
+CClientNet	41	0x00402F40		new
+CClientNet	42	0x00401000		new
+CClientNet	43	0x00402370		new
+CCriticalSectionBS	0	0x00406830	0x00415520	override
+CCriticalSectionBS	1	0x00406850	0x004155D0	override
+CCriticalSectionBS	3	0x00406870	0x004750FB	override
+CCriticalSectionBS	4	0x00421270	0x00421CB0	override
+CClientProcess	0	0x00409DE0	0x00420EF0	override
+CClientProcess	1	0x00409D60	0x0040E720	override
+CClientProcess	2	0x00409E20	0x0042E110	override
+CClientProcess	3	0x00409F70	0x004750FB	override
+CClientProcess	4	0x00409FD0	0x004750FB	override
+CClientProcess	6	0x00409FE0		new
+CClientProcess	7	0x0040A100		new
+CClientProcess	8	0x0040A160		new
+CClientProcess	9	0x0040A300		new
+CClientProcess	10	0x0040A1F0		new
+CClientProcess	11	0x0040B4B0		new
+CClientProcess	12	0x0040B580		new
+CClientProcess	13	0x0040B900		new
+CClientProcess	14	0x0040A3E0		new
+CClientProcess	15	0x0040AAB0		new
+CClientProcess	16	0x0040AD00		new
+CClientProcess	17	0x0040AEE0		new
+CClientProcess	18	0x0040B1E0		new
+CClientProcess	19	0x0040B9F0		new
+CClientProcess	20	0x0040BA70		new
+CClientProcess	21	0x0040BB50		new
+CClientProcess	22	0x0040BDE0		new
+CClientProcess	23	0x0040B340		new
+CClientProcess	24	0x0040B3B0		new
+CClientProcess	25	0x0040B420		new
+CClientProcess	26	0x0040BE10		new
+CClientProcess	27	0x0040BE20		new
+CClientProcess	28	0x0040BEB0		new
+CClientProcess	29	0x0040C130		new
+CClientProcess	30	0x0040C270		new
+CClientProcess	31	0x0040C330		new
+CBase	0	0x00420EE0		new
+CBase	1	0x0040E690		new
+CServiceObject	0	0x00420EF0	0x00420EE0	override
+CServiceObject	1	0x0040E720	0x0040E690	override
+CServiceObject	2	0x0042E110		new
+CServiceObject	3	0x004750FB		new
+CServiceObject	4	0x004750FB		new
+CServiceObject	5	0x0040E610		new
+CMassiveMsg	0	0x00412020		new
+CFStream	0	0x00412580		new
+CUdpPingBase	0	0x00414030		new
+CUdpPingClient	0	0x004141B0	0x00414030	override
+CSynchObject	0	0x00415520		new
+CSynchObject	1	0x004155D0		new
+CSynchObject	2	0x0042E320		new
+CSynchObject	3	0x004750FB		new
+CSynchObject	4	0x00421CB0		new
+CEventHandler	0	0x00415700		new
+CEventHandler	1	0x004750FB		new
+CEventHandler	2	0x004750FB		new
+CEventHandler	3	0x004750FB		new
+CBaseSocket	0	0x004159F0	0x00415700	override
+CBaseSocket	3	0x00418EC0	0x004750FB	override
+CBaseSocket	4	0x00415A80		new
+CKeySender	0	0x00415860	0x00421320	override
+CKeyRepicient	0	0x00415910	0x00421320	override
+CSockStream	0	0x004055B0	0x004159F0	override
+CSockStream	1	0x00416620	0x004750FB	override
+CSockStream	2	0x00417140	0x004750FB	override
+CSockStream	4	0x00415FE0	0x00415A80	override
+CSockListener	0	0x00418190	0x004159F0	override
+CSockListener	1	0x00418870	0x004750FB	override
+CSockListener	2	0x004185B0	0x004750FB	override
+CSockListener	4	0x004182A0	0x00415A80	override
+CSockDatagram	0	0x00405610	0x004159F0	override
+CSockDatagram	1	0x0041A780	0x004750FB	override
+CSockDatagram	2	0x0041A640	0x004750FB	override
+CSockDatagram	4	0x00419C70	0x00415A80	override
+CSockDatagram	5	0x0041A7D0		new
+CSockDatagram	6	0x00419A00		new
+CIDPool	0	0x0041A8C0		new
+CNetEngine	0	0x0041B6A0		new
+CNetEngine	1	0x0041B370		new
+CNetEngine	2	0x0041B730		new
+CNetEngine	3	0x0041B7A0		new
+CNetEngine	4	0x0041BA20		new
+CNetEngine	5	0x0041B950		new
+CNetEngine	6	0x0041BB70		new
+CNetEngine	7	0x0041BAE0		new
+CNetEngine	8	0x0041BC70		new
+CNetEngine	9	0x0041BD50		new
+CNetEngine	10	0x0041BD60		new
+CNetEngine	11	0x0041BDF0		new
+CNetEngine	12	0x0041BE20		new
+CNetEngine	13	0x0041BE50		new
+CNetEngine	14	0x0041C360		new
+CNetEngine	15	0x0041C520		new
+CNetEngine	16	0x0041B380		new
+CNetEngine	17	0x0041BE90		new
+CNetEngine	18	0x0041BF80		new
+CNetEngine	19	0x0041C050		new
+CNetEngine	20	0x0041BEF0		new
+CNetEngine	21	0x0041C130		new
+CNetEngine	22	0x0041C240		new
+CNetEngine	23	0x0041B3A0		new
+CNetEngine	24	0x0041C310		new
+CNetEngine	25	0x0041C610		new
+CNetEngine	26	0x0041C640		new
+CNetEngine	27	0x0041C680		new
+CNetEngine	28	0x0041C7C0		new
+CNetEngine	29	0x0041CDC0		new
+CNetEngine	30	0x0041C510		new
+CNetEngine	31	0x0041CE80		new
+CNetEngine	32	0x0041CE90		new
+CNetEngine	33	0x0041CF40		new
+CNetEngine	34	0x0041CF50		new
+CNetEngine	35	0x0041D170		new
+CNetEngine	36	0x0041D180		new
+CNetEngine	37	0x0041D1A0		new
+CNetEngine	38	0x0041D1C0		new
+CNetEngine	39	0x0041D1F0		new
+CNetEngine	40	0x0041B4D0		new
+CSockSystem	0	0x00420F20		new
+CKeyExchangeBase	0	0x00421320		new
+IFile	0	0x00421C00		new
+IFile	1	0x004750FB		new
+IFile	2	0x004750FB		new
+IFile	3	0x00421EA0		new
+IFile	4	0x004750FB		new
+IFile	5	0x004750FB		new
+IFile	6	0x004750FB		new
+IFile	7	0x004750FB		new
+IFile	8	0x004223A0		new
+IFile	9	0x00421CB0		new
+IFile	10	0x00421B50		new
+IFile	11	0x00421B60		new
+CFileSystem	0	0x00423650		new
+CFileMem	0	0x004228D0	0x00421C00	override
+CFileMem	1	0x00422A50	0x004750FB	override
+CFileMem	2	0x00422AA0	0x004750FB	override
+CFileMem	4	0x00422950	0x004750FB	override
+CFileMem	5	0x00421270	0x004750FB	override
+CFileMem	6	0x00421CB0	0x004750FB	override
+CFileMem	7	0x00421C70	0x004750FB	override
+CFileMem	8	0x00422980	0x004223A0	override
+CFileMem	9	0x00421C80	0x00421CB0	override
+CFileMem	10	0x00421C90	0x00421B50	override
+CFileMem	11	0x00421CB0	0x00421B60	override
+CFileLegacy	0	0x00422B60	0x00421C00	override
+CFileLegacy	1	0x00422F90	0x004750FB	override
+CFileLegacy	2	0x00422FF0	0x004750FB	override
+CFileLegacy	4	0x00422BE0	0x004750FB	override
+CFileLegacy	5	0x00422CA0	0x004750FB	override
+CFileLegacy	6	0x00421C80	0x004750FB	override
+CFileLegacy	7	0x00421CC0	0x004750FB	override
+CFileLegacy	8	0x00422D90	0x004223A0	override
+CFileLegacy	11	0x00421270	0x00421B60	override
+CFileMM	0	0x00423090	0x00421C00	override
+CFileMM	1	0x004234E0	0x004750FB	override
+CFileMM	2	0x00423530	0x004750FB	override
+CFileMM	4	0x00423110	0x004750FB	override
+CFileMM	5	0x004231F0	0x004750FB	override
+CFileMM	6	0x00421C80	0x004750FB	override
+CFileMM	7	0x00421CE0	0x004750FB	override
+CFileMM	8	0x004232D0	0x004223A0	override
+CFileMM	9	0x00421CD0	0x00421CB0	override
+CFileMM	11	0x00421D00	0x00421B60	override
+CSession	0	0x00429B20		new
+CTaskManager	0	0x0042AA50		new
+CSystem	0	0x0042ABA0		new
+CServiceObjectSock	0	0x00420F00	0x00420EF0	override
+CServiceObjectSock	1	0x0042B090	0x0040E720	override
+CServiceObjectSock	6	0x004750FB		new
+CServiceObjectSock	7	0x004750FB		new
+CServiceObjectSock	8	0x00421CB0		new
+CProactorIOCP	0	0x0042AF20	0x00420F00	override
+CProactorIOCP	1	0x0042AFC0	0x0042B090	override
+CProactorIOCP	3	0x0042B1F0	0x004750FB	override
+CProactorIOCP	4	0x0042B310	0x004750FB	override
+CProactorIOCP	6	0x0042B180	0x004750FB	override
+CProactorIOCP	7	0x0042B400	0x004750FB	override
+CProactorIOCP	9	0x0042B150		new
+CProactorEvent	0	0x0042B4F0	0x00420F00	override
+CProactorEvent	1	0x0042B5F0	0x0042B090	override
+CProactorEvent	3	0x0042BBE0	0x004750FB	override
+CProactorEvent	4	0x0042BD30	0x004750FB	override
+CProactorEvent	6	0x0042B8E0	0x004750FB	override
+CProactorEvent	7	0x0042BB00	0x004750FB	override
+CMaintainer	0	0x0042C110	0x00420EF0	override
+CMaintainer	1	0x0042C1B0	0x0040E720	override
+CMaintainer	2	0x0042C250	0x0042E110	override
+CMaintainer	3	0x0042C2E0	0x004750FB	override
+CMaintainer	4	0x0042C390	0x004750FB	override
+CTask	0	0x0042CD10		new
+CPeerProcessOverlapped	0	0x0042D8D0	0x00420F00	override
+CPeerProcessOverlapped	1	0x0042D980	0x0042B090	override
+CPeerProcessOverlapped	2	0x0042DA70	0x0042E110	override
+CPeerProcessOverlapped	3	0x0042DB30	0x004750FB	override
+CPeerProcessOverlapped	4	0x0042DD30	0x004750FB	override
+CPeerProcessOverlapped	6	0x0042DDB0	0x004750FB	override
+CPeerProcessOverlapped	7	0x0042E320	0x004750FB	override
+CPeerProcessOverlapped	8	0x0042D860	0x00421CB0	override
+CPeerProcessIOCP	0	0x0042E010	0x00420F00	override
+CPeerProcessIOCP	1	0x0042E090	0x0042B090	override
+CPeerProcessIOCP	3	0x0042E130	0x004750FB	override
+CPeerProcessIOCP	4	0x0042E210	0x004750FB	override
+CPeerProcessIOCP	6	0x0042E2E0	0x004750FB	override
+CPeerProcessIOCP	7	0x0042E320	0x004750FB	override
+CPeerProcessIOCP	9	0x0042B150		new
+CThreadManager	0	0x0042E410		new
+CSimpleThread	0	0x0042F770		new
+CSimpleThread	1	0x0042F760		new
+CThreadControl	0	0x0042F870	0x0042F770	override
+CThreadControl	1	0x0042FA70	0x0042F760	override

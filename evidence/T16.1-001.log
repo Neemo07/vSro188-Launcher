@@ -1,0 +1,8 @@
+$ python tools\re\verify_support.py
+(exit 0)
+
+ok: patching client, no pages -> True
+ok: patching client, pages visible -> False
+ok: clean client, no pages -> False
+ok: clean client, pages visible -> False
+guard self-test passed

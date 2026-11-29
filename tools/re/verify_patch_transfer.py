@@ -1,0 +1,178 @@
+"""Verify the launcher's patch transfer against the local patch source.
+
+The launcher asks the download server for every file the gateway announced and
+imports the decoded payload into the client directory. Root-level files land in
+``TempPath`` (the native staging rule), everything else keeps its relative path.
+
+Usage:
+    python tools/re/verify_patch_transfer.py [--client DIR] [--source DIR]
+                                             [--run] [--wait SECONDS]
+"""
+
+import argparse
+import hashlib
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+DEFAULT_CLIENT = Path(r"C:\Users\ImPro\Downloads\Client")
+DEFAULT_SOURCE = Path(
+    r"C:\Users\ImPro\Downloads\Compressed\Server Files\Patch_Internal"
+)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def destination(client: Path, source_root: Path, source_file: Path) -> Path:
+    relative = source_file.relative_to(source_root)
+    if len(relative.parts) == 1:
+        return client / "TempPath" / relative.name
+    return client / relative
+
+
+def expected_pairs(client: Path, source_root: Path, packed):
+    pairs = []
+    for source_file in sorted(source_root.rglob("*")):
+        if not source_file.is_file():
+            continue
+        relative = source_file.relative_to(source_root).as_posix()
+        if relative in packed:
+            # Packed records are written into a pk2 archive; the launcher
+            # proves them by not re-patching, which --run checks separately.
+            print(f"packed  : {relative} (written into the archive)")
+            continue
+        pairs.append((source_file, destination(client, source_root, source_file)))
+    return pairs
+
+
+def attempt_transfer(client: Path, pairs, timeout: float, progress_wait: float = 25.0) -> bool:
+    """Run the launcher once; return False when it never starts writing."""
+    executable = client / "Silkroad_probe.exe"
+    process = subprocess.Popen([str(executable)], cwd=str(client))
+    started = time.time()
+    progressed = False
+    try:
+        while time.time() - started < timeout:
+            time.sleep(2)
+            if process.poll() is not None:
+                break
+            if not progressed and any(dst.exists() for _src, dst in pairs):
+                progressed = True
+            if not progressed and time.time() - started > progress_wait:
+                break
+            if all(dst.exists() and dst.stat().st_size == src.stat().st_size for src, dst in pairs):
+                # Give the launcher a moment to finish the last import.
+                time.sleep(3)
+                break
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+    return progressed
+
+
+def wait_for_transfer(client: Path, pairs, timeout: float, attempts: int = 3) -> bool:
+    executable = client / "Silkroad_probe.exe"
+    if not executable.exists():
+        print(f"FAIL: missing {executable}")
+        return False
+    # A launcher started in the first seconds after a gateway restart can miss
+    # the patch reply; retry while it never writes a single destination file.
+    for index in range(attempts):
+        if attempt_transfer(client, pairs, timeout):
+            return True
+        print(f"retry: launcher attempt {index + 1} wrote nothing")
+    return False
+
+
+def snapshot(pairs):
+    return {str(dst): dst.stat().st_mtime_ns for _src, dst in pairs if dst.exists()}
+
+
+def repatched(client: Path, pairs, seconds: float = 20.0) -> bool:
+    """True when a second launch rewrites the destination set."""
+    executable = client / "Silkroad_probe.exe"
+    before = snapshot(pairs)
+    process = subprocess.Popen([str(executable)], cwd=str(client))
+    try:
+        time.sleep(seconds)
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+    after = snapshot(pairs)
+    changed = [path for path, stamp in after.items() if before.get(path) != stamp]
+    if changed:
+        print(f"repatched: {changed[0]}")
+        return True
+    return False
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--client", type=Path, default=DEFAULT_CLIENT)
+    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
+    parser.add_argument("--run", action="store_true", help="start Silkroad_probe.exe and wait")
+    parser.add_argument("--wait", type=float, default=180.0)
+    parser.add_argument("--packed", action="append", default=["Media/SV.T"],
+                        help="source payload written into an archive, not as a loose file")
+    args = parser.parse_args()
+
+    if not args.client.is_dir():
+        print(f"FAIL: client directory not found: {args.client}")
+        return 1
+    if not args.source.is_dir():
+        print(f"FAIL: patch source not found: {args.source}")
+        return 1
+
+    pairs = expected_pairs(args.client, args.source, set(args.packed))
+    if not pairs:
+        print(f"FAIL: no payloads under {args.source}")
+        return 1
+
+    if args.run and not wait_for_transfer(args.client, pairs, args.wait):
+        return 1
+
+    if args.run and not wait_for_transfer(args.client, pairs, args.wait):
+        return 1
+
+    missing = 0
+    mismatch = 0
+    checked = 0
+    for source, dest in pairs:
+        if not dest.exists():
+            missing += 1
+            print(f"missing : {dest}")
+            continue
+        checked += 1
+        if dest.stat().st_size != source.stat().st_size or sha256(source) != sha256(dest):
+            mismatch += 1
+            print(f"mismatch: {dest}")
+
+    print(
+        f"patched files={len(pairs)} checked={checked} "
+        f"missing={missing} mismatch={mismatch}"
+    )
+    if missing != 0 or mismatch != 0:
+        return 1
+    if args.run and repatched(args.client, pairs):
+        print("FAIL: a second launch patched again (client version not advanced)")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

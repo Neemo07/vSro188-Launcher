@@ -1,0 +1,94 @@
+$ cmake --build --preset x64-release --clean-first
+(exit 0)
+
+MSBuild version 17.14.60+43b635718 for .NET Framework
+
+MSBuild version 17.14.60+43b635718 for .NET Framework
+
+  1>Checking Build System
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/GFXFileManager_x64/CMakeLists.txt
+  DllMain.cpp
+  IFileManager.cpp
+  CBlowFish.cpp
+  CPFileManager.cpp
+  CWFileManager.cpp
+  CNFileManager.cpp
+  CFMFile.cpp
+  IIO.cpp
+  MsgStreamBuffer.cpp
+  CStringProcess.cpp
+  INetEngine.cpp
+  CDataSafeBody.cpp
+  Generating Code...
+     Creating library C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/build/x64-release/GFXFileManager_x64/Release/GFXFileManager.lib and object C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/build/x64-release/GFXFileManager_x64/Release/GFXFileManager.exp
+  GFXFileManager.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll
+  Converting launcher native resources
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/Silkroad/Launcher/app/CMakeLists.txt
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/JMX_Library/bslib/CMakeLists.txt
+  BSLibDebug.cpp
+  sro_launcher_bslib.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\JMX_Library\bslib\Release\sro_launcher_bslib.lib
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/JMX_Library/clientframework/core/CMakeLists.txt
+  SynchObject.cpp
+  ServiceObject.cpp
+  Generating Code...
+  sro_launcher_core.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\JMX_Library\clientframework\core\Release\sro_launcher_core.lib
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/third_party/zlib-1.1.4/CMakeLists.txt
+  zlib.c
+  sro_zlib.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\third_party\zlib-1.1.4\Release\sro_zlib.lib
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/JMX_Library/clientframework/clientnet/CMakeLists.txt
+  IDPool.cpp
+  BlowFish.cpp
+  UnknownInterface.cpp
+  SimpleThread.cpp
+  threadmanager.cpp
+  SockSystem.cpp
+  TaskManager.cpp
+  System.cpp
+  _clientnet_module.cpp
+  MassiveMsg.cpp
+  KeyExchange.cpp
+  FileSystem.cpp
+  Session.cpp
+  BaseSocket.cpp
+  SockStream.cpp
+  SockDatagram.cpp
+  SockListener.cpp
+  UdpPing.cpp
+  ProactorIOCP.cpp
+  ProactorEvent.cpp
+  Generating Code...
+  Compiling...
+  PeerProcessIOCP.cpp
+  PeerProcessOverlapped.cpp
+  Maintainer.cpp
+  FileTransMgr.cpp
+  BSNet.cpp
+  Buffer.cpp
+  NetEngine.cpp
+  ClientProcess.cpp
+  ClientNet.cpp
+  Generating Code...
+  sro_launcher_clientnet.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\JMX_Library\clientframework\clientnet\Release\sro_launcher_clientnet.lib
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/Silkroad/Launcher/ui/CMakeLists.txt
+  DIB.cpp
+  LauncherControls.cpp
+  Generating Code...
+  sro_launcher_ui.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\ui\Release\sro_launcher_ui.lib
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/Silkroad/Launcher/app/CMakeLists.txt
+  StdAfx.cpp
+  Managers.cpp
+  ConfigModel.cpp
+  HTMLDrawer.cpp
+  Dialogs.cpp
+  BSClientDlg.cpp
+  _app_module.cpp
+  Generating Code...
+  sro_launcher_app.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\app\Release\sro_launcher_app.lib
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/Silkroad/Launcher/app/CMakeLists.txt
+  BSClientApp.cpp
+  Silkroad_x64.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe
+  Building Custom Rule C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/GFXFileManager_x64/CMakeLists.txt
+  test_gfx_fm.cpp
+  CBlowFish.cpp
+  Generating Code...
+  test_gfx_fm.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\test_gfx_fm.exe

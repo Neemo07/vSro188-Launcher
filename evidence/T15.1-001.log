@@ -1,0 +1,8 @@
+$ python tools\re\verify_replacer.py
+(exit 0)
+
+prompt [connect]: Connection to the server has ended. Please try again later.
+prompt [restart]: Connection to the server has ended. Launcher will be restarted
+prompts=['connect', 'restart'] launcher exited=True
+replacer argv=Silkroad.exe|-393609216|15779|C:\Users\ImPro\Downloads\Client
+PASS

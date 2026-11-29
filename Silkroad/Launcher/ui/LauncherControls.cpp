@@ -1,0 +1,672 @@
+// Native File: Silkroad/Launcher/ui/LauncherControls.cpp
+// Message-map handler addresses recovered from AFX_MSGMAP tables:
+//   CProgress:          0x00445C10, 0x00445590, 0x00445620
+//   CImgScrollBar:      0x004440A0, 0x00443BD0, 0x00444120, 0x00443C20,
+//                       0x004442D0, 0x00443A00, 0x00443F50
+//   CImgComboBox:       0x00443250, 0x004430B0, 0x004430E0, 0x00443110,
+//                       0x00443160, 0x00443180, 0x004431B0, 0x004431F0
+//   CImgStaticWnd:      0x00444B60, 0x00444B70, 0x00444A20, 0x00444D00,
+//                       0x00444E80, 0x00444A40, 0x00444E20, 0x00444D40
+//   CBitmapCheckButton: 0x004420A0
+//   CDivisionInfoButton:0x004423D0, 0x00442220, 0x00442230, 0x004423A0,
+//                       0x00442650, 0x00442420, 0x00454F90, 0x004422F0, 0x00442310
+//   CDlgHoverButton:    0x00444B60, 0x00442C20, 0x00442A60, 0x00442C70, 0x00442C90
+
+#include "LauncherControls.h"
+
+#include <algorithm>
+#include <cstring>
+#include <tlhelp32.h>
+#include <utility>
+
+bool CLauncherImageControl::SetImage(const std::string& path) {
+    CDIB image;
+    if (!image.Load(path)) {
+        return false;
+    }
+    m_image = std::move(image);
+    Invalidate();
+    return true;
+}
+
+void CLauncherImageControl::SetImage(CDIB image) {
+    m_image = std::move(image);
+    Invalidate();
+}
+
+void CLauncherImageControl::DrawImage(CDC& dc, int32_t x, int32_t y, int32_t width, int32_t height) {
+    if (!m_image.Bitmap()) {
+        return;
+    }
+    HDC mem = CreateCompatibleDC(dc.m_hDC);
+    if (!mem) {
+        return;
+    }
+    HGDIOBJ old = SelectObject(mem, m_image.Bitmap());
+    dc.StretchBlt(x, y, width, height, CDC::FromHandle(mem), 0, 0,
+                  m_image.Width(), m_image.Height(), SRCCOPY);
+    SelectObject(mem, old);
+    DeleteDC(mem);
+}
+
+int32_t CProgress::Percentage() const noexcept {
+    const int32_t span = m_maximum - m_minimum;
+    if (span <= 0) {
+        return 0;
+    }
+    return static_cast<int32_t>((static_cast<int64_t>(m_position - m_minimum) * 100) / span);
+}
+
+void CProgress::SetRange(int32_t minimum, int32_t maximum) {
+    m_minimum = minimum;
+    m_maximum = std::max(minimum + 1, maximum);
+    m_position = std::clamp(m_position, m_minimum, m_maximum);
+    Invalidate();
+}
+
+void CProgress::SetPos(int32_t position) {
+    m_position = std::clamp(position, m_minimum, m_maximum);
+    Invalidate();
+}
+
+void CProgress::SetGauge(CDIB gauge) {
+    m_gauge = std::move(gauge);
+    Invalidate();
+}
+
+void CProgress::SetText(std::string text) {
+    m_text = std::move(text);
+    Invalidate();
+}
+
+BEGIN_MESSAGE_MAP(CProgress, CWnd)
+    ON_WM_ERASEBKGND()
+    ON_WM_PAINT()
+    ON_WM_DESTROY()
+END_MESSAGE_MAP()
+
+BOOL CProgress::OnEraseBkgnd(CDC*) {
+    return TRUE;
+}
+
+// sub_445A00: black cell, gauge.dat stretched to the filled percentage, then
+// the caption ("NN%" unless a custom string was set) centred over the cell.
+void CProgress::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    if (rect.IsRectEmpty()) {
+        return;
+    }
+    dc.FillSolidRect(&rect, RGB(0, 0, 0));
+
+    const int32_t filled = (rect.Width() * Percentage()) / 100;
+    if (m_gauge.Bitmap() && filled > 0) {
+        m_gauge.Draw(dc.m_hDC, 0, 0, filled, rect.Height());
+    }
+
+    std::string text = m_text;
+    if (text.empty()) {
+        char buffer[16]{};
+        std::snprintf(buffer, sizeof(buffer), "%d%%", Percentage());
+        text = buffer;
+    }
+    dc.SetBkMode(TRANSPARENT);
+    dc.SetTextColor(RGB(255, 255, 255));
+    CRect textRect(0, 0, rect.Width(), rect.Height() - 1);
+    dc.DrawTextA(text.c_str(), static_cast<int>(text.size()), &textRect,
+                 DT_CENTER | DT_SINGLELINE);
+}
+
+void CProgress::OnDestroy() {
+    CWnd::OnDestroy();
+}
+
+void CImgScrollBar::SetFrames(CDIB up, CDIB move, CDIB down, CDIB back) {
+    m_up = std::move(up);
+    m_move = std::move(move);
+    m_down = std::move(down);
+    m_back = std::move(back);
+    Invalidate();
+}
+
+void CImgScrollBar::SetRange(int32_t minimum, int32_t maximum) {
+    m_minimum = minimum;
+    m_maximum = std::max(minimum, maximum);
+    m_position = std::clamp(m_position, m_minimum, m_maximum);
+    Invalidate();
+}
+
+void CImgScrollBar::SetPos(int32_t position) {
+    const int32_t clamped = std::clamp(position, m_minimum, m_maximum);
+    if (clamped != m_position) {
+        m_position = clamped;
+        Invalidate();
+    }
+}
+
+BEGIN_MESSAGE_MAP(CImgScrollBar, CWnd)
+    ON_WM_CREATE()
+    ON_WM_DESTROY()
+    ON_WM_LBUTTONDOWN()
+    ON_WM_LBUTTONUP()
+    ON_WM_MOUSEMOVE()
+    ON_WM_SETCURSOR()
+    ON_WM_PAINT()
+    ON_WM_TIMER()
+    ON_MESSAGE(WM_MOUSELEAVE, &CImgScrollBar::OnMouseLeave)
+END_MESSAGE_MAP()
+
+int CImgScrollBar::OnCreate(LPCREATESTRUCT) {
+    SetTimer(1, 50, nullptr);
+    return 0;
+}
+
+void CImgScrollBar::OnDestroy() {
+    KillTimer(1);
+    CWnd::OnDestroy();
+}
+
+// The arrow bitmaps carry three 16 px frames side by side.
+void CImgScrollBar::DrawFrame(CDC& dc, const CDIB& strip, uint32_t frames, uint32_t frame,
+                              int32_t x, int32_t y) const {
+    if (!strip.Bitmap() || frames == 0) {
+        return;
+    }
+    const int32_t frameWidth = strip.Width() / static_cast<int32_t>(frames);
+    if (frameWidth <= 0) {
+        return;
+    }
+    HDC mem = CreateCompatibleDC(dc.m_hDC);
+    if (!mem) {
+        return;
+    }
+    HGDIOBJ old = SelectObject(mem, strip.Bitmap());
+    const int32_t sourceX = frameWidth * static_cast<int32_t>(frame);
+    dc.StretchBlt(x, y, frameWidth, strip.Height(), CDC::FromHandle(mem), sourceX, 0,
+                  frameWidth, strip.Height(), SRCCOPY);
+    SelectObject(mem, old);
+    DeleteDC(mem);
+}
+
+int32_t CImgScrollBar::TrackLength() const noexcept {
+    CRect rect;
+    GetClientRect(&rect);
+    return std::max(0, rect.Height() - 32);
+}
+
+int32_t CImgScrollBar::ThumbTop() const noexcept {
+    const int32_t span = m_maximum - m_minimum;
+    const int32_t travel = std::max(0, TrackLength() - 16);
+    if (span <= 0 || travel <= 0) {
+        return 0;
+    }
+    return 16 + ((m_position - m_minimum) * travel) / span;
+}
+
+CImgScrollBar::Part CImgScrollBar::HitTestPart(CPoint point) const noexcept {
+    CRect rect;
+    GetClientRect(&rect);
+    if (point.y < 16) {
+        return Part::Up;
+    }
+    if (point.y >= rect.Height() - 16) {
+        return Part::Down;
+    }
+    const int32_t top = ThumbTop();
+    if (point.y >= top && point.y < top + 16) {
+        return Part::Thumb;
+    }
+    return point.y < top ? Part::TrackAbove : Part::TrackBelow;
+}
+
+void CImgScrollBar::ScrollBy(int32_t delta) {
+    SetPos(m_position + delta);
+    if (CWnd* parent = GetParent()) {
+        parent->PostMessage(WM_VSCROLL, MAKEWPARAM(SB_THUMBPOSITION, 0), 0);
+    }
+}
+
+void CImgScrollBar::OnLButtonDown(UINT, CPoint point) {
+    switch (HitTestPart(point)) {
+        case Part::Up:
+            ScrollBy(-m_lineStep);
+            break;
+        case Part::Down:
+            ScrollBy(m_lineStep);
+            break;
+        case Part::TrackAbove:
+            ScrollBy(-m_pageStep);
+            break;
+        case Part::TrackBelow:
+            ScrollBy(m_pageStep);
+            break;
+        case Part::Thumb:
+            m_dragging = true;
+            m_dragOffset = point.y - ThumbTop();
+            SetCapture();
+            break;
+        case Part::None:
+            break;
+    }
+    Invalidate();
+}
+
+void CImgScrollBar::OnLButtonUp(UINT, CPoint) {
+    if (m_dragging) {
+        ReleaseCapture();
+        m_dragging = false;
+        Invalidate();
+    }
+}
+
+void CImgScrollBar::OnMouseMove(UINT flags, CPoint point) {
+    if (m_dragging && (flags & MK_LBUTTON) != 0) {
+        const int32_t travel = std::max(0, TrackLength() - 16);
+        const int32_t span = m_maximum - m_minimum;
+        if (travel > 0 && span > 0) {
+            const int32_t offset = point.y - 16 - m_dragOffset;
+            SetPos(m_minimum + (offset * span) / travel);
+            if (CWnd* parent = GetParent()) {
+                parent->PostMessage(WM_VSCROLL, MAKEWPARAM(SB_THUMBTRACK, 0), 0);
+            }
+        }
+        return;
+    }
+    const Part hovered = HitTestPart(point);
+    if (hovered != m_hovered) {
+        m_hovered = hovered;
+        Invalidate();
+    }
+    if (!m_trackingLeave) {
+        TRACKMOUSEEVENT track{};
+        track.cbSize = sizeof(track);
+        track.dwFlags = TME_LEAVE;
+        track.hwndTrack = GetSafeHwnd();
+        if (::TrackMouseEvent(&track)) {
+            m_trackingLeave = true;
+        }
+    }
+}
+
+LRESULT CImgScrollBar::OnMouseLeave(WPARAM, LPARAM) {
+    m_trackingLeave = false;
+    if (m_hovered != Part::None) {
+        m_hovered = Part::None;
+        Invalidate();
+    }
+    return 0;
+}
+
+BOOL CImgScrollBar::OnSetCursor(CWnd*, UINT, UINT) {
+    ::SetCursor(::LoadCursorA(nullptr, IDC_ARROW));
+    return TRUE;
+}
+
+void CImgScrollBar::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    if (rect.IsRectEmpty()) {
+        return;
+    }
+    dc.FillSolidRect(&rect, RGB(0, 0, 0));
+    if (m_back.Bitmap()) {
+        m_back.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    }
+    const int32_t centeredX = (rect.Width() - 16) / 2;
+    const uint32_t upFrame = m_hovered == Part::Up ? 1u : 0u;
+    const uint32_t downFrame = m_hovered == Part::Down ? 1u : 0u;
+    DrawFrame(dc, m_up, 3, upFrame, centeredX, 0);
+    DrawFrame(dc, m_down, 3, downFrame, centeredX, rect.Height() - 16);
+    if (m_move.Bitmap()) {
+        m_move.Draw(dc.m_hDC, centeredX, ThumbTop(), 16, 16);
+    }
+}
+
+void CImgScrollBar::OnTimer(UINT_PTR) {
+    if (m_dragging) {
+        Invalidate();
+    }
+}
+
+BEGIN_MESSAGE_MAP(CImgComboBox, CComboBox)
+    ON_WM_DESTROY()
+    ON_WM_LBUTTONDOWN()
+    ON_WM_LBUTTONUP()
+    ON_WM_MOUSEMOVE()
+    ON_MESSAGE(WM_MOUSELEAVE, &CImgComboBox::OnMouseLeave)
+    ON_WM_ERASEBKGND()
+    ON_WM_PAINT()
+END_MESSAGE_MAP()
+
+void CImgComboBox::OnDestroy() { CComboBox::OnDestroy(); }
+
+void CImgComboBox::OnLButtonDown(UINT flags, CPoint point) {
+    // sub_442B40 state 2: pressed arrow frame while the list is being opened.
+    m_state = 2;
+    Invalidate(FALSE);
+    CComboBox::OnLButtonDown(flags, point);
+}
+
+void CImgComboBox::OnLButtonUp(UINT flags, CPoint point) {
+    m_state = 1;
+    Invalidate(FALSE);
+    CComboBox::OnLButtonUp(flags, point);
+}
+
+void CImgComboBox::OnMouseMove(UINT flags, CPoint point) {
+    if (!m_trackingLeave) {
+        // sub_443110: TME_HOVER | TME_LEAVE so the control learns when the
+        // pointer leaves and can fall back to the normal frame.
+        TRACKMOUSEEVENT track{};
+        track.cbSize = sizeof(track);
+        track.hwndTrack = m_hWnd;
+        track.dwFlags = TME_HOVER | TME_LEAVE;
+        track.dwHoverTime = 1;
+        m_trackingLeave = ::TrackMouseEvent(&track) != FALSE;
+    }
+    if (m_state == 0) {
+        m_state = 1;
+        Invalidate(FALSE);
+    }
+    CComboBox::OnMouseMove(flags, point);
+}
+
+LRESULT CImgComboBox::OnMouseLeave(WPARAM, LPARAM) {
+    m_trackingLeave = false;
+    if (m_state != 0) {
+        m_state = 0;
+        Invalidate(FALSE);
+    }
+    return 0;
+}
+
+BOOL CImgComboBox::OnEraseBkgnd(CDC*) { return TRUE; }
+
+void CImgComboBox::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    const CDIB& image = m_focus.Bitmap() ? m_focus : m_normal;
+    if (!image.Bitmap()) {
+        CComboBox::OnPaint();
+        return;
+    }
+
+    // sub_4436E0 + sub_443030: the native control discards the system rcItem and
+    // rebuilds it as (0, 0, rcButton.left, clientHeight); rcButton becomes
+    // (rcButton.left, 0, clientWidth, clientHeight).
+    COMBOBOXINFO info{};
+    info.cbSize = sizeof(info);
+    CRect item(0, 0, rect.Width(), rect.Height());
+    CRect button(rect.Width(), 0, rect.Width(), rect.Height());
+    if (::GetComboBoxInfo(m_hWnd, &info)) {
+        item.right = info.rcButton.left;
+        button.left = info.rcButton.left;
+    } else {
+        item.right = rect.Width() - 20;
+        button.left = item.right;
+    }
+
+    image.Draw(dc.m_hDC, item.left, item.top, item.Width(), item.Height());
+
+    const int selection = GetCurSel();
+    if (selection >= 0) {
+        CString value;
+        GetLBText(selection, value);
+        CRect text = item;
+        dc.SetBkMode(TRANSPARENT);
+        COLORREF oldText = dc.SetTextColor(RGB(255, 255, 255));
+        CFont* oldFont = m_font ? dc.SelectObject(m_font) : nullptr;
+        dc.DrawTextA(value, static_cast<int>(value.GetLength()), &text,
+                     DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        if (oldFont) {
+            dc.SelectObject(oldFont);
+        }
+        dc.SetTextColor(oldText);
+    }
+
+    // sub_443250 picks the arrow source row from the state byte at +224:
+    // state 1 -> frame 2 (focus), state 2 -> frame 1 (pressed), else frame 0.
+    const CDIB* arrow = &m_arrowNormal;
+    if (m_state == 1 && m_arrowFocus.Bitmap()) {
+        arrow = &m_arrowFocus;
+    } else if (m_state == 2 && m_arrowPressed.Bitmap()) {
+        arrow = &m_arrowPressed;
+    }
+    if (arrow->Bitmap() && button.Width() > 0 && button.Height() > 0) {
+        arrow->Draw(dc.m_hDC, button.left, button.top, button.Width(), button.Height());
+    }
+}
+
+BEGIN_MESSAGE_MAP(CImgStaticWnd, CStatic)
+    ON_WM_ERASEBKGND()
+    ON_WM_PAINT()
+    ON_WM_DESTROY()
+    ON_WM_SETCURSOR()
+    ON_WM_LBUTTONUP()
+    ON_MESSAGE(0x464, &CImgStaticWnd::OnSelectState)
+END_MESSAGE_MAP()
+
+BOOL CImgStaticWnd::OnEraseBkgnd(CDC*) { return TRUE; }
+
+void CImgStaticWnd::SetImages(CDIB background, CDIB selected) {
+    m_background = std::move(background);
+    m_selection = std::move(selected);
+    Invalidate();
+}
+
+void CImgStaticWnd::SetRowText(std::string text) {
+    m_text = std::move(text);
+    SetWindowTextA(m_text.c_str());
+    ShowWindow(SW_SHOW);
+    Invalidate();
+}
+
+void CImgStaticWnd::SetSelected(bool selected) {
+    if (m_selected == selected) {
+        return;
+    }
+    m_selected = selected;
+    Invalidate();
+}
+
+// sub_444D40: 0x464 carries the selection state, 2 selected and 0 cleared.
+LRESULT CImgStaticWnd::OnSelectState(WPARAM wParam, LPARAM) {
+    SetSelected(wParam == 2);
+    return 0;
+}
+
+// sub_444E80: selected rows blit update_select.dat, other rows blit the
+// background slice under the control; the caption uses Arial 12, bold and white
+// when selected, normal and RGB(255, 229, 180) otherwise, inset 14 px left.
+void CImgStaticWnd::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    if (rect.IsRectEmpty()) {
+        return;
+    }
+    const CDIB& plate = m_selected ? m_selection : m_background;
+    if (!plate.Bitmap()) {
+        dc.FillSolidRect(&rect, RGB(0, 0, 0));
+        return;
+    }
+    HDC mem = CreateCompatibleDC(dc.m_hDC);
+    if (!mem) {
+        return;
+    }
+    HGDIOBJ old = SelectObject(mem, plate.Bitmap());
+    const int32_t sourceX = m_selected ? 0 : m_sliceOrigin.x;
+    const int32_t sourceY = m_selected ? 0 : m_sliceOrigin.y;
+    dc.BitBlt(0, 0, rect.Width(), rect.Height(), CDC::FromHandle(mem), sourceX, sourceY, SRCCOPY);
+    SelectObject(mem, old);
+    DeleteDC(mem);
+
+    if (m_text.empty()) {
+        return;
+    }
+    CFont font;
+    font.CreateFontA(12, 0, 0, 0, m_selected ? FW_BOLD : FW_NORMAL, FALSE, FALSE, FALSE,
+                     DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                     DEFAULT_QUALITY, DEFAULT_PITCH, "Arial");
+    CFont* previous = dc.SelectObject(&font);
+    dc.SetBkMode(TRANSPARENT);
+    dc.SetTextColor(m_selected ? RGB(255, 255, 255) : RGB(255, 229, 180));
+    CRect textRect(14, 0, rect.right, rect.bottom);
+    dc.DrawTextA(m_text.c_str(), static_cast<int>(m_text.size()), &textRect,
+                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_EXPANDTABS);
+    dc.SelectObject(previous);
+}
+
+BOOL CImgStaticWnd::OnSetCursor(CWnd*, UINT, UINT) {
+    ::SetCursor(::LoadCursorA(nullptr, IDC_HAND));
+    return TRUE;
+}
+
+// The headline rows post the article request with their own control id.
+void CImgStaticWnd::OnLButtonUp(UINT, CPoint) {
+    CWnd* parent = GetParent();
+    if (parent != nullptr) {
+        parent->PostMessageA(0x471, m_rowIndex, 0);
+    }
+}
+
+void CImgStaticWnd::OnDestroy() { CStatic::OnDestroy(); }
+
+BEGIN_MESSAGE_MAP(CBitmapCheckButton, CButton)
+    ON_WM_PAINT()
+END_MESSAGE_MAP()
+
+void CBitmapCheckButton::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    const CDIB& image = m_checked ? m_checkedImage : m_normal;
+    if (image.Bitmap()) {
+        image.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    }
+}
+
+BEGIN_MESSAGE_MAP(CDivisionInfoButton, CButton)
+    ON_WM_LBUTTONUP()
+    ON_WM_PAINT()
+END_MESSAGE_MAP()
+
+void CDivisionInfoButton::OnLButtonUp(UINT flags, CPoint point) {
+    CButton::OnLButtonUp(flags, point);
+    CRect rect;
+    GetClientRect(&rect);
+    if (rect.PtInRect(point)) {
+        CWnd* parent = GetParent();
+        if (parent != nullptr) {
+            parent->PostMessage(0x464, m_row, 0);
+        }
+    }
+}
+
+void CDivisionInfoButton::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    if (m_normal.Bitmap()) {
+        m_normal.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    }
+
+    CFont font;
+    font.CreateFontA(12, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                     OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY,
+                     DEFAULT_PITCH, "Arial");
+    CFont* previous = dc.SelectObject(&font);
+    dc.SetBkMode(TRANSPARENT);
+    dc.SetTextColor(RGB(255, 255, 255));
+
+    // Column rects follow the native 2011/2012/2013 specs; only the top and
+    // bottom are replaced with the row client rect. The ping column's right
+    // edge is spec[2] (the width), not spec.left + spec.width.
+    CRect nameRect(36, 0, rect.Width(), rect.Height());
+    dc.DrawTextA(m_title.c_str(), -1, &nameRect, DT_SINGLELINE | DT_VCENTER);
+    CRect pingRect(136, 0, 186, rect.Height());
+    CString ping;
+    if (m_ping >= 0) {
+        ping.Format(_T("%d ms"), m_ping);
+    } else {
+        ping = _T("N/A");
+    }
+    dc.DrawText(ping, -1, &pingRect, DT_SINGLELINE | DT_VCENTER | DT_RIGHT);
+    CRect conditionRect(211, 0, rect.Width(), rect.Height());
+    dc.DrawTextA(m_condition.c_str(), -1, &conditionRect, DT_SINGLELINE | DT_VCENTER);
+
+    if (m_selected && m_selection.Bitmap()) {
+        m_selection.Draw(dc.m_hDC, 15, 5, m_selection.Width(), m_selection.Height());
+    }
+    dc.SelectObject(previous);
+}
+
+BEGIN_MESSAGE_MAP(CDlgHoverButton, CButton)
+    ON_WM_ERASEBKGND()
+    ON_WM_LBUTTONDOWN()
+    ON_WM_LBUTTONUP()
+    ON_WM_MOUSEMOVE()
+    ON_WM_PAINT()
+    ON_MESSAGE(WM_MOUSELEAVE, &CDlgHoverButton::OnMouseLeave)
+END_MESSAGE_MAP()
+
+BOOL CDlgHoverButton::OnEraseBkgnd(CDC*) { return TRUE; }
+
+void CDlgHoverButton::OnLButtonDown(UINT flags, CPoint point) {
+    m_pressed = true;
+    Invalidate();
+    CButton::OnLButtonDown(flags, point);
+}
+
+void CDlgHoverButton::OnLButtonUp(UINT flags, CPoint point) {
+    if (m_pressed) {
+        m_pressed = false;
+        Invalidate();
+    }
+    CButton::OnLButtonUp(flags, point);
+}
+
+void CDlgHoverButton::OnMouseMove(UINT flags, CPoint point) {
+    if (!m_hover) {
+        m_hover = true;
+        Invalidate();
+        TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, m_hWnd, 0};
+        TrackMouseEvent(&track);
+    }
+    CButton::OnMouseMove(flags, point);
+}
+
+LRESULT CDlgHoverButton::OnMouseLeave(WPARAM, LPARAM) {
+    m_hover = false;
+    m_pressed = false;
+    Invalidate();
+    return 0;
+}
+
+void CDlgHoverButton::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    const CDIB& image = m_pressed && m_pressedImage.Bitmap()
+                            ? m_pressedImage
+                            : (m_hover && m_focus.Bitmap() ? m_focus : m_normal);
+    if (image.Bitmap()) {
+        image.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    }
+}
+
+BEGIN_MESSAGE_MAP(CToolBarButton, CButton)
+    ON_WM_PAINT()
+END_MESSAGE_MAP()
+
+void CToolBarButton::OnPaint() {
+    CPaintDC dc(this);
+    CRect rect;
+    GetClientRect(&rect);
+    if (m_normal.Bitmap()) {
+        m_normal.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    }
+}

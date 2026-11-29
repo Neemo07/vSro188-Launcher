@@ -1,0 +1,5 @@
+LIBRARY GFXFileManager
+EXPORTS
+    GFXDllCreateObject  @1
+    GFXDllReleaseObject @2
+    GFXFMInfo           @3

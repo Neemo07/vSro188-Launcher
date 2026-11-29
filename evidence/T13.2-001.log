@@ -1,0 +1,12 @@
+$ ctest --preset x64-release
+(exit 0)
+
+Test project C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/build/x64-release
+    Start 1: GFXFileManager_UnitTest
+1/2 Test #1: GFXFileManager_UnitTest ..........   Passed    0.14 sec
+    Start 2: Launcher_UnitTest
+2/2 Test #2: Launcher_UnitTest ................   Passed    0.02 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.18 sec

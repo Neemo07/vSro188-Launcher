@@ -1,0 +1,4 @@
+$ python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\check_anchors.py
+(exit 1)
+
+anchors 4 / 6 missing ['config_box.dat', 'new_scroll_down.dat']

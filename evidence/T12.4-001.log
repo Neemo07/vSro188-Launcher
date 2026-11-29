@@ -1,0 +1,28 @@
+$ ctest --preset x64-release && python tools\re\verify_res.py && python tools\re\verify_dialogs.py && python tools\re\verify_gateway.py && python tools\re\verify_pages.py && python tools\re\verify_download.py && python tools\re\verify_article.py && python tools\re\verify_article_wire.py && python tools\re\verify_deploy.py
+(exit 0)
+
+Test project C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/build/x64-release
+    Start 1: GFXFileManager_UnitTest
+1/2 Test #1: GFXFileManager_UnitTest ..........   Passed    0.13 sec
+    Start 2: Launcher_UnitTest
+2/2 Test #2: Launcher_UnitTest ................   Passed    0.03 sec
+
+100% tests passed out of 2
+
+Total Test time (real) =   0.16 sec
+expected=65 found=65 missing=0 mismatch=0
+checked 70 dialog/event anchors, 0 failures
+checked 34 gateway anchors, 0 failures
+checked launcher pages, 0 failures
+checked download strip, 0 failures
+checked headline rows and article page, 0 failures
+payload=1420 count=4 consumed=1356 padding=64
+  11.29 'Test 4' body=312B checksum=0x389FD980
+  11.29 'Test 3' body=312B checksum=0x01C9C380
+  11.29 'Test 2' body=312B checksum=0x29B92700
+  11.29 'Test 1' body=315B checksum=0x232AAF80
+failures=0
+built    516096 950C00BED2C23F1AF7177E2F140F5457471DFFAEE5575BBAD3BE7BD7DAA0990B
+deployed 516096 950C00BED2C23F1AF7177E2F140F5457471DFFAEE5575BBAD3BE7BD7DAA0990B
+gfx      E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC
+failures=0

@@ -1,0 +1,4 @@
+$ python tools\re\verify_patch_transfer.py
+(exit 0)
+
+patched files=55 checked=55 missing=0 mismatch=0
