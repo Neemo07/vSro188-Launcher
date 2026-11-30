@@ -969,3 +969,13 @@ helper (both prompts, `staged after the relaunch=0`), and
 `2F06109108D9969E7626028ECB6A6DAD91FE4BA3CBA9783AA9B1953CA853D95E`; the vendor
 backup is still `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`
 and `GFXFileManager.dll` is unchanged.
+
+Full-size pk2 save/restore proof (2026-11-30): `verify_pk2_real_copy.py` ran on
+a copy of the live `Media.pk2` (887,143,576 bytes). The copy decoded exactly
+like the source, `save_all` wrote version 321 with `DIVCOPY` and the original
+port 15779 / content 22, then `restore_entries` returned all three entries to
+the shipped bytes with version 2, port 15779, content 22 and `DIV01`. The
+archive grew to 887,143,694 bytes because the pk2 `Create` path appends the new
+entry bytes; the values are restored, not the file size. Cleanup removed the
+copy and its JSON backup. Free space on C: was 1.04 GB before the run, enough
+because the backup is a small JSON blob rather than a second archive.
