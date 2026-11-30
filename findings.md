@@ -852,19 +852,43 @@ bytes of `SILKROADVERSION` (`SILKROAD`). For a one-digit version the header is
 The helper's replacement mode reads `<clientDir>\TempPath\Replace.pk` with a
 `CFStream`. It skips two bytes, then loops while the last flag byte is not 3:
 read `[u32 pathLen][path + NUL]`, read `[u32 fileLen][file + NUL]`, read the
-next byte into the flag. The flag is the next record's marker, so the final
-record (terminated by the `[3]` end marker) is never applied. A zero path length
-leaves the previous path string unchanged. File names equal to `Replacer.exe`
-(case-insensitive) are skipped. Sources are `<clientDir>\TempPath\<file>`,
-destinations are `<clientDir>\<path>\<file>` (or the client root when the path
-is empty). The launcher's own writer `sub_43F9A0` confirms the layout: it writes
-`[u8 1]`, `[u8 2]`, then per record `[2][u32 strlen(path)][path+NUL][u32
+next byte into the flag. The flag is the next record's marker, so a record
+terminated by the `[3]` end marker is still applied: the native loop stages the
+record after reading the marker and only then tests the loop condition. The
+port's first parser broke on `3` before staging, which dropped the final file
+of every package (and every file of a one-record package), leaving it in
+`TempPath`. That was fixed and the parser tests now expect the final record. A
+zero path length leaves the previous path string unchanged. File names equal to
+`Replacer.exe` (case-insensitive) are skipped. Sources are
+`<clientDir>\TempPath\<file>`, destinations are
+`<clientDir>\<path>\<file>` (or the client root when the path is empty). The
+launcher's own writer `sub_43F9A0` confirms the layout: it writes `[u8 1]`,
+`[u8 2]`, then per record `[2][u32 strlen(path)][path+NUL][u32
 strlen(file)][file+NUL]`, and finally `[u8 3]`. The NUL is only written when the
 string is non-empty (`if (v14 >= 1) write(path, v14 + 1)`), and the reader
 `sub_403910` likewise consumes just the u32 when the length is zero. An empty
 path therefore stays a bare zero dword; the port's parser and the sandbox
 verifier both use that rule (an earlier verifier draft always appended the NUL
 and produced a package the native reader would reject).
+
+The other half of the bug was on the launcher side. The port's 0x13F8 handler
+advanced the gauges and closed the session, but native `sub_4388A0` begins by
+loading `this+0x4f8` and calling `sub_43F9A0` (`0x4388A3` / `0x4388A9` in the
+capstone read; Hex-Rays prints the write loop at `0x52294` without its caller,
+so the tree map missed the dependency). `sub_43F9A0` walks the patch-file list
+at `this+28`, skips entries with `packedFlag != 0` or a non-empty `dirPath`, and
+writes `[1]`, one `[2][u32 pathLen=0][u32 fileLen][file + NUL]` per loose
+root-level record, then `[3]`. With no `TempPath\Replace.pk` the helper has
+nothing to open, so every root-level payload stays in `TempPath` even after the
+parser fix. `launcher::WriteReplacePackage` mirrors the writer and
+`CBSClientDlg::OnPatchComplete` calls it before `CDownloadWindow::Complete()`,
+matching the native call order (`sub_4388A0` writes the manifest, then sets
+`+0x54c`/`+0x550` and calls `sub_437C00`). `launcher_selftest` pins the
+byte-exact mixed-list output and the `[1][3]` empty manifest;
+`verify_replacer_port.py` additionally drives
+`launcher_selftest --make-replace-pk` on a staged client tree and feeds those
+bytes to the helper, so writer -> reader is proven end to end rather than only
+against a hand-built fixture.
 
 Replacement first deletes an existing destination; on failure it retries 20
 times, each time calling `SetFileAttributesA(dest, FILE_ATTRIBUTE_ARCHIVE)`,
@@ -881,9 +905,9 @@ Win32 window with the same title and progress semantics; all file formats,
 retry counts, message texts and error-code paths stay native.
 `verify_replacer_port.py` runs the built helper against a throwaway client tree
 (a 16-byte SV.T seeded through `GFXDllCreateObject`, a four-record `Replace.pk`,
-loose replacement files, `client.exe` and a relaunch stub) and checks the two
-applied records, the native trailing-record skip, the `Replacer.exe` filter,
-`Replace.pk` and `client.exe` removal, the 1024-byte SV.T rewrite and the
+loose replacement files, `client.exe` and a relaunch stub) and checks the three
+applied records, the final record before the `[3]` marker, the `Replacer.exe`
+filter, `Replace.pk` and `client.exe` removal, the 1024-byte SV.T rewrite and the
 relaunch command line.
 
 Deployment and live restart (2026-11-30): the x64 helper replaced the client's
@@ -979,3 +1003,19 @@ archive grew to 887,143,694 bytes because the pk2 `Create` path appends the new
 entry bytes; the values are restored, not the file size. Cleanup removed the
 copy and its JSON backup. Free space on C: was 1.04 GB before the run, enough
 because the backup is a small JSON blob rather than a second archive.
+
+Replace manifest writer and final deployment (2026-11-30): the rebuilt launcher
+is `7E2A76932ADA9EC3B7FB479B5811FD9C67BA886EF4B5F3BEE27D2ADAFA37ED78`
+(528,384 bytes) and the rebuilt helper is
+`FFD7B602729ED7E015676460773D61EF4B3ADD11A8DAEA10A0480194B5AB1FA6`
+(213,504 bytes); both are deployed to `C:\Users\ImPro\Downloads\Client`.
+`GFXFileManager.dll` is still
+`E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC` and the
+vendor backup is still
+`B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`. Gates at
+that state: zero-warning `x64-release` build, `ctest` 3/3, `verify_deploy`,
+`verify_pages`, `verify_article`, `verify_download`, `verify_replacer_port`,
+`verify_article_wire`, `verify_divisioninfo`, `verify_docs`, `verify_gateway`,
+`verify_launcher_texts`, `verify_pk2_editor`, `verify_replacer_resources`,
+`verify_res`, `verify_review_asset`, `verify_support` and `verify_dialogs` all
+pass.

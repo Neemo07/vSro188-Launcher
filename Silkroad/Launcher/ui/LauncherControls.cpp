@@ -537,7 +537,20 @@ void CImgStaticWnd::OnDestroy() { CStatic::OnDestroy(); }
 
 BEGIN_MESSAGE_MAP(CBitmapCheckButton, CButton)
     ON_WM_PAINT()
+    // The config boxes use ids 1/2 and 7/8; the parent map would read 1/2 as
+    // IDOK/IDCANCEL. Reflecting BN_CLICKED here consumes the notification
+    // before CConfigWindow::OnCmdMsg runs and ends the modeless page.
+    ON_CONTROL_REFLECT(BN_CLICKED, &CBitmapCheckButton::OnClicked)
 END_MESSAGE_MAP()
+
+// sub_4420A0: a click checks this box and clears its partner. The boxes never
+// clear themselves.
+void CBitmapCheckButton::OnClicked() {
+    SetChecked(true);
+    if (m_partner != nullptr) {
+        m_partner->SetChecked(false);
+    }
+}
 
 void CBitmapCheckButton::OnPaint() {
     CPaintDC dc(this);

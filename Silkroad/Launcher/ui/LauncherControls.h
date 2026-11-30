@@ -205,21 +205,25 @@ public:
     CBitmapCheckButton() noexcept = default;
     ~CBitmapCheckButton() override = default;
 
-    void SetChecked(bool checked) noexcept { m_checked = checked; Invalidate(); }
+    void SetChecked(bool checked) noexcept { m_checked = checked; Invalidate(TRUE); }
     void SetImages(CDIB normal, CDIB checked) {
         m_normal = std::move(normal);
         m_checkedImage = std::move(checked);
         Invalidate();
     }
+    // sub_442170: two boxes form a pair; checking either one clears the other.
+    void SetPartner(CBitmapCheckButton* partner) noexcept { m_partner = partner; }
     [[nodiscard]] bool Checked() const noexcept { return m_checked; }
 
     DECLARE_MESSAGE_MAP()
     afx_msg void OnPaint();
+    afx_msg void OnClicked();
 
 protected:
     CDIB   m_normal;
     CDIB   m_checkedImage;
     bool   m_checked{false};
+    CBitmapCheckButton* m_partner{nullptr};
 };
 
 class CDivisionInfoButton : public CButton {

@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (76/76 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 15:44:51Z
+**Progress: [####################] 100% proven** (79/79 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 18:59:08Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -28,6 +28,7 @@
 | Phase 21: Restore live service | 3 | 3 | 100% |
 | Phase 22: Replacer helper port | 8 | 8 | 100% |
 | Phase 23: Replacer UI and resource parity | 3 | 3 | 100% |
+| Phase 24: Reported interaction and patch-pipeline defects | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -163,3 +164,9 @@
 - [2026-11-30 15:38:58Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
 - [2026-11-30 15:39:27Z] HANDOFF written
 - [2026-11-30 15:44:50Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 18:52:25Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 18:56:46Z] DONE T24.1 Rebuild the reported launcher interaction set | evidence: run
+- [2026-11-30 18:56:56Z] DONE T24.3 Redeploy both binaries and prove the boundary hashes | evidence: run
+- [2026-11-30 18:56:57Z] DONE T24.2 Apply the final Replace.pk record and write the manifest on 0x13F8 | evidence: run
+- [2026-11-30 18:57:28Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-30 18:57:53Z] HANDOFF written

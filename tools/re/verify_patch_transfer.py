@@ -3,6 +3,9 @@
 The launcher asks the download server for every file the gateway announced and
 imports the decoded payload into the client directory. Root-level files land in
 ``TempPath`` (the native staging rule), everything else keeps its relative path.
+On 0x13F8 the launcher also writes ``TempPath\\Replace.pk`` for the helper; the
+writer layout and the helper's consumption of it are covered by
+``verify_replacer_port.py`` (writer -> reader sandbox).
 
 Usage:
     python tools/re/verify_patch_transfer.py [--client DIR] [--source DIR]
@@ -141,9 +144,6 @@ def main() -> int:
     pairs = expected_pairs(args.client, args.source, set(args.packed))
     if not pairs:
         print(f"FAIL: no payloads under {args.source}")
-        return 1
-
-    if args.run and not wait_for_transfer(args.client, pairs, args.wait):
         return 1
 
     if args.run and not wait_for_transfer(args.client, pairs, args.wait):

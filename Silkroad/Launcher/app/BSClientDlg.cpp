@@ -342,7 +342,9 @@ void CBSClientDlg::CreateHeadlineRows() {
     for (uint8_t i = 0; i < kHeadlineCount; ++i) {
         const int32_t top = kHeadlineTop + static_cast<int32_t>(i) * kHeadlineStride;
         const CRect rect(kHeadlineLeft, top, kHeadlineLeft + kHeadlineWidth, top + kHeadlineHeight);
-        if (!m_headlineRows[i].Create(nullptr, WS_CHILD | SS_LEFT, rect, this, i)) {
+        // sub_444BF0: SS_NOTIFY makes the static answer WM_NCHITTEST with
+        // HTCLIENT; without it the row is transparent and never sees a click.
+        if (!m_headlineRows[i].Create(nullptr, WS_CHILD | SS_LEFT | SS_NOTIFY, rect, this, i)) {
             continue;
         }
         CDIB background;
@@ -409,9 +411,9 @@ void CBSClientDlg::HidePage() {
     m_pageIndex = 0;
 }
 
-// sub_433750: the whole client area is hit-tested as HTCLIENT.
+// sub_433750: the whole client area is the window drag handle.
 LRESULT CBSClientDlg::OnNcHitTest(CPoint) {
-    return HTCLIENT;
+    return HTCAPTION;
 }
 
 // sub_434550: wheel input belongs to the article page when it exists.
@@ -566,6 +568,15 @@ LRESULT CBSClientDlg::OnPatchFile(WPARAM, LPARAM lParam) {
 }
 
 LRESULT CBSClientDlg::OnPatchComplete(WPARAM, LPARAM lParam) {
+    // sub_4388A0 calls sub_43F9A0 before it marks the patch pending. The helper
+    // needs this manifest to move the loose root-level files out of TempPath;
+    // without it every such file is left behind and never reaches the client.
+    const std::list<DownloadPatchFile*>* files = m_clientNet.GetPatchFileList();
+    if (files != nullptr) {
+        // sub_4388A0 discards sub_43F9A0's result; if the write fails the
+        // helper finds no manifest and reports the missing TempPath files.
+        static_cast<void>(launcher::WriteReplacePackage(m_clientRoot, *files));
+    }
     if (m_downloadWindow != nullptr) {
         m_downloadWindow->Complete();
     }

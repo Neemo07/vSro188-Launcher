@@ -65,7 +65,8 @@ constexpr SSpecRect kSpecDownloadWindow{0, 376, 700, 43};
 // (caption bar) from launcher\refresources.txt. The text box keeps the native
 // 10 px left inset, starts below the caption, and stops at the scroll column.
 constexpr SSpecRect kSpecArticlePage{15, 99, 332, 231};
-constexpr SSpecRect kSpecArticleScroll{313, 23, 18, 226};
+constexpr SSpecRect kSpecArticleScroll{313, 23, 18, 194};
+constexpr UINT kIdArticleScroll = 1005;
 constexpr SSpecRect kSpecArticleCaption{0, 0, 332, 23};
 constexpr int32_t kArticleTextLeft = 10;
 constexpr int32_t kArticleTextTop = 30;
@@ -272,7 +273,16 @@ void CConfigWindow::CreateControls() {
     LoadFrameAsset(m_files, "ok.dat", okNormal, 0, 3);
     LoadFrameAsset(m_files, "ok.dat", okFocus, 1, 3);
     LoadFrameAsset(m_files, "ok.dat", okPressed, 2, 3);
-    m_ok.Create(_T(""), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, ToClientRect(kSpecOkButton), this, kIdOk);
+    // sub_442B40: the template's id-1009 button is subclassed in place and moved
+    // onto the native spec rect, not recreated. The template item is the dialog's
+    // only control.
+    if (!m_ok.SubclassDlgItem(kIdOk, this)) {
+        m_ok.Create(_T(""), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+                    ToClientRect(kSpecOkButton), this, kIdOk);
+    }
+    if (m_ok.GetSafeHwnd() != nullptr) {
+        m_ok.MoveWindow(ToClientRect(kSpecOkButton), FALSE);
+    }
     m_ok.SetImages(std::move(okNormal), std::move(okFocus), std::move(okPressed));
 
     // soundbox.dat is 40x20 = two 20x20 frames: frame 0 unchecked, frame 1 checked.
@@ -294,6 +304,12 @@ void CConfigWindow::CreateControls() {
     m_soundOff.SetImages(std::move(boxOff2), std::move(boxOn2));
     m_graphic1Check.SetImages(std::move(boxOff3), std::move(boxOn3));
     m_graphic2Check.SetImages(std::move(boxOff4), std::move(boxOn4));
+
+    // sub_442170: sound 1/2 and graphic 7/8 are exclusive pairs.
+    m_soundOn.SetPartner(&m_soundOff);
+    m_soundOff.SetPartner(&m_soundOn);
+    m_graphic1Check.SetPartner(&m_graphic2Check);
+    m_graphic2Check.SetPartner(&m_graphic1Check);
 
     CDIB comboResolution, comboBrightness, comboGraphic1, comboGraphic2;
     LoadAsset(m_files, "config_box.dat", comboResolution);
@@ -428,9 +444,14 @@ void CConfigWindow::SyncControls() {
     m_brightness.SetCurSel(m_config.brightness <= 4 ? static_cast<int>(m_config.brightness) : 0);
     m_graphic1.SetCurSel(m_config.graphic <= 4 ? static_cast<int>(m_config.graphic) : 0);
     m_graphic2.SetCurSel(m_config.graphic2 <= 4 ? static_cast<int>(m_config.graphic2) : 0);
-    m_graphic1Check.SetChecked(m_config.graphic1Check == 1);
-    m_soundOn.SetChecked(m_config.sound == 1);
-    m_soundOff.SetChecked(m_config.sound != 1);
+    // sub_43D170: the stored graphic selector is 1 (button 7) or 2 (button 8);
+    // the sound selector checks the On box (id 1) for any non-zero value.
+    const bool graphicSecond = m_config.graphic1Check != 1;
+    m_graphic1Check.SetChecked(!graphicSecond);
+    m_graphic2Check.SetChecked(graphicSecond);
+    const bool soundEnabled = m_config.sound != 0;
+    m_soundOn.SetChecked(soundEnabled);
+    m_soundOff.SetChecked(!soundEnabled);
 }
 
 void CConfigWindow::Commit() {
@@ -774,6 +795,8 @@ void CDownloadWindow::Reset() {
     m_overall.SetText(std::string());
     m_file.SetPos(0);
     m_file.SetText(std::string());
+    // sub_43E740: the progress strip itself is shown as well as both gauges.
+    ShowWindow(SW_SHOW);
     m_overall.ShowWindow(SW_SHOW);
     m_file.ShowWindow(SW_SHOW);
     ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
@@ -829,14 +852,23 @@ BOOL CArticleWindow::OnInitDialog() {
     CDialog::OnInitDialog();
     MoveWindow(kSpecArticlePage.left, kSpecArticlePage.top, kSpecArticlePage.width,
                kSpecArticlePage.height, FALSE);
-    // sub_44CD00 creates the article scroll bar hidden; it appears once the body
-    // is taller than the text box.
+    // sub_44CD00 creates id 1005 at the spec-4 origin and hides it. The column
+    // size is scroll_back.dat's own 18x194; the two arrows are 48x16 strips of
+    // three 16 px frames and the thumb is a single 16x16 image.
+    IFileManager* files = CBSClientDlg::Instance() != nullptr
+                              ? CBSClientDlg::Instance()->Files()
+                              : nullptr;
+    CDIB up, move, down, back;
+    LoadAsset(files, "scroll_up.dat", up);
+    LoadAsset(files, "scroll_move.dat", move);
+    LoadAsset(files, "scroll_down.dat", down);
+    LoadAsset(files, "scroll_back.dat", back);
     const CRect scrollRect(kSpecArticleScroll.left, kSpecArticleScroll.top,
                            kSpecArticleScroll.left + kSpecArticleScroll.width,
-                           kSpecArticleScroll.top + (kSpecArticlePage.height - kSpecArticleScroll.top));
-    if (m_scroll.Create(nullptr, nullptr, WS_CHILD, scrollRect, this, 0x465)) {
-        m_scroll.SetWindowPos(nullptr, scrollRect.left, scrollRect.top, scrollRect.Width(),
-                              scrollRect.Height(), SWP_NOZORDER);
+                           kSpecArticleScroll.top + kSpecArticleScroll.height);
+    if (m_scroll.Create(nullptr, nullptr, WS_CHILD, scrollRect, this, kIdArticleScroll)) {
+        m_scroll.SetFrames(std::move(up), std::move(move), std::move(down), std::move(back));
+        m_scroll.ShowWindow(SW_HIDE);
     }
     return TRUE;
 }
@@ -861,7 +893,8 @@ void CArticleWindow::SetArticle(const std::string& body) {
     m_offset = 0;
     m_drawer.Layout(kArticleTextRight - kArticleTextLeft);
     SyncScrollBar();
-    Invalidate(FALSE);
+    // Painting lives in WM_ERASEBKGND, so the invalidation must ask for an erase.
+    Invalidate(TRUE);
 }
 
 // The scroll bar tracks the body height against the visible text box.
@@ -884,7 +917,7 @@ void CArticleWindow::ScrollTo(int32_t offset) {
     const int32_t viewHeight = kArticleTextBottom - kArticleTextTop;
     const int32_t maximum = std::max(0, m_contentHeight - viewHeight);
     m_offset = std::clamp(offset, 0, maximum);
-    Invalidate(FALSE);
+    Invalidate(TRUE);
 }
 
 void CArticleWindow::OnVScroll(UINT, UINT, CScrollBar*) {
@@ -913,7 +946,7 @@ void CArticleWindow::OnDestroy() { CDialog::OnDestroy(); }
 void CArticleWindow::OnTimer(UINT_PTR) {}
 
 LRESULT CArticleWindow::OnScrollMessage(WPARAM, LPARAM) {
-    Invalidate(FALSE);
+    Invalidate(TRUE);
     return 0;
 }
 

@@ -6,10 +6,10 @@ Replacer.exe with the native four-token command line:
     Replacer.exe Silkroad.exe <moduleBase> <version> <clientDir>
 
 The client tree contains a Replace.pk written in the launcher's own layout, so
-the run proves the replacement pipeline end to end: record order, the native
-trailing-record skip, the Replacer.exe filter, client.exe removal, the SV.T
-rewrite through GFXFileManager.dll, Replace.pk cleanup and the launcher
-relaunch. Nothing outside the temporary directory is touched.
+the run proves the replacement pipeline end to end: record order, the final
+record before the [3] end marker, the Replacer.exe filter, client.exe removal,
+the SV.T rewrite through GFXFileManager.dll, Replace.pk cleanup and the
+launcher relaunch. Nothing outside the temporary directory is touched.
 
     python tools\\re\\verify_replacer_port.py
 """
@@ -33,6 +33,7 @@ BUILD = ROOT / "build" / "x64-release"
 REPLACER = BUILD / "Silkroad" / "Replacer" / "app" / "Release" / "Replacer.exe"
 STUB = BUILD / "Silkroad" / "Replacer" / "tests" / "Release" / "replacer_launch_stub.exe"
 DLL = BUILD / "GFXFileManager_x64" / "Release" / "GFXFileManager.dll"
+SELFTEST = BUILD / "Silkroad" / "Launcher" / "tests" / "Release" / "launcher_selftest.exe"
 
 OLD_VERSION = 99
 NEW_VERSION = 42
@@ -106,7 +107,7 @@ def wait_for(path: Path, seconds: float) -> bool:
 
 
 def main() -> int:
-    for required in (REPLACER, STUB, DLL):
+    for required in (REPLACER, STUB, DLL, SELFTEST):
         if not required.is_file():
             print(f"FAIL: missing {required} (build the x64-release preset first)")
             return 2
@@ -170,11 +171,14 @@ def main() -> int:
 
         check((client / "a.txt").read_bytes() == b"new-a", "root record replaced")
         check((client / "sub" / "b.txt").read_bytes() == b"new-b", "subdirectory record replaced")
-        check((client / "c.txt").read_bytes() == b"old-c", "final record skipped like the native reader")
+        check((client / "sub" / "c.txt").read_bytes() == b"new-c",
+              "record terminated by the [3] marker replaced (sticky path)")
+        check((client / "c.txt").read_bytes() == b"old-c",
+              "empty path keeps the previous record's directory")
         check(not (client / "TempPath" / "a.txt").exists(), "root source moved out of TempPath")
         check(not (client / "TempPath" / "b.txt").exists(), "subdirectory source moved out of TempPath")
-        check((client / "TempPath" / "c.txt").read_bytes() == b"new-c",
-              "skipped record's source stays in TempPath")
+        check(not (client / "TempPath" / "c.txt").exists(),
+              "final record's source moved out of TempPath")
         check((client / "TempPath" / "Replacer.exe").read_bytes() == b"stub-replacer",
               "Replacer.exe record filtered case-insensitively")
         check(not (client / "TempPath" / "Replace.pk").exists(), "Replace.pk removed after success")
@@ -196,6 +200,60 @@ def main() -> int:
             recorded = marker.read_text(encoding="ascii")
             expected = str(client / "Silkroad.exe")
             check(recorded == expected, f"relaunch command line is {expected}")
+
+        # Writer -> reader: launcher_selftest emits the package exactly as
+        # sub_43F9A0 does, then the helper consumes it. This proves both halves
+        # agree on the layout, not just that each matches a hand-built fixture.
+        writer_client = work / "writer_client"
+        writer_client.mkdir()
+        shutil.copyfile(DLL, writer_client / "GFXFileManager.dll")
+        shutil.copyfile(STUB, writer_client / "Silkroad.exe")
+        make_archive(writer_client / "Media.pk2", DLL)
+        with Pk2(writer_client / "Media.pk2", DLL) as pk2:
+            pk2.reopen(writable=True)
+            pk2.write("SV.T", encode_svt(OLD_VERSION))
+        write_text(writer_client / "a.txt", b"old-a")
+        write_text(writer_client / "b.txt", b"old-b")
+        write_text(writer_client / "TempPath" / "a.txt", b"new-a")
+        write_text(writer_client / "TempPath" / "b.txt", b"new-b")
+        write_text(writer_client / "TempPath" / "Replacer.exe", b"stub-replacer")
+
+        writer = subprocess.run(
+            [str(SELFTEST), "--make-replace-pk", str(writer_client),
+             "a.txt", "Replacer.exe", "b.txt"],
+            capture_output=True, text=True, timeout=60)
+        check(writer.returncode == 0, f"launcher writer exit code {writer.returncode}")
+        manifest = writer_client / "TempPath" / "Replace.pk"
+        check(manifest.is_file(), "launcher writer left TempPath\\Replace.pk")
+        if manifest.is_file():
+            expected_manifest = make_package([
+                ("", "a.txt"),
+                ("", "Replacer.exe"),
+                ("", "b.txt"),
+            ])
+            check(manifest.read_bytes() == expected_manifest,
+                  "launcher manifest matches the sub_43F9A0 layout")
+
+        process = subprocess.Popen(
+            f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {writer_client}")
+        try:
+            code = process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+            check(False, "writer package helper finished within 60 s")
+        else:
+            check(code == 0, f"writer package helper exit code {code}")
+            check((writer_client / "a.txt").read_bytes() == b"new-a",
+                  "launcher manifest moved a.txt")
+            check((writer_client / "b.txt").read_bytes() == b"new-b",
+                  "launcher manifest moved b.txt")
+            check(not (writer_client / "TempPath" / "a.txt").exists(),
+                  "launcher manifest cleared TempPath a.txt")
+            check((writer_client / "TempPath" / "Replacer.exe").read_bytes() == b"stub-replacer",
+                  "helper skipped the manifest's Replacer.exe record")
+            check(not (writer_client / "TempPath" / "Replace.pk").exists(),
+                  "writer manifest removed after success")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

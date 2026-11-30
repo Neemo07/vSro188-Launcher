@@ -229,25 +229,37 @@ void TestPackageParser() {
     WriteBytes(packagePath, MakePackage({{"", "a.txt"}, {"sub", "b.txt"}, {"", "c.txt"}}));
     Check(replacer::LoadReplacePackage(packagePath.string(), package, error) == EPackageResult::Loaded,
           "package loads");
-    Check(package.records.size() == 2, "final record is skipped like the native reader");
-    if (package.records.size() == 2) {
+    Check(package.records.size() == 3, "the record before the [3] marker is applied");
+    if (package.records.size() == 3) {
         Check(package.records[0].path.empty() && package.records[0].file == "a.txt",
               "root record path");
         Check(package.records[1].path == "sub" && package.records[1].file == "b.txt",
               "subdirectory record path");
+        Check(package.records[2].path == "sub" && package.records[2].file == "c.txt",
+              "zero path length keeps the previous path on the final record");
     }
 
     WriteBytes(packagePath, MakePackage({{"sub", "a.txt"}, {"", "b.txt"}, {"", "c.txt"}}));
     Check(replacer::LoadReplacePackage(packagePath.string(), package, error) == EPackageResult::Loaded,
           "stale path package loads");
-    Check(package.records.size() == 2 && package.records[1].path == "sub",
+    Check(package.records.size() == 3 && package.records[1].path == "sub" &&
+              package.records[2].path == "sub",
           "zero path length keeps the previous path");
 
     WriteBytes(packagePath, MakePackage({{"", "Replacer.exe"}, {"", "a.txt"}, {"", "b.txt"}}));
     Check(replacer::LoadReplacePackage(packagePath.string(), package, error) == EPackageResult::Loaded,
           "filter package loads");
-    Check(package.records.size() == 1 && package.records[0].file == "a.txt",
+    Check(package.records.size() == 2 && package.records[0].file == "a.txt" &&
+              package.records[1].file == "b.txt",
           "Replacer.exe is skipped case-insensitively");
+
+    // A package with one record is [1][2]path file[3]; the native reader
+    // stages it after reading the [3] marker.
+    WriteBytes(packagePath, MakePackage({{"", "only.txt"}}));
+    Check(replacer::LoadReplacePackage(packagePath.string(), package, error) == EPackageResult::Loaded,
+          "single-record package loads");
+    Check(package.records.size() == 1 && package.records[0].file == "only.txt",
+          "single-record package keeps its only record");
 
     WriteBytes(packagePath, MakePackage({}));
     Check(replacer::LoadReplacePackage(packagePath.string(), package, error) == EPackageResult::Loaded,
@@ -513,8 +525,8 @@ void TestRunUpdate() {
           "full update replaced a.txt");
     Check(ReadBytes(client / "b.txt") == std::vector<std::uint8_t>({'n', 'e', 'w', '-', 'b'}),
           "full update replaced b.txt");
-    Check(ReadBytes(client / "c.txt") == std::vector<std::uint8_t>({'o', 'l', 'd', '-', 'c'}),
-          "full update skipped the final record");
+    Check(ReadBytes(client / "c.txt") == std::vector<std::uint8_t>({'n', 'e', 'w', '-', 'c'}),
+          "full update replaced the final record");
     Check(!fs::exists(client / "TempPath" / "Replace.pk"), "Replace.pk removed after success");
     Check(!fs::exists(client / "client.exe"), "client.exe removed");
     Check(launched == (client / "Silkroad.exe").string(), "launcher relaunched");

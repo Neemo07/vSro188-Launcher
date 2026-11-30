@@ -4,6 +4,7 @@
 #include "Managers.h"
 
 #include "BlowFish.h"
+#include "ClientProcess.h"
 #include "FileSystem.h"
 #include "FileTransMgr.h"
 #include "Replacer.h"
@@ -17,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <list>
 #include <string>
 #include <vector>
 
@@ -312,6 +314,83 @@ int CheckFileTransferImport() {
     return 0;
 }
 
+// sub_43F9A0: the launcher leaves <clientRoot>\TempPath\Replace.pk behind for
+// the helper. Only unpacked files without a directory are listed, in list
+// order, as [2][pathLen=0][fileLen][file + NUL], framed by [1] and [3].
+int CheckReplacePackage() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_replace_package_selftest";
+    if (ec) {
+        std::printf("FAIL: temp directory unavailable (%s)\n", ec.message().c_str());
+        return 1;
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "TempPath", ec);
+    if (ec) {
+        std::printf("FAIL: cannot create %s (%s)\n", (root / "TempPath").string().c_str(),
+                    ec.message().c_str());
+        return 2;
+    }
+
+    const auto setText = [](char (&field)[260], const char* text) {
+        std::snprintf(field, sizeof(field), "%s", text);
+    };
+
+    DownloadPatchFile loose{};
+    setText(loose.fileName, "a.txt");
+    DownloadPatchFile nested{};
+    setText(nested.fileName, "b.txt");
+    setText(nested.dirPath, "data");
+    DownloadPatchFile packed{};
+    setText(packed.fileName, "c.txt");
+    packed.packedFlag = 1;
+    DownloadPatchFile helper{};
+    setText(helper.fileName, "Replacer.exe");
+
+    std::list<DownloadPatchFile*> files{&loose, &nested, &packed, &helper};
+    const fs::path packagePath = root / "TempPath" / "Replace.pk";
+    if (!launcher::WriteReplacePackage(root.string(), files)) {
+        fs::remove_all(root, ec);
+        std::printf("FAIL: WriteReplacePackage reported a write error\n");
+        return 3;
+    }
+
+    const std::vector<uint8_t> expected{
+        1,
+        2, 0, 0, 0, 0, 5, 0, 0, 0, 'a', '.', 't', 'x', 't', 0,
+        2, 0, 0, 0, 0, 12, 0, 0, 0, 'R', 'e', 'p', 'l', 'a', 'c', 'e', 'r', '.', 'e', 'x', 'e', 0,
+        3};
+    const std::vector<uint8_t> written = ReadAllBytes(packagePath);
+    if (written != expected) {
+        std::printf("FAIL: Replace.pk is %zu bytes, expected %zu\n", written.size(),
+                    expected.size());
+        for (const uint8_t byte : written) {
+            std::printf("%02X ", byte);
+        }
+        std::printf("\n");
+        fs::remove_all(root, ec);
+        return 4;
+    }
+
+    std::list<DownloadPatchFile*> empty;
+    if (!launcher::WriteReplacePackage(root.string(), empty)) {
+        fs::remove_all(root, ec);
+        std::printf("FAIL: empty WriteReplacePackage reported a write error\n");
+        return 5;
+    }
+    if (ReadAllBytes(packagePath) != std::vector<uint8_t>({1, 3})) {
+        fs::remove_all(root, ec);
+        std::printf("FAIL: empty Replace.pk is not [1][3]\n");
+        return 6;
+    }
+
+    fs::remove_all(root, ec);
+    std::printf("replace package ok (%zu bytes, %zu records)\n", expected.size(),
+                files.size() - 2);
+    return 0;
+}
+
 } // namespace
 
 // Acts as the shipped Replacer.exe: the launcher starts it with
@@ -466,6 +545,31 @@ int WriteClientVersionBlob(uint32_t version, const std::filesystem::path& path) 
     return 0;
 }
 
+// Used by tools\re\verify_replacer_port.py: write the manifest the launcher
+// would leave after 0x13F8, with one root-level record per file argument. The
+// caller stages those files in <clientRoot>\TempPath first.
+int MakeReplacePackageCli(int argc, char** argv) {
+    if (argc < 3) {
+        std::printf("usage: launcher_selftest --make-replace-pk <clientRoot> [file ...]\n");
+        return 9;
+    }
+    std::list<DownloadPatchFile> entries;
+    std::list<DownloadPatchFile*> pointers;
+    for (int index = 3; index < argc; ++index) {
+        DownloadPatchFile entry{};
+        std::snprintf(entry.fileName, sizeof(entry.fileName), "%s", argv[index]);
+        entries.push_back(entry);
+    }
+    for (DownloadPatchFile& entry : entries) {
+        pointers.push_back(&entry);
+    }
+    if (!launcher::WriteReplacePackage(argv[2], pointers)) {
+        std::printf("FAIL: cannot write %s\\TempPath\\Replace.pk\n", argv[2]);
+        return 10;
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
         return RunReplacerStub(argc, argv);
@@ -475,6 +579,9 @@ int main(int argc, char** argv) {
                                       std::filesystem::path(argv[3])) == 0
                    ? 0
                    : 5;
+    }
+    if (argc >= 3 && std::strcmp(argv[1], "--make-replace-pk") == 0) {
+        return MakeReplacePackageCli(argc, argv);
     }
     if (argc != 1) {
         std::printf("usage: launcher_selftest [--make-svt <version> <path>]\n");
@@ -515,6 +622,9 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckFileTransferImport(); rc != 0) {
         return 40 + rc;
+    }
+    if (const int rc = CheckReplacePackage(); rc != 0) {
+        return 50 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;

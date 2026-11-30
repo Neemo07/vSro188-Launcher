@@ -64,7 +64,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 
 | `python tools\re\verify_support.py` | the mid-patch precondition both UI verifiers share (four-case truth table) |
 | `python tools\re\verify_docs.py` | README lists every verifier and keeps the deployment hashes; `.todo.md` still parses |
-| `python tools\re\verify_deploy.py` | built binary == deployed binary, `GFXFileManager.dll` untouched |
+| `python tools\re\verify_deploy.py` | built launcher/helper match the deployed copies; `GFXFileManager.dll` and the vendor backup untouched |
 | `python tools\re\verify_divisioninfo.py` | `divisioninfo.txt` parsing |
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
 | `python tools\re\verify_pk2_editor.py` | the pk2 editor: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode |
@@ -100,11 +100,14 @@ Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
 The vendor `Replacer.exe` was 32-bit while the client carries a 64-bit
 `GFXFileManager.dll`, so the vendor helper could not complete its `SV.T` step.
 The x64 port is now deployed as `C:\Users\ImPro\Downloads\Client\Replacer.exe`
-(sha256 `2F06109108D9969E7626028ECB6A6DAD91FE4BA3CBA9783AA9B1953CA853D95E`);
+(sha256 `FFD7B602729ED7E015676460773D61EF4B3ADD11A8DAEA10A0480194B5AB1FA6`);
 the original vendor binary is kept beside it as `Replacer.exe.vendor`
 (sha256 `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`).
 `verify_restart.py` proves the live path: both retry prompts, the helper
 starting the launcher again and the relaunched client requesting no patch.
+`verify_replacer_port.py` also feeds the helper a manifest written by the
+launcher's own `WriteReplacePackage` (`launcher_selftest --make-replace-pk`), so
+the patch handoff is proven writer to reader in a throwaway tree.
 
 ## PK2 launcher-entry editor
 

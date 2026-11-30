@@ -8,9 +8,13 @@
 
 #include "Replacer.h"
 
+#include "ClientProcess.h"
 #include "StdAfx.h"
 
+#include <array>
 #include <cstdio>
+#include <cstring>
+#include <fstream>
 
 namespace launcher {
 
@@ -53,6 +57,52 @@ SReplacerResult LaunchReplacer(const std::string& clientRoot, uint32_t version) 
     ::CloseHandle(process.hThread);
     ::CloseHandle(process.hProcess);
     return result;
+}
+
+namespace {
+
+void WriteU32(std::ofstream& out, uint32_t value) {
+    const std::array<char, 4> bytes{static_cast<char>(value & 0xFFu),
+                                    static_cast<char>((value >> 8) & 0xFFu),
+                                    static_cast<char>((value >> 16) & 0xFFu),
+                                    static_cast<char>((value >> 24) & 0xFFu)};
+    out.write(bytes.data(), bytes.size());
+}
+
+} // namespace
+
+// sub_43F9A0: [1], then [2][pathLen=0][fileLen][file + NUL] for every loose
+// root-level patch file, then [3]. The helper sub_404680 consumes that layout
+// and moves each file from TempPath to the client directory.
+bool WriteReplacePackage(const std::string& clientRoot,
+                         const std::list<DownloadPatchFile*>& files) {
+    const std::string path = clientRoot + "\\TempPath\\Replace.pk";
+    ::DeleteFileA(path.c_str());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        return false;
+    }
+
+    out.put(1);
+    for (const DownloadPatchFile* file : files) {
+        if (file == nullptr || file->packedFlag != 0 || file->dirPath[0] != '\0') {
+            continue;
+        }
+        std::size_t length = 0;
+        while (length < sizeof(file->fileName) && file->fileName[length] != '\0') {
+            ++length;
+        }
+        out.put(2);
+        WriteU32(out, 0);
+        WriteU32(out, static_cast<uint32_t>(length));
+        if (length != 0) {
+            out.write(file->fileName, static_cast<std::streamsize>(length));
+            out.put('\0');
+        }
+    }
+    out.put(3);
+    out.flush();
+    return out.good();
 }
 
 } // namespace launcher

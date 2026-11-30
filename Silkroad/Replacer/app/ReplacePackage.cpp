@@ -100,13 +100,16 @@ EPackageResult LoadReplacePackage(const std::string& path, SReplacePackage& pack
             error = "Replace.pk ends before a record marker";
             return EPackageResult::Malformed;
         }
+        // sub_401AF0 + the loop in sub_404680: the marker is read before the
+        // record is staged, so the record terminated by [3] is applied too.
+        // Breaking on the marker first would drop the last file of every patch.
         const std::uint8_t marker = bytes[pos++];
+        if (!EqualsNoCase(currentFile, texts::kReplacerExe)) {
+            package.records.push_back(SReplaceRecord{currentPath, currentFile});
+        }
         if (marker == 3) {
             ended = true;
             break;
-        }
-        if (!EqualsNoCase(currentFile, texts::kReplacerExe)) {
-            package.records.push_back(SReplaceRecord{currentPath, currentFile});
         }
     }
     if (!ended) {

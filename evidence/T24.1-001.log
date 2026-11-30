@@ -1,0 +1,6 @@
+$ python tools\re\verify_pages.py && python tools\re\verify_article.py && python tools\re\verify_download.py
+(exit 0)
+
+checked launcher pages, 0 failures
+checked headline rows and article page, 0 failures
+checked download strip, 0 failures
