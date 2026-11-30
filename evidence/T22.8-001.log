@@ -1,0 +1,5 @@
+$ python tools\re\verify_patch_transfer.py --run --wait 180
+(exit 0)
+
+packed  : Media/SV.T (written into the archive)
+patched files=55 checked=55 missing=0 mismatch=0

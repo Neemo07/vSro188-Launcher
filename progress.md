@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (72/72 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 14:40:59Z
+**Progress: [####################] 100% proven** (73/73 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 15:26:10Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -26,7 +26,7 @@
 | Phase 19: Restart flow | 3 | 3 | 100% |
 | Phase 20: PK2 launcher-entry editor | 2 | 2 | 100% |
 | Phase 21: Restore live service | 3 | 3 | 100% |
-| Phase 22: Replacer helper port | 7 | 7 | 100% |
+| Phase 22: Replacer helper port | 8 | 8 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -152,3 +152,6 @@
 - [2026-11-30 14:40:14Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
 - [2026-11-30 14:40:15Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
 - [2026-11-30 14:40:55Z] DONE T22.7 Deploy the x64 helper over the vendor client copy and prove the live restart | evidence: run
+- [2026-11-30 15:25:48Z] DONE T22.8 Align the served patch payload with the declared 1→2 version | evidence: run
+- [2026-11-30 15:26:06Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 15:26:06Z] HANDOFF written

@@ -904,3 +904,20 @@ the version the gateway accepts. `Media.pk2` moved from `B0CD6583128A5161` to
 `B64624B522DB9CF9` because the helper re-created the 1024-byte SV.T entry, the
 intended native behaviour.
 
+Patch store alignment and final gate (2026-11-30): the DownloadServer serves the
+compiled patch set from `<server>\download_files\9_22`, not from
+`Patch_Internal_Comp\patch_upload_temp`. Its `media\sv.t` still carried the
+version-5 blob as `[u32 12][zlib level 9]`, while `Patch_Internal\Media\SV.T`
+was version 2; editing the source, the upload temp or restarting
+SMC/GatewayServer/DownloadServer did not change the served bytes, and a control
+test with both sources at version 3 still delivered 5. Rebuilding
+`download_files\9_22\media\sv.t` from the version-2 source (`[u32 12][zlib(2)]`,
+old blob kept as `media\sv.t.v5`) fixed it: a real 1→2
+`verify_patch_transfer.py --run` stages/checks 55/55 payloads and the client
+archive ends at version 2. `Server.cfg` now has `LastFullVersion_SR_Client = 2`
+(previous file kept as `Server.cfg.before_lfv2_restore`,
+`2CBDCD80C87D3AA4491F5330BB0FD669A7402384130359C29749C91C40F7F263`). Final
+gates at that state: `verify_pages`, `verify_article`, `verify_download`,
+`verify_replacer`, `verify_restart`, `verify_deploy` and `verify_docs` all pass;
+`plan.py verify` is clean.
+
