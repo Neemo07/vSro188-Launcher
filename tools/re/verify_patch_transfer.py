@@ -9,7 +9,12 @@ writer layout and the helper's consumption of it are covered by
 
 Usage:
     python tools/re/verify_patch_transfer.py [--client DIR] [--source DIR]
-                                             [--run] [--wait SECONDS]
+                                             [--run] [--final] [--wait SECONDS]
+
+Without ``--final`` the destinations are the staging tree: root-level files in
+``TempPath`` and nested files in their relative directory. With ``--final`` the
+whole set is compared against the post-helper client tree, which is what the
+live run leaves after ``Replace.pk`` moves the root-level files.
 """
 
 import argparse
@@ -33,14 +38,15 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def destination(client: Path, source_root: Path, source_file: Path) -> Path:
+def destination(client: Path, source_root: Path, source_file: Path,
+                final: bool = False) -> Path:
     relative = source_file.relative_to(source_root)
-    if len(relative.parts) == 1:
-        return client / "TempPath" / relative.name
-    return client / relative
+    if len(relative.parts) > 1 or final:
+        return client / relative
+    return client / "TempPath" / relative.name
 
 
-def expected_pairs(client: Path, source_root: Path, packed):
+def expected_pairs(client: Path, source_root: Path, packed, final: bool = False):
     pairs = []
     for source_file in sorted(source_root.rglob("*")):
         if not source_file.is_file():
@@ -51,7 +57,8 @@ def expected_pairs(client: Path, source_root: Path, packed):
             # proves them by not re-patching, which --run checks separately.
             print(f"packed  : {relative} (written into the archive)")
             continue
-        pairs.append((source_file, destination(client, source_root, source_file)))
+        pairs.append((source_file,
+                      destination(client, source_root, source_file, final)))
     return pairs
 
 
@@ -129,6 +136,8 @@ def main() -> int:
     parser.add_argument("--client", type=Path, default=DEFAULT_CLIENT)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--run", action="store_true", help="start Silkroad_probe.exe and wait")
+    parser.add_argument("--final", action="store_true",
+                        help="check the post-helper client tree (root files have moved out of TempPath)")
     parser.add_argument("--wait", type=float, default=180.0)
     parser.add_argument("--packed", action="append", default=["Media/SV.T"],
                         help="source payload written into an archive, not as a loose file")
@@ -141,7 +150,7 @@ def main() -> int:
         print(f"FAIL: patch source not found: {args.source}")
         return 1
 
-    pairs = expected_pairs(args.client, args.source, set(args.packed))
+    pairs = expected_pairs(args.client, args.source, set(args.packed), args.final)
     if not pairs:
         print(f"FAIL: no payloads under {args.source}")
         return 1

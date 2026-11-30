@@ -21,6 +21,7 @@ TempPath/
 replacer_args.txt
 *.log
 !evidence/*.log
+!evidence/**/*.log
 
 # Editor / tooling
 .vs/

@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (79/79 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 18:59:08Z
+**Progress: [####################] 100% proven** (83/83 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 20:32:21Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -29,6 +29,7 @@
 | Phase 22: Replacer helper port | 8 | 8 | 100% |
 | Phase 23: Replacer UI and resource parity | 3 | 3 | 100% |
 | Phase 24: Reported interaction and patch-pipeline defects | 3 | 3 | 100% |
+| Phase 25: Article scroll proof and live patch handoff | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -170,3 +171,12 @@
 - [2026-11-30 18:56:57Z] DONE T24.2 Apply the final Replace.pk record and write the manifest on 0x13F8 | evidence: run
 - [2026-11-30 18:57:28Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
 - [2026-11-30 18:57:53Z] HANDOFF written
+- [2026-11-30 20:28:31Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-30 20:28:31Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 20:28:34Z] DONE T25.1 Fix the reported launcher interaction defects | evidence: run
+- [2026-11-30 20:28:36Z] DONE T25.2 Write the Replace.pk manifest and exit through the helper on 0x13F8 | evidence: run
+- [2026-11-30 20:28:37Z] DONE T25.3 Prove the final live patch tree and handoff | evidence: run
+- [2026-11-30 20:29:02Z] DONE T25.4 Refresh the docs and publish the state | evidence: run
+- [2026-11-30 20:31:37Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 20:31:38Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-30 20:31:49Z] HANDOFF written

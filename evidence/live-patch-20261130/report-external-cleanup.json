@@ -1,0 +1,308 @@
+{
+  "events": [
+    "   5.89 SV.T before = 2",
+    "   6.01 SV.T = 1, starting the launcher",
+    "  15.26 TempPath: sro_client.exe (11489280 bytes)",
+    "  22.26 SV.T now 2",
+    "  24.21 relaunched launcher pid 13240",
+    " 241.09 SV.T after = 2",
+    " 241.10 TempPath left: []"
+  ],
+  "manifest": null,
+  "manifest_sha": null,
+  "temp_seen": [
+    "sro_client.exe"
+  ],
+  "svt": [
+    2
+  ],
+  "relaunched": [
+    13240
+  ],
+  "timeout": true,
+  "first_pid": 11316,
+  "elapsed": 240.97,
+  "helper_seen": false,
+  "helper_done": false,
+  "svt_final": 2,
+  "temp_left": [],
+  "targets": [
+    {
+      "source": "Data/Dungeon/Arabia/Bagh_mong/bagh_mong_boss.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Arabia\\Bagh_mong\\bagh_mong_boss.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R1_Cv\\pha_cv.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_anubis.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R1_Cv\\pha_cv_anubis.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_haro.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R1_Cv\\pha_cv_haro.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_isis.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R1_Cv\\pha_cv_isis.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_neith.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R1_Cv\\pha_cv_neith.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_selkis.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R1_Cv\\pha_cv_selkis.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R2_Cv/st_seth.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Asiam\\R2_Cv\\st_seth.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Boss_dungeon/boss_dungeon.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Boss_dungeon\\boss_dungeon.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor01.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\china\\jinsi_floor01.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor02.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\china\\jinsi_floor02.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor03.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\china\\jinsi_floor03.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor04.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\china\\jinsi_floor04.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor05.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\china\\jinsi_floor05.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor06.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\china\\jinsi_floor06.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Demon/Death/demon_p_altar_death.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Demon\\Death\\demon_p_altar_death.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Demon/Fire/demon_tower_fire.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Demon\\Fire\\demon_tower_fire.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Demon/ice/demon_tower_ice.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Demon\\ice\\demon_tower_ice.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Demon/Poison/demon_altar_poison.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Demon\\Poison\\demon_altar_poison.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/dungeoninfo.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\dungeoninfo.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/etc/gm_event.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\etc\\gm_event.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/etc/prison.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\etc\\prison.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Hide/hide.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Jupiter\\Hide\\hide.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Piety/piety_boss_di.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Jupiter\\Piety\\piety_boss_di.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Piety/piety_boss_uno.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Jupiter\\Piety\\piety_boss_uno.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Piety/piety_boss_upi.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Jupiter\\Piety\\piety_boss_upi.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Property/flame/flame.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Property\\flame\\flame.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Secret_tomb_Bottom/secret_tomb_bottom.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Secret_tomb_Bottom\\secret_tomb_bottom.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/Secret_tomb_Top/secret_tomb_top.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\Secret_tomb_Top\\secret_tomb_top.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/wchina/Dunhwang_Cv.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\wchina\\Dunhwang_Cv.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/wchina/Dunhwang_Cv_Clone.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\wchina\\Dunhwang_Cv_Clone.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/wchina/event.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\wchina\\event.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/wchina/fortress_dungeon.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\wchina\\fortress_dungeon.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Data/Dungeon/wchina/gngwc.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data\\Dungeon\\wchina\\gngwc.dof",
+      "state": "missing"
+    },
+    {
+      "source": "Map/object.ifo",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Map\\object.ifo",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/actionwnddata.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\actionwnddata.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_10000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_10000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_15000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_15000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_20000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_20000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_25000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_25000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_30000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_30000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_35000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_35000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_40000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_40000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_45000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_45000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_5000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media\\server_dep\\silkroad\\textdata\\characterdata_5000.txt",
+      "state": "missing"
+    },
+    {
+      "source": "Music/AsiaMinor_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\AsiaMinor_Field.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Music/CentralAsia_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\CentralAsia_Field.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Music/CentralAsia_Town.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\CentralAsia_Town.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Music/EasternEurope_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\EasternEurope_Field.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Music/EasternEurope_Town.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\EasternEurope_Town.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Music/Jangan_Town.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\Jangan_Town.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Music/Karakoram_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music\\Karakoram_Field.ogg",
+      "state": "missing"
+    },
+    {
+      "source": "Particles/Dun/bagh_masin_bronze_light_up.efp",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles\\Dun\\bagh_masin_bronze_light_up.efp",
+      "state": "missing"
+    },
+    {
+      "source": "Particles/Dun/bagh_masin_gold.efp",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles\\Dun\\bagh_masin_gold.efp",
+      "state": "missing"
+    },
+    {
+      "source": "sro_client.exe",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\sro_client.exe",
+      "state": "ok",
+      "sha": "EBD1B731121A091B16AF166F7811ABF8FD36A34375334828E84F7350831215A2"
+    }
+  ],
+  "targets_bad": 54
+}

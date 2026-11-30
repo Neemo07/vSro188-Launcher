@@ -112,7 +112,6 @@ private:
     CString       m_agreementText;
     std::string   m_clientRoot;
     bool          m_initialized{false};
-    bool          m_patchPending{false};
     bool          m_mediaReleased{false};
     bool          m_restartOnExit{false};
     uint8_t       m_randomBackground{0};
@@ -123,7 +122,6 @@ private:
     uint16_t      m_gatePort{0};
     uint32_t      m_restartVersion{0};
     uint32_t      m_clientVersion{0};
-    uint32_t      m_patchTargetVersion{0};
     std::map<uint16_t, std::string> m_linkUrls;
     CDIB          m_sceneBackground;
     std::unordered_map<std::string, std::vector<std::byte>> m_assetBytes;

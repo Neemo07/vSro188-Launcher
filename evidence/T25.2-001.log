@@ -1,0 +1,31 @@
+$ python tools\re\verify_replacer_port.py
+(exit 0)
+
+ok   archive starts at version 99
+run  C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe Silkroad.exe 4194304 42 C:\Users\ImPro\AppData\Local\Temp\sro_replacer_port_0aj_94_f\client
+ok   helper exit code 0
+ok   root record replaced
+ok   subdirectory record replaced
+ok   record terminated by the [3] marker replaced (sticky path)
+ok   empty path keeps the previous record's directory
+ok   root source moved out of TempPath
+ok   subdirectory source moved out of TempPath
+ok   final record's source moved out of TempPath
+ok   Replacer.exe record filtered case-insensitively
+ok   Replace.pk removed after success
+ok   client.exe removed
+ok   SV.T entry is 1024 bytes
+ok   SV.T header is one Blowfish block
+ok   SV.T rewritten to version 42
+ok   relaunched launcher wrote its marker
+ok   relaunch command line is C:\Users\ImPro\AppData\Local\Temp\sro_replacer_port_0aj_94_f\client\Silkroad.exe
+ok   launcher writer exit code 0
+ok   launcher writer left TempPath\Replace.pk
+ok   launcher manifest matches the sub_43F9A0 layout
+ok   writer package helper exit code 0
+ok   launcher manifest moved a.txt
+ok   launcher manifest moved b.txt
+ok   launcher manifest cleared TempPath a.txt
+ok   helper skipped the manifest's Replacer.exe record
+ok   writer manifest removed after success
+failures=0

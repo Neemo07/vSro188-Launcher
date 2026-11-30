@@ -124,3 +124,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T24.1 Rebuild the reported launcher interaction set | accept: `verify_pages`, `verify_article` and `verify_download` pass, and the real-input probe reports `WM_NCHITTEST=2`, a drag that moves the window and a headline click that opens the article page
 - [x] T24.2 Apply the final Replace.pk record and write the manifest on 0x13F8 | accept: ctest 3/3, `verify_replacer_port.py` proves writer -> reader, and `findings.md` records the `0x4388A9` call and the `[1]/[2]/[3]` layout
 - [x] T24.3 Redeploy both binaries and prove the boundary hashes | accept: `verify_deploy.py` matches the launcher and helper builds, the vendor backup, `GFXFileManager.dll` and `silkcfg.dat` stay untouched, and the static verifier sweep passes
+
+## Phase 25: Article scroll proof and live patch handoff
+- [x] T25.1 Fix the reported launcher interaction defects | accept: checkbox clicks reflect `BN_CLICKED` with native pairs 1/2 and 7/8, config OK subclasses template 1009, headline rows are `SS_NOTIFY`, `HTCAPTION` is 2, and the article bar is id 1005 at 18x194, hidden until overflow
+- [x] T25.2 Write the Replace.pk manifest and exit through the helper on 0x13F8 | accept: the `sub_4388A0`/`sub_437C00`/`sub_4375F0` disassembly is recorded and `verify_replacer_port.py` proves writer -> reader
+- [x] T25.3 Prove the final live patch tree and handoff | accept: `verify_patch_transfer.py --final` reports 55 checked, 0 missing, 0 mismatch and the live probe relaunches the launcher at SV.T 2
+- [x] T25.4 Refresh the docs and publish the state | accept: `findings.md` carries the timeline and hashes, `plan.py verify` is clean, the full verifier sweep passes and the tree is committed

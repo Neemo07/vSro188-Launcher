@@ -52,6 +52,7 @@ non-zero otherwise.
 | `python tools\re\verify_article.py` | headline rows, captions, article page rendering |
 | `python tools\re\verify_article_wire.py` | `0xA104` payload parsing (fixture) |
 | `python tools\re\verify_patch_transfer.py` | patch transfer: optional `--run` executes a real patch, then compares every payload by SHA-256 and asserts a second launch does not re-patch |
+| `python tools\re\probe_live_patch.py` | one live 2→1→2 patch run: stages the root file, captures `Replace.pk`, waits for the helper relaunch and checks all 55 patched files |
 | `python tools\re\verify_replacer.py` | relaunch argument list: drops the gateway, answers both prompts and checks the stub helper received the native argv |
 | `python tools\re\verify_restart.py` | production relaunch: the shipped `Replacer.exe` restarts the launcher, and the relaunched client requests no patch |
 | `python tools\re\verify_replacer_port.py` | sandbox run of the x64 helper: Replace.pk pipeline, native trailing-record skip, `client.exe` removal, `SV.T` rewrite and relaunch |
@@ -129,7 +130,9 @@ through a fresh handle. `--restore` puts those bytes back.
 
 ## Deployment rules
 
-- Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`.
+- Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
+  (current build `E1E18EA2076B601B86B6840F054213D71E08F1D4CEA4B5830A77D0ABDBBE94A7`,
+  528,384 bytes).
 - Never overwrite `GFXFileManager.dll`
   (sha256 `E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`).
 - `silkcfg.dat` (23 bytes, sha256 `B0D83206…121D08`) must be restored after any
@@ -174,8 +177,11 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–21 are complete and proven (65/65 plan tasks). The launcher rebuild,
-the PK2 editor and the live no-patch flow are verified. Notes on intentionally
-dead native code (`LauncherReview.dat`), the reserved `0x6004` dword, and the
-patch-time-only checks are recorded in `findings.md`; `.todo.md` has no open
-requirements.
+Phases 1–25 are complete and proven (83/83 plan tasks). The launcher rebuild,
+the PK2 editor and the live patch flow are verified against the serving
+gateway. The client ends at `SV.T` version 2, `verify_patch_transfer.py --final`
+matches all 55 patched files, and the deployed binaries are the launcher
+`E1E18EA2…BBE94A7` and the helper `FFD7B602…B1FA6`. Notes on intentionally
+dead native code (`LauncherReview.dat`), the reserved `0x6004` dword, the
+article scrollbar proof and the `0x13F8` helper handoff are recorded in
+`findings.md`; `.todo.md` has no open requirements.

@@ -580,14 +580,17 @@ LRESULT CBSClientDlg::OnPatchComplete(WPARAM, LPARAM lParam) {
     if (m_downloadWindow != nullptr) {
         m_downloadWindow->Complete();
     }
-    m_patchPending = true;
-    m_patchTargetVersion = static_cast<uint32_t>(lParam);
+    // sub_4388A0 stores 1 in +0x54c and lParam in +0x550 before the teardown.
+    // sub_4375F0 launches Replacer.exe with that version once the launcher
+    // exits and its mutex is gone.
+    m_restartOnExit  = true;
+    m_restartVersion = static_cast<uint32_t>(lParam);
     // sub_437C00: an active session keeps running, otherwise the launcher
-    // releases the engine.
+    // tears down and exits so the helper can take over.
     if (m_clientNet.GetConnectingFlag() && m_clientNet.RequestCharacterList()) {
         return 0;
     }
-    CloseClient();
+    CloseLauncher();
     return 0;
 }
 

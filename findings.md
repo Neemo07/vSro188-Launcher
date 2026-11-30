@@ -1019,3 +1019,95 @@ that state: zero-warning `x64-release` build, `ctest` 3/3, `verify_deploy`,
 `verify_launcher_texts`, `verify_pk2_editor`, `verify_replacer_resources`,
 `verify_res`, `verify_review_asset`, `verify_support` and `verify_dialogs` all
 pass.
+
+Article scrollbar, checkbox routing and the 0x13F8 handoff (2026-11-30): the
+reported defects had four separate causes. `CBitmapCheckButton` answered
+`WM_LBUTTONDOWN` but never reflected `BN_CLICKED`, so the owner never learned
+about a toggle; the port now uses `ON_CONTROL_REFLECT(BN_CLICKED, ...)`, keeps
+the native pairs 1/2 and 7/8 mutually exclusive, and never unchecks a button by
+itself. `CConfigWindow` is a template child, so the OK button had to be
+subclassed the way the native dialog subclasses template 1009; without that the
+commit path never reached `IDOK`. The headline rows are `SS_NOTIFY` statics
+(native `sub_433750` returns `HTCAPTION`, which is `2` in Win32, not the
+`0xFFFFFFF1` value in the dump). The article page builds its scroll column from
+spec 3/4/3004: `kIdArticleScroll = 1005` at `{313, 23, 18, 194}`
+(`Dialogs.cpp`), created with `WS_CHILD` and hidden, and `SyncScrollBar()` shows
+it only when the laid-out text height exceeds the view, with one line per
+`new_scroll_down.dat` step.
+
+The scrollbar proof ran against the live gateway with one `_Notice` body
+temporarily lengthened. On article index 0 `GetDlgItem(1005)` was a visible
+child at 18x194, and six `SB_LINEDOWN` posts changed the body bitmap; indexes
+1–3 left the bar hidden. `_Notice` was restored with 0 mismatches, the gateway
+restarted, and the temporary backup deleted. The geometry lives in
+`Dialogs.cpp` as `kIdArticleScroll`/`kSpecArticleScroll`.
+
+The patch handoff is the native `0x13F8` path, disassembled from
+`original 32x\Silkroad.exe`:
+
+```
+004388a0  push esi
+004388a1  mov  esi, ecx
+004388a3  lea  ecx, [esi+0x4f8]      ; Replace.pk writer state
+004388a9  call 0x43f9a0              ; writes TempPath\Replace.pk
+004388ae  mov  eax, [esp+0xc]        ; lParam = target version
+004388b2  mov  ecx, esi
+004388b4  mov  dword ptr [esi+0x54c], 1
+004388be  mov  dword ptr [esi+0x550], eax
+004388c4  call 0x437c00
+004388c9  xor  eax, eax
+004388cc  ret  8
+
+00437c00  mov  ecx, [0x4cd9f8]       ; client session object
+00437c09  mov  eax, [ecx]
+00437c0b  mov  edx, [eax+0x70]       ; GetConnectingFlag
+00437c0e  call edx
+00437c10  cmp  eax, 1
+00437c13  jne  0x437c26              ; not connected -> tear down
+00437c1b  mov  eax, [ecx]
+00437c1d  mov  edx, [eax+0x20]       ; RequestCharacterList
+00437c20  call edx
+00437c22  cmp  al, 1
+00437c24  je   0x437c3b              ; active session keeps the launcher
+00437c26  call 0x4375f0              ; teardown
+00437c35  jmp  [eax+4]               ; EndDialog / process exit
+
+00437610  cmp  dword ptr [ebp+0x54c], 1
+00437617  jne  0x43762a
+0043761b  call 0x435380              ; LaunchReplacer
+```
+
+The port matches that order: `OnPatchComplete` writes the manifest first
+(`WriteReplacePackage(m_clientRoot, *files)`, the `sub_43F9A0` equivalent),
+stores `m_restartOnExit`/`m_restartVersion`, returns for an active session, and
+otherwise calls `CloseLauncher()` (teardown plus `EndDialog(IDABORT)`), never
+`CloseClient()` alone. `OnDestroy` starts `Replacer.exe` only after the launcher
+mutex is released.
+
+The rebuilt and deployed launcher is `E1E18EA2...BBE94A7` (528,384 bytes); the
+helper is `FFD7B602...B1FA6` (213,504 bytes); `GFXFileManager.dll` is still
+`E5943B31...33DC` and the vendor helper backup still `B568F205...E9BF`.
+
+Live run (evidence `evidence/live-patch-20261130/report.json`, SHA-256
+`6CC7D94D72D20043911CBD02EC7E0D49CD0DBD6A4FFF189634406222D609A502`): `SV.T`
+2 → 1 at 0.50 s, `sro_client.exe` (11,489,280 bytes) staged in `TempPath` at
+5.15 s, `Replace.pk` captured at 7.56 s, `SV.T` back to 2 at 8.66 s, relaunched
+launcher pid 4132 at 9.03 s and an empty `TempPath` at 9.05 s.
+`verify_patch_transfer.py --final` reports 55 patched files, 55 checked, 0
+missing, 0 mismatch. The captured manifest is 26 bytes
+(`5865BE09BCFAFA1DF553B58F73ECD32E35C7A3E0357ADDAF358B20321CAD86DE`), one record
+`{'path': '', 'name': 'sro_client.exe'}`, matching the `[1][2][u32 0][u32 14]
+"sro_client.exe\0"[3]` layout.
+
+Between runs something outside the launcher deleted the freshly written loose
+directories (`Music/`, `Particles/`, `Map/`, `Media/server_dep/`) and, twice,
+the whole `%TEMP%\opencode` directory including the probe script; only ~26 MB
+was free on C:. The launcher itself held `Data/` untouched through a 90 s run,
+so the cleanup is external. The 20 missing files were restored from
+`Patch_Internal` and the final 55/55 check passed; the anomaly report is kept
+beside the passing one as `report-external-cleanup.json`, and the probe now
+lives at `tools/re/probe_live_patch.py` so a temp wipe cannot remove it. The
+client ends at `SV.T` version 2 with `Media.pk2` at 887,149,864 bytes
+(`95830CE57D9696AB6886CE135CC4C4FF69996E7C18A01B8C0F9FB6BAF4850A00` after the
+restart proof rewrote the packed version entry) and `sro_client.exe` at
+`EBD1B731121A091B16AF166F7811ABF8FD36A34375334828E84F7350831215A2`.

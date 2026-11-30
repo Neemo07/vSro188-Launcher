@@ -853,15 +853,6 @@
       "out_sha": "4503e8d7522c6b4b"
     },
     {
-      "task": "T22.1",
-      "n": 2,
-      "ts": "2026-11-30 18:52:25Z",
-      "git": "566613f",
-      "kind": "file",
-      "path": "findings.md",
-      "sha256": "c0729755d26bbf86"
-    },
-    {
       "task": "T24.1",
       "n": 1,
       "ts": "2026-11-30 18:56:46Z",
@@ -895,13 +886,66 @@
       "out_sha": "9e9424fbe8473ee6"
     },
     {
+      "task": "T25.1",
+      "n": 1,
+      "ts": "2026-11-30 20:28:34Z",
+      "git": "1ebc491",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release",
+      "exit": 0,
+      "log": "evidence/T25.1-001.log",
+      "out_sha": "8c3a317c92f31412"
+    },
+    {
+      "task": "T25.2",
+      "n": 1,
+      "ts": "2026-11-30 20:28:36Z",
+      "git": "1ebc491",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_replacer_port.py",
+      "exit": 0,
+      "log": "evidence/T25.2-001.log",
+      "out_sha": "fbe28928d57c5474"
+    },
+    {
+      "task": "T25.3",
+      "n": 1,
+      "ts": "2026-11-30 20:28:37Z",
+      "git": "1ebc491",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_patch_transfer.py --final",
+      "exit": 0,
+      "log": "evidence/T25.3-001.log",
+      "out_sha": "16da98f20947ddce"
+    },
+    {
+      "task": "T25.4",
+      "n": 1,
+      "ts": "2026-11-30 20:29:02Z",
+      "git": "1ebc491",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T25.4-001.log",
+      "out_sha": "94b084782174c5ff"
+    },
+    {
+      "task": "T22.1",
+      "n": 1,
+      "ts": "2026-11-30 20:31:37Z",
+      "git": "1ebc491",
+      "kind": "file",
+      "path": "findings.md",
+      "sha256": "482d7151d41cd415"
+    },
+    {
       "task": "T14.1",
-      "n": 4,
-      "ts": "2026-11-30 18:57:28Z",
-      "git": "566613f",
+      "n": 3,
+      "ts": "2026-11-30 20:31:38Z",
+      "git": "1ebc491",
       "kind": "file",
       "path": "README.md",
-      "sha256": "20c18d0b603ded88"
+      "sha256": "9abf6ce3b680b50f"
     }
   ],
   "blocked": {}
