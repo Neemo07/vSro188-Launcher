@@ -89,10 +89,14 @@ python tools\re\verify_replacer_port.py   # throwaway client tree; live files un
 
 Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
 
-The vendor `Replacer.exe` is 32-bit and the client carries a 64-bit
-`GFXFileManager.dll`, so the vendor helper cannot complete its `SV.T` step on
-this client. The port is the drop-in replacement, but it is not deployed
-automatically: the vendor file stays in place until that is decided.
+The vendor `Replacer.exe` was 32-bit while the client carries a 64-bit
+`GFXFileManager.dll`, so the vendor helper could not complete its `SV.T` step.
+The x64 port is now deployed as `C:\Users\ImPro\Downloads\Client\Replacer.exe`
+(sha256 `D3079FE28F5E982168AA531D7D28ADD6DE31753E13E2332E40A416FA0226B74B`);
+the original vendor binary is kept beside it as `Replacer.exe.vendor`
+(sha256 `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`).
+`verify_restart.py` proves the live path: both retry prompts, the helper
+starting the launcher again and the relaunched client requesting no patch.
 
 ## PK2 launcher-entry editor
 

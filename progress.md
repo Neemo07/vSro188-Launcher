@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (71/71 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 14:29:57Z
+**Progress: [####################] 100% proven** (72/72 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 14:40:59Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -26,7 +26,7 @@
 | Phase 19: Restart flow | 3 | 3 | 100% |
 | Phase 20: PK2 launcher-entry editor | 2 | 2 | 100% |
 | Phase 21: Restore live service | 3 | 3 | 100% |
-| Phase 22: Replacer helper port | 6 | 6 | 100% |
+| Phase 22: Replacer helper port | 7 | 7 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -149,3 +149,6 @@
 - [2026-11-30 14:29:30Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
 - [2026-11-30 14:29:31Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
 - [2026-11-30 14:29:35Z] DONE T22.6 Keep the build and evidence gate green | evidence: run
+- [2026-11-30 14:40:14Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-30 14:40:15Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 14:40:55Z] DONE T22.7 Deploy the x64 helper over the vendor client copy and prove the live restart | evidence: run

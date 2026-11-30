@@ -1,0 +1,10 @@
+$ python tools\re\verify_restart.py
+(exit 0)
+
+prompt [connect]: Connection to the server has ended. Please try again later.
+prompt [restart]: Connection to the server has ended. Launcher will be restarted
+launcher exited, waiting for the helper to start it again
+restarted launcher pids=[2300]
+staged after the relaunch=0
+Media.pk2 B64624B522DB9CF9 -> 95B2DB5D9BD7B429 (helper rewrites SV.T)
+PASS

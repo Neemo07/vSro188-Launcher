@@ -886,3 +886,21 @@ applied records, the native trailing-record skip, the `Replacer.exe` filter,
 `Replace.pk` and `client.exe` removal, the 1024-byte SV.T rewrite and the
 relaunch command line.
 
+Deployment and live restart (2026-11-30): the x64 helper replaced the client's
+vendor binary. The original is kept as `Replacer.exe.vendor`
+(`B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`); the
+installed helper is the build output
+(`D3079FE28F5E982168AA531D7D28ADD6DE31753E13E2332E40A416FA0226B74B`), and
+`GFXFileManager.dll` is still
+`E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`. The client
+had drifted to SV.T version 5, which the serving gateway refused as an invalid
+client before any restart prompt; restoring version 2 with the same port 15779,
+content 22 and `DIV01` reproduced the Phase 21 known-good configuration (the
+version-5 entries remain in `Media.pk2.launcher_entries.json` for `--restore`).
+Against that gateway `verify_restart.py` passes with the deployed helper: both
+retry prompts appear, the launcher exits, the helper starts a new launcher
+process and `staged after the relaunch=0`, so the helper's SV.T rewrite keeps
+the version the gateway accepts. `Media.pk2` moved from `B0CD6583128A5161` to
+`B64624B522DB9CF9` because the helper re-created the 1024-byte SV.T entry, the
+intended native behaviour.
+
