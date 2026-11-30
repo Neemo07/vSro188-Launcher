@@ -1,0 +1,8 @@
+$ python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\real_pk2_proof.py
+(exit 0)
+
+copy: 887136268 bytes
+changed: version=321 divisions=[('DIVCOPY', ['127.0.0.1', '192.168.1.120'])]
+restored: version=1 port=15779 content=22 divisions=[('DIV01', ['192.168.1.120'])]
+archive size: 887136268 -> 887136386 bytes (write appends new entry bytes; the backup restores the values)
+PASS: save and restore work on a full-size Media.pk2 copy

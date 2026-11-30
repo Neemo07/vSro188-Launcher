@@ -16,6 +16,7 @@ the original binary can be replaced by this build.
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
 | `tools/re` | verifiers and one-off evidence tools |
+| `tools/pk2` | `pk2_editor.py` (window for the three launcher entries) and `pk2io.py` (archive access, SV.T / DIVISIONINFO.TXT / GATEPORT.TXT codecs) |
 | `task_plan.md`, `findings.md`, `HANDOFF.md`, `.todo.md` | plan with mechanical proofs, evidence notes, session handoff, open work |
 
 ## Build and test
@@ -62,9 +63,32 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_deploy.py` | built binary == deployed binary, `GFXFileManager.dll` untouched |
 | `python tools\re\verify_divisioninfo.py` | `divisioninfo.txt` parsing |
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
+| `python tools\re\verify_pk2_editor.py` | the pk2 editor: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode |
+| `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `--restore` returns all three entries byte-for-byte |
+
+`verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
+copy even when a check fails.
 
 `verify_pages.py` / `verify_article.py` need a client that is not mid-patch; when
 one is, they print `SKIP: client is mid-patch ...` and exit `2`.
+
+## PK2 launcher-entry editor
+
+`tools/pk2/pk2_editor.py` edits only `SV.T`, `GATEPORT.TXT` and
+`DIVISIONINFO.TXT` inside a `.pk2`. It uses `GFXFileManager.dll` from the
+archive folder or `C:\Users\ImPro\Downloads\Client`; close the launcher before
+saving because read mode shares the archive lock.
+
+```powershell
+python tools\pk2\pk2_editor.py                         # window
+python tools\pk2\pk2_editor.py --pk2 <Media.pk2 path>  # open a specific archive
+python tools\pk2\pk2_editor.py --dump <Media.pk2 path> # print the entries as JSON
+python tools\pk2\pk2_editor.py --restore <path>        # undo the last save
+```
+
+Each save writes the previous three entries to
+`<archive>.launcher_entries.json` beside the archive and reads them back
+through a fresh handle. `--restore` puts those bytes back.
 
 ## Deployment rules
 

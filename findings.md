@@ -774,3 +774,31 @@ the deployed launcher is
 (514048 bytes) with `GFXFileManager.dll` still at `E5943B31...` and
 `silkcfg.dat` still at `B0D83206...`.
 
+## Phase 24: PK2 launcher-entry editor
+
+The editor writes only `SV.T`, `GATEPORT.TXT` and `DIVISIONINFO.TXT`. It opens
+the archive through the shipped `GFXFileManager.dll` (interface 0x1007,
+password 169841), so no pk2 format is re-implemented in Python.
+
+- `SV.T` is a u32 plaintext length followed by the decimal version encrypted
+  with Blowfish, key `SILKROAD`, in ECB mode.
+- `GATEPORT.TXT` is the decimal gateway port, NUL padded to 8 bytes as shipped.
+- `DIVISIONINFO.TXT` is one byte for the content id (`_ModuleVersion.nContentID`
+  is 22 in this setup), one byte for the division count, then per division a
+  u32-length + name + NUL, a channel count byte, and one u32-length + address +
+  NUL per channel. `type.txt` selects the registry application name, not the
+  content id; it still reads `Silkroad_TestIn` in the shipped archive.
+
+The window has PK2 path, division list, address list, Content ID, Version and
+Port, with Add/Del for both lists and Save/Reload/Cancel. Every save first
+writes the three old entries to `<archive>.launcher_entries.json`, then writes
+through a read/write container and reads the values back through a fresh
+handle. `--restore` puts the backed-up bytes back.
+
+`verify_pk2_editor.py` decodes the shipped entries, writes their exact bytes
+into a throwaway container, rejects malformed blobs, and checks the window's
+save/backup/restore path. `verify_pk2_real_copy.py` repeats save/restore on a
+full-size `Media.pk2` copy: version 321 and a changed division list survive the
+write, then all three entries return byte-for-byte to the shipped values. The
+copy is deleted in a `finally` block, so the deployed archive was never
+written; the proof needs about 850 MB of free disk space.

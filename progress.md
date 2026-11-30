@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (60/60 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-29 23:23:02Z
+**Progress: [####################] 100% proven** (62/62 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 01:00:39Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -24,6 +24,7 @@
 | Phase 17: Review page resolved as dead code | 1 | 1 | 100% |
 | Phase 18: Notification and failure paths | 2 | 2 | 100% |
 | Phase 19: Restart flow | 3 | 3 | 100% |
+| Phase 20: PK2 launcher-entry editor | 2 | 2 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -128,3 +129,8 @@
 - [2026-11-29 23:22:27Z] DONE T19.2 Harden the patch payload decompressor against a torn-down transfer | evidence: file
 - [2026-11-29 23:22:28Z] DONE T19.3 Hand Replacer.exe the client version, not the gate port | evidence: run
 - [2026-11-29 23:23:02Z] HANDOFF written
+- [2026-11-30 00:51:15Z] DONE T20.1 Build a GUI editor for SV.T, GATEPORT.TXT and DIVISIONINFO.TXT | evidence: run
+- [2026-11-30 00:53:12Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: run
+- [2026-11-30 00:56:25Z] DONE T20.2 Prove save/restore on a full-size copy of the shipped Media.pk2 | evidence: run
+- [2026-11-30 00:58:36Z] DONE T20.2 Prove save/restore on a full-size copy of the shipped Media.pk2 | evidence: run
+- [2026-11-30 01:00:16Z] HANDOFF written

@@ -601,7 +601,7 @@
       "git": "6d43595",
       "kind": "file",
       "path": "README.md",
-      "sha256": "9db6e7b906bd3a8c"
+      "sha256": "08d889cfe5cc8376"
     },
     {
       "task": "T14.1",
@@ -662,6 +662,50 @@
       "exit": 0,
       "log": "evidence/T19.3-001.log",
       "out_sha": "41192f6939afe0d0"
+    },
+    {
+      "task": "T20.1",
+      "n": 1,
+      "ts": "2026-11-30 00:51:15Z",
+      "git": "d8dd7de",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_editor.py",
+      "exit": 0,
+      "log": "evidence/T20.1-001.log",
+      "out_sha": "3ead0197c6ce54a1"
+    },
+    {
+      "task": "T14.1",
+      "n": 3,
+      "ts": "2026-11-30 00:53:12Z",
+      "git": "d8dd7de",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T14.1-003.log",
+      "out_sha": "a5b47f3517041bb2"
+    },
+    {
+      "task": "T20.2",
+      "n": 1,
+      "ts": "2026-11-30 00:56:25Z",
+      "git": "d8dd7de",
+      "kind": "run",
+      "cmd": "python -X utf8 C:\\Users\\ImPro\\AppData\\Local\\Temp\\opencode\\real_pk2_proof.py",
+      "exit": 0,
+      "log": "evidence/T20.2-001.log",
+      "out_sha": "7fa54c723a28e523"
+    },
+    {
+      "task": "T20.2",
+      "n": 2,
+      "ts": "2026-11-30 00:58:35Z",
+      "git": "d8dd7de",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_real_copy.py",
+      "exit": 0,
+      "log": "evidence/T20.2-002.log",
+      "out_sha": "1747b2275a556406"
     }
   ],
   "blocked": {}

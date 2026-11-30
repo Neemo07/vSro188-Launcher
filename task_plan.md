@@ -95,3 +95,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T19.1 Prove the relaunch with the shipped Replacer.exe | accept: a new launcher process appears and the relaunched client requests no patch
 - [x] T19.2 Harden the patch payload decompressor against a torn-down transfer | accept: no access violation at zlib.c:DecodeDeflateStream when DownloadServer dies mid-file
 - [x] T19.3 Hand Replacer.exe the client version, not the gate port | accept: the command slot carries the version decoded from SV.T and a relaunch no longer leaves a port in the version entry
+
+## Phase 20: PK2 launcher-entry editor
+- [x] T20.1 Build a GUI editor for SV.T, GATEPORT.TXT and DIVISIONINFO.TXT | accept: `python tools\re\verify_pk2_editor.py` passes: shipped entries decode, byte-exact shipped payloads round-trip through a throwaway archive, malformed input is rejected, and save/backup/restore work
+- [x] T20.2 Prove save/restore on a full-size copy of the shipped Media.pk2 | accept: a copied archive accepts edited values, `--restore` returns all three entries byte-for-byte to the shipped values, and the copy is removed afterwards

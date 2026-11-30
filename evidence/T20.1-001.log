@@ -1,0 +1,7 @@
+$ python -X utf8 tools\re\verify_pk2_editor.py
+(exit 0)
+
+dll=C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll
+shipped: version=1 port=15779 content=22 divisions=[('DIV01', ['192.168.1.120'])]
+throwaway archive: 3253 bytes
+failures=0
