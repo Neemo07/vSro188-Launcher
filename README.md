@@ -55,6 +55,7 @@ non-zero otherwise.
 | `python tools\re\verify_replacer.py` | relaunch argument list: drops the gateway, answers both prompts and checks the stub helper received the native argv |
 | `python tools\re\verify_restart.py` | production relaunch: the shipped `Replacer.exe` restarts the launcher, and the relaunched client requests no patch |
 | `python tools\re\verify_replacer_port.py` | sandbox run of the x64 helper: Replace.pk pipeline, native trailing-record skip, `client.exe` removal, `SV.T` rewrite and relaunch |
+| `python tools\re\verify_replacer_resources.py` | the built helper carries the vendor dialog 100/102, string table 7, icon set and manifest byte for byte |
 | `python tools\re\verify_patch_failure.py` | interrupted transfer reports `[Error Code(4)]` and the launcher exits |
 | `python tools\re\verify_launcher_texts.py` | every `UILM_MSG_*` key resolves and matches a native reference |
 
@@ -83,8 +84,15 @@ command line (`Silkroad.exe <moduleBase> <version> <clientDir>`), the
 `Replace.pk` staging pipeline, `client.exe` removal, the 1024-byte Blowfish
 `SV.T` rewrite through `GFXFileManager.dll` and the launcher relaunch.
 
+The UI is the vendor UI: dialog 102 (progress bar, 100 ms timer that runs the
+update on its first tick), dialog 100 (`Replacer 정보` About box), the About
+system-menu entry from string table 7 and the icon set. Those resources are
+extracted byte for byte into `Replacer.res`:
+
 ```powershell
-python tools\re\verify_replacer_port.py   # throwaway client tree; live files untouched
+python tools\re\extract_replacer_resources.py   # refresh Replacer.res from the vendor
+python tools\re\verify_replacer_resources.py    # linked build still matches the vendor
+python tools\re\verify_replacer_port.py         # throwaway client tree; live files untouched
 ```
 
 Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
@@ -92,7 +100,7 @@ Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
 The vendor `Replacer.exe` was 32-bit while the client carries a 64-bit
 `GFXFileManager.dll`, so the vendor helper could not complete its `SV.T` step.
 The x64 port is now deployed as `C:\Users\ImPro\Downloads\Client\Replacer.exe`
-(sha256 `D3079FE28F5E982168AA531D7D28ADD6DE31753E13E2332E40A416FA0226B74B`);
+(sha256 `2F06109108D9969E7626028ECB6A6DAD91FE4BA3CBA9783AA9B1953CA853D95E`);
 the original vendor binary is kept beside it as `Replacer.exe.vendor`
 (sha256 `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`).
 `verify_restart.py` proves the live path: both retry prompts, the helper

@@ -114,3 +114,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T22.6 Keep the build and evidence gate green | accept: `x64-release` build has zero warnings, ctest passes, `plan.py verify` is clean, and README/todo/findings are updated
 - [x] T22.7 Deploy the x64 helper over the vendor client copy and prove the live restart | accept: the installed `Replacer.exe` is the x64 build with the vendor binary backed up, `verify_restart.py` passes against the serving gateway, and the relaunched client requests no patch
 - [x] T22.8 Align the served patch payload with the declared 1→2 version | accept: `download_files\9_22\media\sv.t` serves the version-2 blob, a real `verify_patch_transfer.py --run` ends with the client at version 2, and the live sweep still passes
+
+## Phase 23: Replacer UI and resource parity
+- [x] T23.1 Extract the vendor dialog, string and icon resources into the port | accept: `tools\re\extract_replacer_resources.py` emits `Silkroad\Replacer\app\Replacer.res` and proves dialogs 100/102, string block 7, icons 1..6, group icon 129 and the manifest are byte-identical to `Replacer.exe.vendor`
+- [x] T23.2 Drive the UI from the native dialog and timer | accept: the built helper shows class `#32770` titled `Silkroad Online Updater` with child 1000, runs the update on the first `WM_TIMER` ID 0, opens dialog 100 on command `0x10`, and keeps the ownerless native message boxes
+- [x] T23.3 Rebuild, redeploy and prove the live path | accept: zero-warning build, ctest 3/3, `verify_replacer_resources.py` 11/11, `verify_replacer_port.py`, `verify_replacer.py` and `verify_restart.py` pass with the deployed helper, and the new hash is recorded in README/findings

@@ -921,3 +921,51 @@ gates at that state: `verify_pages`, `verify_article`, `verify_download`,
 `verify_replacer`, `verify_restart`, `verify_deploy` and `verify_docs` all pass;
 `plan.py verify` is clean.
 
+
+Replacer UI and resource parity (2026-11-30): the vendor helper turned out to be
+a Korean MFC build whose update window is dialog 102. Its resource is an
+extended `DLGTEMPLATEEX` of 126 bytes: style `0x900000C0` (popup, visible, modal
+frame, `DS_SETFONT`), 206x26 units, no caption, no menu, 9 pt Gulim, and a
+single `msctls_progress32` control ID 1000 at 16,9,176,9. `OnInitDialog`
+(`sub_402F70`) sets the window text `Silkroad Online Updater`, sends
+`WM_SETICON` big and small from `LoadIconA(hInstance, (LPCSTR)0x80)`, appends
+`MF_SEPARATOR` plus command `0x10` labelled from string ID 101
+(`Replacer 정보(&A)...`, block 7 index 5) and calls `SetTimer(hDlg, 0, 100)`.
+`OnTimer` (`sub_405070`) acts only on timer ID 0: `KillTimer`, then
+`sub_404680`, then `WM_CLOSE` when the result is 0.
+
+Correcting an earlier note: the binary ships `RT_GROUP_ICON` 129 with six 32-bit
+images (RT_ICON 1..6) and has no group 128. `LoadIconA(..., 0x80)` therefore
+returns null, and the About dialog icon control (ordinal 128) is empty. The port
+keeps that exact behaviour rather than inventing an icon.
+
+`tools/re/extract_replacer_resources.py` rebuilds `Silkroad/Replacer/app/Replacer.res`
+from `Replacer.exe.vendor`: dialogs 100 and 102, string block 7, icon images
+1..6, group icon 129 and the 86-byte empty manifest, written as a raw
+`RESOURCEHEADER` stream like `tools/re/make_res.py`. The generator re-reads its
+own output and proves all 11 entries (138,508 payload bytes) match the vendor.
+`tools/re/pe.py` now also parses PE32+ headers, x64 import thunks and resources
+so `tools/re/verify_replacer_resources.py` can compare the linked x64 executable
+against the vendor; it reports 11/11 identical. CMake runs `cvtres` on
+`Replacer.res` and links the object, with `/MANIFEST:NO` because the manifest
+slot is already in the .res (this removed the LNK4078 duplicate `.rsrc` warning).
+
+`CReplacerUi` is now the native modeless dialog: `CreateDialogParamA(102)`,
+`WM_INITDIALOG` performs the native title/icon/system-menu/timer sequence,
+`WM_TIMER` for ID 0 kills the timer, runs the update and posts `WM_CLOSE`, the
+About command opens dialog 100 with `DialogBoxParamA`, and errors keep the
+native ownerless `MessageBoxA` plus `ShowWindow(SW_HIDE)`. `WinMain` just calls
+`ui.Run(...)`. The run table shows the dialog as class `#32770` titled
+`Silkroad Online Updater`, 367x45 px at 0,0, with child 1000 `msctls_progress32`,
+and the argument-error box `Please execute launcher program.` owned by no window,
+matching the vendor layout.
+
+Gates after the change: `x64-release` build has zero warnings, `ctest` is 3/3,
+`verify_replacer_port.py` passes (55-style sandbox pipeline, `SV.T` 42, relaunch
+marker), `verify_replacer.py` PASS, `verify_restart.py` PASS with the deployed
+helper (both prompts, `staged after the relaunch=0`), and
+`verify_replacer_resources.py` is 11/11. The deployed
+`C:\Users\ImPro\Downloads\Client\Replacer.exe` is
+`2F06109108D9969E7626028ECB6A6DAD91FE4BA3CBA9783AA9B1953CA853D95E`; the vendor
+backup is still `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`
+and `GFXFileManager.dll` is unchanged.

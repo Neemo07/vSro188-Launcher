@@ -50,6 +50,7 @@ class PE:
     subsystem: int = 0
     timestamp: int = 0
     checksum: int = 0
+    is_64: bool = False
 
     # ---------------------------------------------------------------- loading
     @classmethod
@@ -79,13 +80,20 @@ class PE:
         opt_size = self._u16(coff + 16)
         opt = coff + 20
         magic = self._u16(opt)
-        if magic != 0x10B:
-            raise ValueError(f"expected PE32, magic=0x{magic:X}")
-        self.entry_rva = self._u32(opt + 16)
-        self.image_base = self._u32(opt + 28)
+        if magic == 0x10B:
+            self.is_64 = False
+            self.entry_rva = self._u32(opt + 16)
+            self.image_base = self._u32(opt + 28)
+            dirs = opt + 96
+        elif magic == 0x20B:
+            self.is_64 = True
+            self.entry_rva = self._u32(opt + 16)
+            self.image_base = struct.unpack_from("<Q", d, opt + 24)[0]
+            dirs = opt + 112
+        else:
+            raise ValueError(f"unexpected PE magic=0x{magic:X}")
         self.subsystem = self._u16(opt + 68)
         self.checksum = self._u32(opt + 64)
-        dirs = opt + 96
         sec_off = opt + opt_size
         for i in range(n_sections):
             o = sec_off + i * 40
@@ -145,15 +153,26 @@ class PE:
             funcs: List[str] = []
             thunk_rva = ilt or iat
             t_off = self.rva_to_off(thunk_rva)
-            while t_off > 0:
-                val = self._u32(t_off)
-                if not val:
-                    break
-                if val & 0x80000000:
-                    funcs.append(f"ord_{val & 0xFFFF}")
-                else:
-                    funcs.append(self._cstr(self.rva_to_off(val + 2)))
-                t_off += 4
+            if self.is_64:
+                while t_off > 0:
+                    val = struct.unpack_from("<Q", self.data, t_off)[0]
+                    if not val:
+                        break
+                    if val & 0x8000000000000000:
+                        funcs.append(f"ord_{val & 0xFFFF}")
+                    else:
+                        funcs.append(self._cstr(self.rva_to_off(val & 0xFFFFFFFF) + 2))
+                    t_off += 8
+            else:
+                while t_off > 0:
+                    val = self._u32(t_off)
+                    if not val:
+                        break
+                    if val & 0x80000000:
+                        funcs.append(f"ord_{val & 0xFFFF}")
+                    else:
+                        funcs.append(self._cstr(self.rva_to_off(val + 2)))
+                    t_off += 4
             self.imports[dll] = funcs
             off += 20
 

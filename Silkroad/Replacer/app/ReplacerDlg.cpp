@@ -5,75 +5,159 @@
 #include <commctrl.h>
 
 #include <cstddef>
+#include <iterator>
+#include <utility>
 
 namespace replacer {
 namespace {
 
-constexpr char kWindowClass[] = "SroReplacerWindow";
+constexpr int kUpdateDialogId = 102;
+constexpr int kAboutDialogId = 100;
 constexpr int kProgressId = 1000;
-
-LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
-    if (message == WM_CLOSE) {
-        ::DestroyWindow(window);
-        return 0;
-    }
-    return ::DefWindowProcA(window, message, wparam, lparam);
-}
+constexpr int kAboutStringId = 101;
+constexpr UINT kAboutCommand = 0x10;
+constexpr UINT_PTR kUpdateTimerId = 0;
+constexpr UINT kUpdateTimerElapse = 100;
 
 } // namespace
 
-CReplacerUi::~CReplacerUi() {
-    Destroy();
-}
+CReplacerUi::~CReplacerUi() = default;
 
-bool CReplacerUi::Create() {
+int CReplacerUi::Run(UpdateFn update) {
     INITCOMMONCONTROLSEX controls{};
     controls.dwSize = sizeof(controls);
     controls.dwICC = ICC_PROGRESS_CLASS;
     ::InitCommonControlsEx(&controls);
 
-    WNDCLASSEXA windowClass{};
-    windowClass.cbSize = sizeof(windowClass);
-    windowClass.lpfnWndProc = &WindowProc;
-    windowClass.hInstance = instance_;
-    windowClass.hCursor = ::LoadCursorA(nullptr, IDC_ARROW);
-    windowClass.hbrBackground = reinterpret_cast<HBRUSH>(static_cast<INT_PTR>(COLOR_BTNFACE + 1));
-    windowClass.lpszClassName = kWindowClass;
-
-    if (!::RegisterClassExA(&windowClass) && ::GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
-        return false;
-    }
-
-    constexpr DWORD kStyle = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
-    RECT bounds{0, 0, 380, 104};
-    ::AdjustWindowRectEx(&bounds, kStyle, FALSE, 0);
-    const int width = bounds.right - bounds.left;
-    const int height = bounds.bottom - bounds.top;
-    const int left = (::GetSystemMetrics(SM_CXSCREEN) - width) / 2;
-    const int top = (::GetSystemMetrics(SM_CYSCREEN) - height) / 2;
-
-    window_ = ::CreateWindowExA(0, kWindowClass, texts::kUpdaterTitle, kStyle | WS_VISIBLE, left, top,
-                                width, height, nullptr, nullptr, instance_, nullptr);
+    update_ = std::move(update);
+    window_ = ::CreateDialogParamA(instance_, MAKEINTRESOURCEA(kUpdateDialogId), nullptr,
+                                   &CReplacerUi::DialogProc, reinterpret_cast<LPARAM>(this));
     if (!window_) {
-        return false;
+        return 1;
     }
-
-    ::CreateWindowExA(0, "STATIC", "Updating Silkroad Online...", WS_CHILD | WS_VISIBLE, 16, 14, 340,
-                      18, window_, nullptr, instance_, nullptr);
-    progress_ = ::CreateWindowExA(0, PROGRESS_CLASSA, nullptr, WS_CHILD | WS_VISIBLE | PBS_SMOOTH, 16,
-                                  42, 340, 18, window_,
-                                  reinterpret_cast<HMENU>(static_cast<INT_PTR>(kProgressId)), instance_,
-                                  nullptr);
-
     ::ShowWindow(window_, SW_SHOW);
     ::UpdateWindow(window_);
-    Pump();
-    return true;
+
+    MSG message{};
+    while (::GetMessageA(&message, nullptr, 0, 0) > 0) {
+        if (window_ && ::IsDialogMessageA(window_, &message)) {
+            continue;
+        }
+        ::TranslateMessage(&message);
+        ::DispatchMessageA(&message);
+    }
+
+    window_ = nullptr;
+    progress_ = nullptr;
+    return result_;
+}
+
+void CReplacerUi::Initialize(HWND window) {
+    progress_ = ::GetDlgItem(window, kProgressId);
+    ::SetWindowTextA(window, texts::kUpdaterTitle);
+
+    const HICON icon = ::LoadIconA(instance_, MAKEINTRESOURCEA(128));
+    ::SendMessageA(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(icon));
+    ::SendMessageA(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(icon));
+
+    AppendAboutItem();
+    ::SetTimer(window, kUpdateTimerId, kUpdateTimerElapse, nullptr);
+}
+
+void CReplacerUi::AppendAboutItem() {
+    HMENU menu = ::GetSystemMenu(window_, FALSE);
+    if (!menu) {
+        return;
+    }
+
+    WCHAR label[128]{};
+    if (::LoadStringW(instance_, kAboutStringId, label, static_cast<int>(std::size(label))) <= 0) {
+        return;
+    }
+
+    char narrow[512]{};
+    if (::WideCharToMultiByte(CP_ACP, 0, label, -1, narrow, static_cast<int>(std::size(narrow)),
+                              nullptr, nullptr) <= 0) {
+        return;
+    }
+
+    ::AppendMenuA(menu, MF_SEPARATOR, 0, nullptr);
+    ::AppendMenuA(menu, MF_STRING, kAboutCommand, narrow);
+}
+
+void CReplacerUi::OnTimer() {
+    ::KillTimer(window_, kUpdateTimerId);
+    if (update_) {
+        result_ = update_();
+    }
+    if (window_) {
+        ::SendMessageA(window_, WM_CLOSE, 0, 0);
+    }
+}
+
+INT_PTR CALLBACK CReplacerUi::DialogProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
+    CReplacerUi* self = reinterpret_cast<CReplacerUi*>(
+        ::GetWindowLongPtrA(window, GWLP_USERDATA));
+
+    if (message == WM_INITDIALOG) {
+        self = reinterpret_cast<CReplacerUi*>(lparam);
+        ::SetWindowLongPtrA(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+        self->window_ = window;
+        self->Initialize(window);
+        return TRUE;
+    }
+    if (!self) {
+        return FALSE;
+    }
+
+    switch (message) {
+    case WM_TIMER:
+        if (wparam == kUpdateTimerId) {
+            self->OnTimer();
+            return TRUE;
+        }
+        break;
+    case WM_COMMAND:
+        if (LOWORD(wparam) == kAboutCommand && HIWORD(wparam) == 0) {
+            ::DialogBoxParamA(self->instance_, MAKEINTRESOURCEA(kAboutDialogId), window,
+                              &CReplacerUi::AboutProc, 0);
+            return TRUE;
+        }
+        break;
+    case WM_CLOSE:
+        ::DestroyWindow(window);
+        return TRUE;
+    case WM_NCDESTROY:
+        self->window_ = nullptr;
+        self->progress_ = nullptr;
+        ::PostQuitMessage(0);
+        break;
+    default:
+        break;
+    }
+    return FALSE;
+}
+
+INT_PTR CALLBACK CReplacerUi::AboutProc(HWND window, UINT message, WPARAM wparam, LPARAM) {
+    switch (message) {
+    case WM_COMMAND:
+        if (LOWORD(wparam) == IDOK || LOWORD(wparam) == IDCANCEL) {
+            ::EndDialog(window, LOWORD(wparam));
+            return TRUE;
+        }
+        break;
+    case WM_CLOSE:
+        ::EndDialog(window, IDCANCEL);
+        return TRUE;
+    default:
+        break;
+    }
+    return FALSE;
 }
 
 void CReplacerUi::Message(const std::string& text, const std::string& caption, EMessageIcon icon) {
     const UINT flags = MB_OK | (icon == EMessageIcon::Error ? MB_ICONERROR : 0u);
-    ::MessageBoxA(window_, text.c_str(), caption.c_str(), flags);
+    ::MessageBoxA(nullptr, text.c_str(), caption.c_str(), flags);
 }
 
 void CReplacerUi::SetProgress(std::size_t done, std::size_t total) {
@@ -94,17 +178,11 @@ void CReplacerUi::Hide() {
 void CReplacerUi::Pump() {
     MSG message{};
     while (::PeekMessageA(&message, nullptr, 0, 0, PM_REMOVE)) {
+        if (window_ && ::IsDialogMessageA(window_, &message)) {
+            continue;
+        }
         ::TranslateMessage(&message);
         ::DispatchMessageA(&message);
-    }
-}
-
-void CReplacerUi::Destroy() {
-    if (window_) {
-        ::DestroyWindow(window_);
-        window_ = nullptr;
-        progress_ = nullptr;
-        Pump();
     }
 }
 

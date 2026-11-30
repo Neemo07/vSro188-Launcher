@@ -33,7 +33,8 @@ flowchart TD
    launcher named by the first token.
 3. `REPLACER_DLG` - native dialog ID 102 (`0x66`), title `Silkroad Online
    Updater`, progress control 1000, `WM_TIMER` driver, message boxes.
-4. `REPLACER_APP` - `CWinApp` equivalent: `DoModal` on the dialog and exit.
+4. `REPLACER_APP` - `CWinApp` equivalent: create the modeless dialog, run the
+   message loop and exit when the dialog is destroyed.
 
 ## Directory & file tree
 
@@ -73,11 +74,18 @@ flowchart TD
 ## Resources
 | ID | Value | Use |
 |---|---|---|
-| Dialog | 102 (`0x66`) | updater dialog, title from `sub_402F70` |
-| Dialog | 100 (`0x64`) | about dialog (`CAboutDlg`) |
-| String | 101 (`0x65`) | about text (menu `0x10`) |
-| Icon | 128 (`0x80`) | dialog icon (`LoadIconA(..., 0x80)`) |
-| Control | 1000 (`0x3E8`) | progress bar (`GetDlgItem`) |
+| Dialog | 102 (`0x66`) | updater dialog, extended `DLGTEMPLATEEX`, 206x26 units, style `0x900000C0` (popup + modal frame, no caption), 9 pt Gulim |
+| Dialog | 100 (`0x64`) | about dialog (`CAboutDlg`), `Replacer 정보`, 235x55 units |
+| String | 101 (`0x65`) | about menu entry `Replacer 정보(&A)...` (block 7, index 5) |
+| Icon group | 129 | six 32-bit images (IDs 1-6); `LoadIconA(hInstance, (LPCSTR)0x80)` asks for 128, which the vendor does not ship, so the title icon and the About static icon are empty in both binaries |
+| Control | 1000 (`0x3E8`) | progress bar (`GetDlgItem`), `PBS_SMOOTH`, rect 16,9,176,9 |
+| Manifest | 24/1/1033 | empty assembly manifest (86 bytes) |
+
+The dialog templates, the string block, the icon images and the manifest are
+extracted byte for byte by `tools/re/extract_replacer_resources.py` into
+`Silkroad/Replacer/app/Replacer.res` (raw `RESOURCEHEADER` stream, cvtres to
+`.res.obj`). `tools/re/verify_replacer_resources.py` checks the linked
+executable against the vendor.
 
 ## Behaviour contract
 - `m_lpCmdLine` (MFC field at `CWinApp+0x48`) must read
@@ -102,3 +110,9 @@ flowchart TD
   `<clientDir>\<first token>` is started with `CreateProcessA`.
 - The helper serialises itself with the named mutex
   `Silkroad Online Launcher` and shows `error_code[3..7]` on the native paths.
+- UI flow (`sub_402F70` / `sub_405070`): `WM_SETICON` big and small from
+  `LoadIconA(hInstance, (LPCSTR)0x80)`, the About entry appended to the system
+  menu (separator + command `0x10`), then `SetTimer(hDlg, 0, 100)`. The first
+  `WM_TIMER` for ID 0 runs `KillTimer` and the update, sends `WM_CLOSE`, and the
+  process exits when the dialog is destroyed. Command `0x10` opens dialog 100
+  with `DialogBoxParamA`.

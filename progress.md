@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (73/73 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 15:26:10Z
+**Progress: [####################] 100% proven** (76/76 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 15:39:05Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -27,6 +27,7 @@
 | Phase 20: PK2 launcher-entry editor | 2 | 2 | 100% |
 | Phase 21: Restore live service | 3 | 3 | 100% |
 | Phase 22: Replacer helper port | 8 | 8 | 100% |
+| Phase 23: Replacer UI and resource parity | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -155,3 +156,8 @@
 - [2026-11-30 15:25:48Z] DONE T22.8 Align the served patch payload with the declared 1→2 version | evidence: run
 - [2026-11-30 15:26:06Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
 - [2026-11-30 15:26:06Z] HANDOFF written
+- [2026-11-30 15:38:03Z] DONE T23.1 Extract the vendor dialog, string and icon resources into the port | evidence: run
+- [2026-11-30 15:38:03Z] DONE T23.2 Drive the UI from the native dialog and timer | evidence: run
+- [2026-11-30 15:38:50Z] DONE T23.3 Rebuild, redeploy and prove the live path | evidence: run
+- [2026-11-30 15:38:58Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-30 15:38:58Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file

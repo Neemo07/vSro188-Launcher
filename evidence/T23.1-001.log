@@ -1,0 +1,5 @@
+$ python tools\re\extract_replacer_resources.py
+(exit 0)
+
+wrote 11 resources -> Silkroad\Replacer\app\Replacer.res (138900 bytes)
+verified 11 entries, 138508 payload bytes identical to the vendor
