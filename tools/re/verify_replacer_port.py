@@ -1,0 +1,207 @@
+"""Sandbox run of the x64 Replacer helper (native sub_404680 / sub_403980).
+
+Builds a throwaway client tree with a tiny Media.pk2, then runs the built
+Replacer.exe with the native four-token command line:
+
+    Replacer.exe Silkroad.exe <moduleBase> <version> <clientDir>
+
+The client tree contains a Replace.pk written in the launcher's own layout, so
+the run proves the replacement pipeline end to end: record order, the native
+trailing-record skip, the Replacer.exe filter, client.exe removal, the SV.T
+rewrite through GFXFileManager.dll, Replace.pk cleanup and the launcher
+relaunch. Nothing outside the temporary directory is touched.
+
+    python tools\\re\\verify_replacer_port.py
+"""
+from __future__ import annotations
+
+import ctypes
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "pk2"))
+
+from pk2io import Pk2, decode_svt, encode_svt  # noqa: E402
+
+BUILD = ROOT / "build" / "x64-release"
+REPLACER = BUILD / "Silkroad" / "Replacer" / "app" / "Release" / "Replacer.exe"
+STUB = BUILD / "Silkroad" / "Replacer" / "tests" / "Release" / "replacer_launch_stub.exe"
+DLL = BUILD / "GFXFileManager_x64" / "Release" / "GFXFileManager.dll"
+
+OLD_VERSION = 99
+NEW_VERSION = 42
+MODULE_BASE = 4194304
+SVT_BYTES = 1024
+
+
+def make_archive(path: Path, dll: Path) -> None:
+    """Create an empty container through the DLL (mode 1, version 0x1007)."""
+    lib = ctypes.WinDLL(str(dll))
+    create = lib.GFXDllCreateObject
+    create.argtypes = [ctypes.c_int32, ctypes.POINTER(ctypes.c_void_p), ctypes.c_int32]
+    create.restype = ctypes.c_int32
+    obj = ctypes.c_void_p()
+    if create(1, ctypes.byref(obj), 0x1007) != 0 or not obj.value:
+        raise SystemExit("GFXDllCreateObject failed")
+
+    vtable = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+
+    def slot(index, restype, *argtypes):
+        address = ctypes.cast(vtable[index], ctypes.c_void_p).value
+        return ctypes.WINFUNCTYPE(restype, ctypes.c_void_p, *argtypes)(address)
+
+    create_container = slot(3, ctypes.c_int32, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int32)
+    close_container = slot(5, ctypes.c_int32)
+    if not create_container(obj, str(path).encode(), b"169841", 1):
+        raise SystemExit(f"CreateContainer failed for {path}")
+    close_container(obj)
+
+
+def write_u32(out: bytearray, value: int) -> None:
+    out += struct.pack("<I", value)
+
+
+def write_string(out: bytearray, text: str) -> None:
+    """The launcher writer sub_43F9A0: u32 length, then text + NUL.
+
+    The NUL is only written for a non-empty string; an empty path is just the
+    zero length, which the native reader sub_403910 skips without consuming a
+    terminator.
+    """
+    encoded = text.encode("ascii")
+    write_u32(out, len(encoded))
+    if encoded:
+        out += encoded + b"\0"
+
+
+def make_package(records: list[tuple[str, str]]) -> bytes:
+    """[1], then [2] path file per record, then [3] (sub_43F9A0)."""
+    out = bytearray([1])
+    for path, name in records:
+        out.append(2)
+        write_string(out, path)
+        write_string(out, name)
+    out.append(3)
+    return bytes(out)
+
+
+def write_text(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def wait_for(path: Path, seconds: float) -> bool:
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        if path.exists():
+            return True
+        time.sleep(0.1)
+    return path.exists()
+
+
+def main() -> int:
+    for required in (REPLACER, STUB, DLL):
+        if not required.is_file():
+            print(f"FAIL: missing {required} (build the x64-release preset first)")
+            return 2
+
+    work = Path(tempfile.mkdtemp(prefix="sro_replacer_port_"))
+    client = work / "client"
+    failures: list[str] = []
+
+    def check(condition: bool, text: str) -> None:
+        if condition:
+            print(f"ok   {text}")
+        else:
+            print(f"FAIL {text}")
+            failures.append(text)
+
+    try:
+        client.mkdir()
+        shutil.copyfile(DLL, client / "GFXFileManager.dll")
+        shutil.copyfile(STUB, client / "Silkroad.exe")
+
+        make_archive(client / "Media.pk2", DLL)
+        with Pk2(client / "Media.pk2", DLL) as pk2:
+            pk2.reopen(writable=True)
+            pk2.write("SV.T", encode_svt(OLD_VERSION))
+        with Pk2(client / "Media.pk2", DLL) as pk2:
+            initial = pk2.read("SV.T")
+        if initial is None:
+            check(False, "seeded archive carries SV.T")
+        else:
+            check(decode_svt(initial) == OLD_VERSION, f"archive starts at version {OLD_VERSION}")
+
+        write_text(client / "client.exe", b"stale client")
+        write_text(client / "a.txt", b"old-a")
+        write_text(client / "sub" / "b.txt", b"old-b")
+        write_text(client / "c.txt", b"old-c")
+        write_text(client / "TempPath" / "a.txt", b"new-a")
+        write_text(client / "TempPath" / "b.txt", b"new-b")
+        write_text(client / "TempPath" / "c.txt", b"new-c")
+        write_text(client / "TempPath" / "Replacer.exe", b"stub-replacer")
+        write_text(
+            client / "TempPath" / "Replace.pk",
+            make_package([
+                ("", "Replacer.exe"),
+                ("", "a.txt"),
+                ("sub", "b.txt"),
+                ("", "c.txt"),
+            ]),
+        )
+
+        command = f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {client}"
+        print(f"run  {command}")
+        process = subprocess.Popen(command)
+        try:
+            code = process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+            check(False, "helper finished within 60 s")
+            return 1
+        check(code == 0, f"helper exit code {code}")
+
+        check((client / "a.txt").read_bytes() == b"new-a", "root record replaced")
+        check((client / "sub" / "b.txt").read_bytes() == b"new-b", "subdirectory record replaced")
+        check((client / "c.txt").read_bytes() == b"old-c", "final record skipped like the native reader")
+        check(not (client / "TempPath" / "a.txt").exists(), "root source moved out of TempPath")
+        check(not (client / "TempPath" / "b.txt").exists(), "subdirectory source moved out of TempPath")
+        check((client / "TempPath" / "c.txt").read_bytes() == b"new-c",
+              "skipped record's source stays in TempPath")
+        check((client / "TempPath" / "Replacer.exe").read_bytes() == b"stub-replacer",
+              "Replacer.exe record filtered case-insensitively")
+        check(not (client / "TempPath" / "Replace.pk").exists(), "Replace.pk removed after success")
+        check(not (client / "client.exe").exists(), "client.exe removed")
+
+        with Pk2(client / "Media.pk2", DLL) as pk2:
+            svt = pk2.read("SV.T")
+        if svt is None:
+            check(False, "SV.T present in the archive")
+        else:
+            check(len(svt) == SVT_BYTES, f"SV.T entry is {SVT_BYTES} bytes")
+            header = struct.unpack_from("<I", svt, 0)[0] if len(svt) >= 4 else -1
+            check(header == 8, "SV.T header is one Blowfish block")
+            check(decode_svt(svt) == NEW_VERSION, f"SV.T rewritten to version {NEW_VERSION}")
+
+        marker = client / "launcher_started.txt"
+        check(wait_for(marker, 15), "relaunched launcher wrote its marker")
+        if marker.exists():
+            recorded = marker.read_text(encoding="ascii")
+            expected = str(client / "Silkroad.exe")
+            check(recorded == expected, f"relaunch command line is {expected}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+    print(f"failures={len(failures)}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

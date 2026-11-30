@@ -104,3 +104,11 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T21.1 Set the client version to 2 with the PK2 editor | accept: `SV.T` decodes to 2, port/content/divisions are unchanged, a backup exists beside the archive, and the protected file hashes are unchanged
 - [x] T21.2 Rerun the live verifiers after a stack restart | accept: page/article/download, replacer, restart, patch-failure and patch-transfer runs pass against the serving gateway
 - [x] T21.3 Refresh status files and publish the final state | accept: `.todo.md` and `README.md` reflect 62+ proven tasks, `plan.py verify` is clean, and the tree is committed and pushed
+
+## Phase 22: Replacer helper port
+- [x] T22.1 Map the vendor helper into the native tree map and record its contract | accept: `native_map/REPLACER_TREE.md` and `native_map/replacer_function_index.tsv` cover the app/dialog split and `sub_404680`/`sub_403980`; `findings.md` records the 4-token command line, the 1024-byte SV.T blob and the Replace.pk record layout
+- [x] T22.2 Port the native command-line contract and message set | accept: ctest replacer cases cover the 4-token split, error codes 3/4/5/6, `Abnormal execute detected.` and every native message text
+- [x] T22.3 Rebuild SV.T through GFXFileManager.dll | accept: a golden `[u32 8][Blowfish "2"]` 1024-byte entry plus a throwaway archive written and read back through `GFXDllCreateObject` mode 1 with password `169841`
+- [x] T22.4 Port the Replace.pk replacement pipeline | accept: ctest covers record order, the trailing-marker skip, `Replacer.exe` filtering, missing source, delete/move retries and `client.exe` removal
+- [x] T22.5 Add the sandbox verifier for the full helper run | accept: `python tools\re\verify_replacer_port.py` proves replacements, Replace.pk cleanup, the SV.T rewrite, client.exe removal and the launcher relaunch in a temporary client tree
+- [x] T22.6 Keep the build and evidence gate green | accept: `x64-release` build has zero warnings, ctest passes, `plan.py verify` is clean, and README/todo/findings are updated

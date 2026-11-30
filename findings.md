@@ -821,3 +821,68 @@ unproven tasks; `.todo.md` has 14 done and 0 open items.
 Patch-flow verifiers (`verify_patch_failure.py`, `verify_patch_transfer.py
 --run`) still need a deliberate server/client version mismatch. Their earlier
 passing evidence is kept, and the authoritative server files were left alone.
+
+## Phase 22: the vendor Replacer helper, mapped for a C++20 x64 port
+
+`Replacer.exe` is a 466,944-byte MFC 8.0 GUI helper (PE32 x86, base
+`0x00400000`, 1,881 functions) with SHA-256
+`B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`. Its
+application classes are `CReplacerDlg` (dialog 102, title `Silkroad Online
+Updater`, progress control 1000) and `CAboutDlg` (dialog 100, string 101). The
+MFC `CWinApp` field `m_lpCmdLine` (`CWinApp+0x48`) is handed to `sub_404680`
+from the `WM_TIMER` handler `sub_405070`; `sub_402F70` sets the 100 ms timer.
+
+The command line is `Silkroad.exe <moduleBase> <version> <clientDir>`. The
+first space ends the relaunch name, the second ends `moduleBase`, the third ends
+`version`, and the rest is the client directory. Both numeric fields go through
+`atol`; `moduleBase` must be nonzero and the client directory nonempty.
+`version` is passed to `sub_403980` as `unsigned __int16`, so the helper writes
+the low 16 bits of the 32-bit launcher value.
+
+`sub_403980` builds `<clientDir>\Media.pk2` and
+`<clientDir>\GFXFileManager.dll`, loads the DLL with `LoadLibraryA`, calls
+`GFXDllCreateObject(1, &fm, 0x1007)`, opens the archive with password `169841`
+and flags `1` (read/write), then calls vtable slot 15 `Create("SV.T", 1024)`,
+slot 19 `Write(handle, blob, 1024)`, and slot 17 `Close(handle)`. The blob is a
+1024-byte zeroed buffer with `u32 cipherLength = GetOutputLength(textLength)`
+at offset 0 and the Blowfish ciphertext at offset 4, keyed with the first 8
+bytes of `SILKROADVERSION` (`SILKROAD`). For a one-digit version the header is
+8 and the entry stays 1024 bytes.
+
+The helper's replacement mode reads `<clientDir>\TempPath\Replace.pk` with a
+`CFStream`. It skips two bytes, then loops while the last flag byte is not 3:
+read `[u32 pathLen][path + NUL]`, read `[u32 fileLen][file + NUL]`, read the
+next byte into the flag. The flag is the next record's marker, so the final
+record (terminated by the `[3]` end marker) is never applied. A zero path length
+leaves the previous path string unchanged. File names equal to `Replacer.exe`
+(case-insensitive) are skipped. Sources are `<clientDir>\TempPath\<file>`,
+destinations are `<clientDir>\<path>\<file>` (or the client root when the path
+is empty). The launcher's own writer `sub_43F9A0` confirms the layout: it writes
+`[u8 1]`, `[u8 2]`, then per record `[2][u32 strlen(path)][path+NUL][u32
+strlen(file)][file+NUL]`, and finally `[u8 3]`. The NUL is only written when the
+string is non-empty (`if (v14 >= 1) write(path, v14 + 1)`), and the reader
+`sub_403910` likewise consumes just the u32 when the length is zero. An empty
+path therefore stays a bare zero dword; the port's parser and the sandbox
+verifier both use that rule (an earlier verifier draft always appended the NUL
+and produced a package the native reader would reject).
+
+Replacement first deletes an existing destination; on failure it retries 20
+times, each time calling `SetFileAttributesA(dest, FILE_ATTRIBUTE_ARCHIVE)`,
+then `DeleteFileA`, then `Sleep(500)`. `MoveFileA` gets the same 20 x 500 ms
+retry. The helper then deletes `<clientDir>\client.exe`, rewrites `SV.T`,
+checks `<clientDir>\<first token>` exists, and starts it with `CreateProcessA`
+before `PostQuitMessage(0)`. It serialises instances with the named mutex
+`Silkroad Online Launcher`. The relaunch passes the launcher path with no
+arguments.
+
+The port lives under `Silkroad/Replacer/` and reuses the audited
+`GFXFileManager_x64` boundary. The vendor MFC progress dialog becomes a small
+Win32 window with the same title and progress semantics; all file formats,
+retry counts, message texts and error-code paths stay native.
+`verify_replacer_port.py` runs the built helper against a throwaway client tree
+(a 16-byte SV.T seeded through `GFXDllCreateObject`, a four-record `Replace.pk`,
+loose replacement files, `client.exe` and a relaunch stub) and checks the two
+applied records, the native trailing-record skip, the `Replacer.exe` filter,
+`Replace.pk` and `client.exe` removal, the 1024-byte SV.T rewrite and the
+relaunch command line.
+

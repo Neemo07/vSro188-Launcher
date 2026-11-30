@@ -1,0 +1,4 @@
+$ build\x64-release\Silkroad\Replacer\tests\Release\replacer_selftest.exe
+(exit 0)
+
+replacer self-test passed

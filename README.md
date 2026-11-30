@@ -12,6 +12,8 @@ the original binary can be replaced by this build.
 | `Silkroad/Launcher/app` | main dialog, config/division/article pages, patch UI, managers, resource loading |
 | `Silkroad/Launcher/ui` | owned controls: image buttons, `CImgStaticWnd`, `CImgScrollBar`, progress bars |
 | `Silkroad/Launcher/tests` | `launcher_selftest` (unit + `--make-svt` helper) |
+| `Silkroad/Replacer/app` | x64 port of the vendor `Replacer.exe` helper (`sub_404680` / `sub_403980`) |
+| `Silkroad/Replacer/tests` | `replacer_selftest` and the relaunch stub used by the sandbox verifier |
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
@@ -52,6 +54,7 @@ non-zero otherwise.
 | `python tools\re\verify_patch_transfer.py` | patch transfer: optional `--run` executes a real patch, then compares every payload by SHA-256 and asserts a second launch does not re-patch |
 | `python tools\re\verify_replacer.py` | relaunch argument list: drops the gateway, answers both prompts and checks the stub helper received the native argv |
 | `python tools\re\verify_restart.py` | production relaunch: the shipped `Replacer.exe` restarts the launcher, and the relaunched client requests no patch |
+| `python tools\re\verify_replacer_port.py` | sandbox run of the x64 helper: Replace.pk pipeline, native trailing-record skip, `client.exe` removal, `SV.T` rewrite and relaunch |
 | `python tools\re\verify_patch_failure.py` | interrupted transfer reports `[Error Code(4)]` and the launcher exits |
 | `python tools\re\verify_launcher_texts.py` | every `UILM_MSG_*` key resolves and matches a native reference |
 
@@ -71,6 +74,25 @@ copy even when a check fails.
 
 `verify_pages.py` / `verify_article.py` need a client that is not mid-patch; when
 one is, they print `SKIP: client is mid-patch ...` and exit `2`.
+
+## Replacer helper
+
+`Silkroad/Replacer` is the x64 port of the vendor updater the launcher starts
+after a gateway-select retry. It keeps the native contract: the four-token
+command line (`Silkroad.exe <moduleBase> <version> <clientDir>`), the
+`Replace.pk` staging pipeline, `client.exe` removal, the 1024-byte Blowfish
+`SV.T` rewrite through `GFXFileManager.dll` and the launcher relaunch.
+
+```powershell
+python tools\re\verify_replacer_port.py   # throwaway client tree; live files untouched
+```
+
+Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
+
+The vendor `Replacer.exe` is 32-bit and the client carries a 64-bit
+`GFXFileManager.dll`, so the vendor helper cannot complete its `SV.T` step on
+this client. The port is the drop-in replacement, but it is not deployed
+automatically: the vendor file stays in place until that is decided.
 
 ## PK2 launcher-entry editor
 

@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (65/65 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 01:33:22Z
+**Progress: [####################] 100% proven** (71/71 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 14:29:57Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | Phase 19: Restart flow | 3 | 3 | 100% |
 | Phase 20: PK2 launcher-entry editor | 2 | 2 | 100% |
 | Phase 21: Restore live service | 3 | 3 | 100% |
+| Phase 22: Replacer helper port | 6 | 6 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -140,3 +141,11 @@
 - [2026-11-30 01:29:03Z] DONE T21.2 Rerun the live verifiers after a stack restart | evidence: run
 - [2026-11-30 01:31:46Z] DONE T21.3 Refresh status files and publish the final state | evidence: run
 - [2026-11-30 01:33:22Z] HANDOFF written
+- [2026-11-30 13:46:54Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 13:59:06Z] DONE T22.2 Port the native command-line contract and message set | evidence: run
+- [2026-11-30 13:59:13Z] DONE T22.3 Rebuild SV.T through GFXFileManager.dll | evidence: run
+- [2026-11-30 13:59:13Z] DONE T22.4 Port the Replace.pk replacement pipeline | evidence: run
+- [2026-11-30 14:26:09Z] DONE T22.5 Add the sandbox verifier for the full helper run | evidence: run
+- [2026-11-30 14:29:30Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-11-30 14:29:31Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-11-30 14:29:35Z] DONE T22.6 Keep the build and evidence gate green | evidence: run

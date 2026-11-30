@@ -596,15 +596,6 @@
     },
     {
       "task": "T14.1",
-      "n": 1,
-      "ts": "2026-11-29 21:51:42Z",
-      "git": "6d43595",
-      "kind": "file",
-      "path": "README.md",
-      "sha256": "4579d7a79d56ffb0"
-    },
-    {
-      "task": "T14.1",
       "n": 2,
       "ts": "2026-11-29 21:51:47Z",
       "git": "6d43595",
@@ -750,6 +741,79 @@
       "exit": 0,
       "log": "evidence/T21.3-001.log",
       "out_sha": "00c525296e12e552"
+    },
+    {
+      "task": "T22.2",
+      "n": 1,
+      "ts": "2026-11-30 13:59:06Z",
+      "git": "16ad2e7",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Replacer_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T22.2-001.log",
+      "out_sha": "1d6d8c06f4202a02"
+    },
+    {
+      "task": "T22.3",
+      "n": 1,
+      "ts": "2026-11-30 13:59:13Z",
+      "git": "16ad2e7",
+      "kind": "run",
+      "cmd": "build\\x64-release\\Silkroad\\Replacer\\tests\\Release\\replacer_selftest.exe",
+      "exit": 0,
+      "log": "evidence/T22.3-001.log",
+      "out_sha": "210f32595e55f288"
+    },
+    {
+      "task": "T22.4",
+      "n": 1,
+      "ts": "2026-11-30 13:59:13Z",
+      "git": "16ad2e7",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Replacer_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T22.4-001.log",
+      "out_sha": "79040cb100d36db2"
+    },
+    {
+      "task": "T22.5",
+      "n": 1,
+      "ts": "2026-11-30 14:26:09Z",
+      "git": "16ad2e7",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_replacer_port.py",
+      "exit": 0,
+      "log": "evidence/T22.5-001.log",
+      "out_sha": "fb0bb7969b8307e3"
+    },
+    {
+      "task": "T14.1",
+      "n": 4,
+      "ts": "2026-11-30 14:29:30Z",
+      "git": "16ad2e7",
+      "kind": "file",
+      "path": "README.md",
+      "sha256": "c81c26214c39ecb4"
+    },
+    {
+      "task": "T22.1",
+      "n": 2,
+      "ts": "2026-11-30 14:29:31Z",
+      "git": "16ad2e7",
+      "kind": "file",
+      "path": "findings.md",
+      "sha256": "d8bdf78fb285d3e1"
+    },
+    {
+      "task": "T22.6",
+      "n": 1,
+      "ts": "2026-11-30 14:29:35Z",
+      "git": "16ad2e7",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T22.6-001.log",
+      "out_sha": "b2746be43cd975ab"
     }
   ],
   "blocked": {}

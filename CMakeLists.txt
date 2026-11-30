@@ -52,3 +52,8 @@ endforeach()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Launcher/tests/CMakeLists.txt")
     add_subdirectory(Silkroad/Launcher/tests)
 endif()
+
+# Replacer helper port (native tree: Silkroad/Replacer/app + tests)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Replacer/CMakeLists.txt")
+    add_subdirectory(Silkroad/Replacer)
+endif()

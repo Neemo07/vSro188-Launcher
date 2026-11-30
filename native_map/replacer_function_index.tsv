@@ -1,0 +1,22 @@
+addr	size	signature	strings
+0x004019B0	44	_DWORD *__thiscall sub_4019B0(_DWORD *this)	
+0x004019E0	76	void *__thiscall sub_4019E0(int this)	
+0x00401A30	186	int __thiscall sub_401A30(int this, char *lpString2, int Offset)	wb | rb | MathLib
+0x00401AF0	80	size_t __thiscall sub_401AF0(int this, void *Buffer, size_t ElementSize)	BSO | File
+0x00401BE0	132	int __thiscall sub_401BE0(CWinApp *this)	Silkroad Online Updater
+0x00401C80	58	char __thiscall sub_401C80(_DWORD *this, int)	GFXDllReleaseObject
+0x00401D20	34	int __stdcall sub_401D20(LPCSTR lpFileName)	
+0x00402240	115	CDialog *__thiscall CReplacerDlg::CReplacerDlg(CDialog *this, CWnd *parent)	
+0x00402460	147	unsigned int __thiscall sub_402460(HWND *this, const char *token)	Update failed with error_code[%d] | Silkroad Online
+0x00402500	124	LRESULT __thiscall sub_402500(HWND *this, unsigned __int16 code)	Update failed with error_code[%d] | Silkroad Online
+0x00402D40	44	int __thiscall sub_402D40(int this)	
+0x00402D70	171	char __thiscall CAutoFileManager::LoadDll(int this, char *path)	Ref != 0 | FreeDll Fail!
+0x00402E20	325	int __thiscall CAutoFileManager::CreateObject(int this, const char *path, ...)	GFXDllCreateObject
+0x00402F70	347	int __thiscall CReplacerDlg::OnInitDialog(int this)	Silkroad Online Updater
+0x004038E0	39	_DWORD *__thiscall sub_4038E0(_DWORD *this, char *Source)	
+0x00403910	107	void *__thiscall sub_403910(void *this, _DWORD *outString)	
+0x00403980	997	int __stdcall UpdateSilkroadVersion(const char *clientDir, unsigned __int16 version)	Silkroad Online | Failed to load GFXFileManager.dll. | 169841 | Media.pk2 file is damaged. Can't save version. | SV.T | %d
+0x00404680	2536	int __thiscall CReplacerDlg::RunUpdate(HWND *this, char *cmdLine)	Silkroad Online | Please execute launcher program. | Silkroad Online Launcher | \TempPath | %s\%s\Replace.pk | Replacer.exe | Failed to replace %s file. Please Restart Your System and Try agin.. [error_code(%d)] | Failed to Move %s file. Please Restart Your System and Try agin.. [error_code(%d)] | Abnormal execute detected. | WARNNING | Launcher[%s] file is not exits. | Failed to execute Launcher[%s]. | Update temp-file [%s] is damaged. Please try again. | Failed to write updated version. | client | exe
+0x00405070	72	int __thiscall CReplacerDlg::OnTimer(HWND *this, UINT_PTR timerId)	
+0x00407A49	8	void __thiscall sub_407A49(CDialog *this)	
+0x00407A64	6	char **sub_407A64()	
