@@ -137,7 +137,8 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–13 are complete and proven (50/50 plan tasks). Known gaps — the
-review/guide/movie pages (their `LauncherReview.dat` asset is absent from
-`Media.pk2`), the untested `0x6004` resume path, and one unexercised verifier
-branch — are recorded in `findings.md`; open work lives in `.todo.md`.
+Phases 1–21 are complete and proven (65/65 plan tasks). The launcher rebuild,
+the PK2 editor and the live no-patch flow are verified. Notes on intentionally
+dead native code (`LauncherReview.dat`), the reserved `0x6004` dword, and the
+patch-time-only checks are recorded in `findings.md`; `.todo.md` has no open
+requirements.

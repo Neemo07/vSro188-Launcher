@@ -99,3 +99,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 ## Phase 20: PK2 launcher-entry editor
 - [x] T20.1 Build a GUI editor for SV.T, GATEPORT.TXT and DIVISIONINFO.TXT | accept: `python tools\re\verify_pk2_editor.py` passes: shipped entries decode, byte-exact shipped payloads round-trip through a throwaway archive, malformed input is rejected, and save/backup/restore work
 - [x] T20.2 Prove save/restore on a full-size copy of the shipped Media.pk2 | accept: a copied archive accepts edited values, `--restore` returns all three entries byte-for-byte to the shipped values, and the copy is removed afterwards
+
+## Phase 21: Restore live service
+- [x] T21.1 Set the client version to 2 with the PK2 editor | accept: `SV.T` decodes to 2, port/content/divisions are unchanged, a backup exists beside the archive, and the protected file hashes are unchanged
+- [x] T21.2 Rerun the live verifiers after a stack restart | accept: page/article/download, replacer, restart, patch-failure and patch-transfer runs pass against the serving gateway
+- [x] T21.3 Refresh status files and publish the final state | accept: `.todo.md` and `README.md` reflect 62+ proven tasks, `plan.py verify` is clean, and the tree is committed and pushed

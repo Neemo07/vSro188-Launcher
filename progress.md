@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (62/62 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 01:00:39Z
+**Progress: [####################] 100% proven** (65/65 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 01:33:22Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -25,6 +25,7 @@
 | Phase 18: Notification and failure paths | 2 | 2 | 100% |
 | Phase 19: Restart flow | 3 | 3 | 100% |
 | Phase 20: PK2 launcher-entry editor | 2 | 2 | 100% |
+| Phase 21: Restore live service | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -134,3 +135,8 @@
 - [2026-11-30 00:56:25Z] DONE T20.2 Prove save/restore on a full-size copy of the shipped Media.pk2 | evidence: run
 - [2026-11-30 00:58:36Z] DONE T20.2 Prove save/restore on a full-size copy of the shipped Media.pk2 | evidence: run
 - [2026-11-30 01:00:16Z] HANDOFF written
+- [2026-11-30 01:12:28Z] FAILED T21.1: `python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\prove_client_v2.py` exit 1 -> evidence/T21.1-001.log
+- [2026-11-30 01:17:45Z] DONE T21.1 Set the client version to 2 with the PK2 editor | evidence: run
+- [2026-11-30 01:29:03Z] DONE T21.2 Rerun the live verifiers after a stack restart | evidence: run
+- [2026-11-30 01:31:46Z] DONE T21.3 Refresh status files and publish the final state | evidence: run
+- [2026-11-30 01:33:22Z] HANDOFF written

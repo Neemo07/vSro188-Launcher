@@ -1,0 +1,51 @@
+$ python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\live_sweep.py
+(exit 0)
+
+$ python -X utf8 tools/re/verify_gateway.py
+checked 34 gateway anchors, 0 failures
+(exit 0)
+$ python -X utf8 tools/re/verify_pages.py
+checked launcher pages, 0 failures
+(exit 0)
+$ python -X utf8 tools/re/verify_article.py
+checked headline rows and article page, 0 failures
+(exit 0)
+$ python -X utf8 tools/re/verify_download.py
+checked download strip, 0 failures
+(exit 0)
+$ python -X utf8 tools/re/verify_replacer.py
+prompt [connect]: Connection to the server has ended. Please try again later.
+prompt [restart]: Connection to the server has ended. Launcher will be restarted
+prompts=['connect', 'restart'] launcher exited=True
+replacer argv=Silkroad.exe|803733504|2|C:\Users\ImPro\Downloads\Client
+PASS
+(exit 0)
+$ python -X utf8 tools/re/verify_restart.py
+prompt [connect]: Connection to the server has ended. Please try again later.
+prompt [restart]: Connection to the server has ended. Launcher will be restarted
+launcher exited, waiting for the helper to start it again
+restarted launcher pids=[6360]
+staged after the relaunch=0
+Media.pk2 235AEE32E18389A9 -> 345841386ABFD758 (helper rewrites SV.T)
+PASS
+(exit 0)
+$ python -X utf8 tools/re/verify_deploy.py
+built    514048 F764E5962A6E9CA2A5C7BC110C897D4EBA860D246FB5AB4A124F6A735C0746B8
+deployed 514048 F764E5962A6E9CA2A5C7BC110C897D4EBA860D246FB5AB4A124F6A735C0746B8
+gfx      E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC
+failures=0
+(exit 0)
+$ python -X utf8 tools/re/verify_docs.py
+verifiers=19 todo done=12 open=2
+docs consistent
+(exit 0)
+$ python -X utf8 tools/re/verify_pk2_editor.py
+dll=C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll
+shipped: version=2 port=15779 content=22 divisions=[('DIV01', ['192.168.1.120'])]
+throwaway archive: 4265 bytes
+failures=0
+(exit 0)
+$ python -X utf8 C:\Users\ImPro\AppData\Local\Temp\opencode\prove_client_v2.py
+client_v2=PASS version=2 port=15779 content=22 divisions=[('DIV01', ['192.168.1.120'])] backup=Media.pk2.launcher_entries.json gfx=E5943B31 silkcfg=B0D83206
+(exit 0)
+commands=10 failures=0

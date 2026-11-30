@@ -802,3 +802,22 @@ full-size `Media.pk2` copy: version 321 and a changed division list survive the
 write, then all three entries return byte-for-byte to the shipped values. The
 copy is deleted in a `finally` block, so the deployed archive was never
 written; the proof needs about 850 MB of free disk space.
+
+## Phase 25: live no-patch acceptance after restoring client version 2
+
+The client was found at version 5 while the authoritative
+`_ModuleVersion` valid row was version 2 and `Server.cfg`
+`LastFullVersion_SR_Client` was 1. The PK2 editor set `SV.T` back to 2 without
+touching the database, `Server.cfg`, `GFXFileManager.dll` or `silkcfg.dat`.
+A backup (`Media.pk2.launcher_entries.json`) was left beside the archive.
+
+The consolidated live sweep passed all ten commands: gateway anchors, pages,
+headline/article page, download strip, stub replacer (argv version 2), shipped
+`Replacer.exe` restart (helper rewrote `SV.T`, relaunch staged no patch),
+deploy, docs, PK2 editor and the client-version proof. `Silkroad_probe.exe`
+and `TempPath` were absent after the sweep. `plan.py verify` is 65/65 with no
+unproven tasks; `.todo.md` has 14 done and 0 open items.
+
+Patch-flow verifiers (`verify_patch_failure.py`, `verify_patch_transfer.py
+--run`) still need a deliberate server/client version mismatch. Their earlier
+passing evidence is kept, and the authoritative server files were left alone.
