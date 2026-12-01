@@ -171,9 +171,10 @@ public:
     CImgStaticWnd() noexcept = default;
     ~CImgStaticWnd() override = default;
 
-    // sub_4451B0: the row shows a slice of the launcher background and swaps in
-    // update_select.dat while it is the selected headline.
-    void SetImages(CDIB background, CDIB selected);
+    // sub_4451B0: the row shows a slice of the launcher background, swaps in
+    // update_focus.dat while the pointer is over it, and update_select.dat while
+    // it is the selected headline.
+    void SetImages(CDIB background, CDIB focus, CDIB selected);
     // sub_444D60: parent-relative origin of the background slice.
     void SetSliceOrigin(CPoint origin) noexcept { m_sliceOrigin = origin; }
     // sub_444600: row index reported to the parent with 0x471.
@@ -188,16 +189,19 @@ public:
     afx_msg void OnPaint();
     afx_msg void OnDestroy();
     afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);
+    afx_msg void OnMouseMove(UINT flags, CPoint point);
     afx_msg void OnLButtonUp(UINT flags, CPoint point);
     afx_msg LRESULT OnSelectState(WPARAM wParam, LPARAM);
 
 protected:
     CDIB        m_background;
+    CDIB        m_focus;
     CDIB        m_selection;
     CPoint      m_sliceOrigin{0, 0};
     uint8_t     m_rowIndex{0};
     std::string m_text;
     bool        m_selected{false};
+    bool        m_hovered{false};
 };
 
 class CBitmapCheckButton : public CButton {

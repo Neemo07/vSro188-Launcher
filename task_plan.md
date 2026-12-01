@@ -143,3 +143,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T27.2 Capture the patch window live | accept: `evidence/live-patch-20261201/report.json` reports `strip_seen=true`, `gauges_seen=true`, `start_during_patch=false`, `start_after_relaunch=true`, and `ui-0.bmp` shows the version line, plate and gauges
 - [x] T27.3 Repair the Media.pk2 root directory block | accept: `evidence/live-patch-20261201/repair-report.json` reports 21 clean root entries, `SV.T` 2 and the `TESTAT.txt` hash match, with both block backups present
 - [x] T27.4 Refresh docs and redeploy the rebuilt binaries | accept: `verify_docs.py` and `verify_deploy.py` exit 0 with the new launcher/helper hashes, and the protected hashes are unchanged
+
+## Phase 28: headline-row hover and the asset inventory
+- [x] T28.1 Port and prove the native hover plate | accept: `python tools\re\verify_row_hover.py` exits 0 with at least 85% of the 332x17 row in RGB(124,54,27), the caption kept, an exact background restore and 0 plate pixels on an unselected neighbour; `evidence/row-hover/report.json` records 5443/5644
+- [x] T28.2 Record the asset inventory and refresh the docs | accept: `findings.md` names `update_focus.dat` as the hover plate, `gauge_back.dat` as unused and the six handlers IDA missed; the README lists `verify_row_hover.py`; `verify_docs.py` exits 0
+- [x] T28.3 Redeploy and prove the hover build | accept: zero-warning build, `ctest` 3/3, `verify_deploy.py` matches the deployed launcher to the new hash, the verifier sweep and `plan.py verify` are clean, and the tree is committed and pushed

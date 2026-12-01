@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (92/92 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 17:11:28Z
+**Progress: [####################] 100% proven** (95/95 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 18:18:38Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -32,6 +32,7 @@
 | Phase 25: Article scroll proof and live patch handoff | 4 | 4 | 100% |
 | Phase 26: row-id collision, START lifecycle, pk2 import, full Replacer listing | 5 | 5 | 100% |
 | Phase 27: patch-window rendering and archive repair | 4 | 4 | 100% |
+| Phase 28: headline-row hover and the asset inventory | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -203,3 +204,6 @@
 - [2026-12-01 17:08:11Z] HANDOFF written
 - [2026-12-01 17:09:21Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: run
 - [2026-12-01 17:11:28Z] HANDOFF written
+- [2026-12-01 18:16:35Z] DONE T28.1 Port and prove the native hover plate | evidence: run
+- [2026-12-01 18:16:59Z] DONE T28.2 Record the asset inventory and refresh the docs | evidence: run
+- [2026-12-01 18:17:00Z] DONE T28.3 Redeploy and prove the hover build | evidence: run

@@ -445,14 +445,16 @@ BEGIN_MESSAGE_MAP(CImgStaticWnd, CStatic)
     ON_WM_PAINT()
     ON_WM_DESTROY()
     ON_WM_SETCURSOR()
+    ON_WM_MOUSEMOVE()
     ON_WM_LBUTTONUP()
     ON_MESSAGE(0x464, &CImgStaticWnd::OnSelectState)
 END_MESSAGE_MAP()
 
 BOOL CImgStaticWnd::OnEraseBkgnd(CDC*) { return TRUE; }
 
-void CImgStaticWnd::SetImages(CDIB background, CDIB selected) {
+void CImgStaticWnd::SetImages(CDIB background, CDIB focus, CDIB selected) {
     m_background = std::move(background);
+    m_focus = std::move(focus);
     m_selection = std::move(selected);
     Invalidate();
 }
@@ -478,9 +480,10 @@ LRESULT CImgStaticWnd::OnSelectState(WPARAM wParam, LPARAM) {
     return 0;
 }
 
-// sub_444E80: selected rows blit update_select.dat, other rows blit the
-// background slice under the control; the caption uses Arial 12, bold and white
-// when selected, normal and RGB(255, 229, 180) otherwise, inset 14 px left.
+// sub_444E80: selected rows blit update_select.dat, hovered rows blit
+// update_focus.dat, other rows blit the background slice under the control.
+// The caption uses Arial 12 at weight 600 and white when selected, weight 400
+// and RGB(255, 236, 180) otherwise, inset 14 px left and 1 px down.
 void CImgStaticWnd::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
@@ -488,7 +491,8 @@ void CImgStaticWnd::OnPaint() {
     if (rect.IsRectEmpty()) {
         return;
     }
-    const CDIB& plate = m_selected ? m_selection : m_background;
+    const bool focusPlate = !m_selected && m_hovered && m_focus.Bitmap();
+    const CDIB& plate = m_selected ? m_selection : (focusPlate ? m_focus : m_background);
     if (!plate.Bitmap()) {
         dc.FillSolidRect(&rect, RGB(0, 0, 0));
         return;
@@ -498,8 +502,8 @@ void CImgStaticWnd::OnPaint() {
         return;
     }
     HGDIOBJ old = SelectObject(mem, plate.Bitmap());
-    const int32_t sourceX = m_selected ? 0 : m_sliceOrigin.x;
-    const int32_t sourceY = m_selected ? 0 : m_sliceOrigin.y;
+    const int32_t sourceX = m_selected || focusPlate ? 0 : m_sliceOrigin.x;
+    const int32_t sourceY = m_selected || focusPlate ? 0 : m_sliceOrigin.y;
     dc.BitBlt(0, 0, rect.Width(), rect.Height(), CDC::FromHandle(mem), sourceX, sourceY, SRCCOPY);
     SelectObject(mem, old);
     DeleteDC(mem);
@@ -508,16 +512,36 @@ void CImgStaticWnd::OnPaint() {
         return;
     }
     CFont font;
-    font.CreateFontA(12, 0, 0, 0, m_selected ? FW_BOLD : FW_NORMAL, FALSE, FALSE, FALSE,
+    font.CreateFontA(12, 0, 0, 0, m_selected ? FW_SEMIBOLD : FW_NORMAL, FALSE, FALSE, FALSE,
                      DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                      DEFAULT_QUALITY, DEFAULT_PITCH, "Arial");
     CFont* previous = dc.SelectObject(&font);
     dc.SetBkMode(TRANSPARENT);
-    dc.SetTextColor(m_selected ? RGB(255, 255, 255) : RGB(255, 229, 180));
-    CRect textRect(14, 0, rect.right, rect.bottom);
+    dc.SetTextColor(m_selected ? RGB(255, 255, 255) : RGB(255, 236, 180));
+    CRect textRect(14, 1, rect.right, rect.bottom);
     dc.DrawTextA(m_text.c_str(), static_cast<int>(m_text.size()), &textRect,
                  DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_EXPANDTABS);
     dc.SelectObject(previous);
+}
+
+// sub_444B70: the row emulates mouse-leave by hand. The first move claims the
+// mouse and repaints with update_focus.dat; while hovered, a move outside the
+// client rect clears the state and releases the capture.
+void CImgStaticWnd::OnMouseMove(UINT, CPoint point) {
+    if (!m_hovered) {
+        m_hovered = true;
+        RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+        SetCapture();
+        return;
+    }
+    CRect client;
+    GetClientRect(&client);
+    if (client.PtInRect(point)) {
+        return;
+    }
+    m_hovered = false;
+    ReleaseCapture();
+    RedrawWindow(nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
 }
 
 BOOL CImgStaticWnd::OnSetCursor(CWnd*, UINT, UINT) {

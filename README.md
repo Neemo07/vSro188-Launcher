@@ -50,6 +50,7 @@ non-zero otherwise.
 | `python tools\re\verify_pages.py` | runtime page layout, 0x471/0x470 page switching, option command |
 | `python tools\re\verify_download.py` | download strip geometry, staging, the `ver %.3f` line and the `patch.dat` plate (client pixels vs a GDI reference) |
 | `python tools\re\verify_article.py` | headline rows, captions, article page rendering |
+| `python tools\re\verify_row_hover.py` | headline-row hover: `update_focus.dat` covers the pointer row, the caption survives, the background restores exactly, and only one row shows the plate |
 | `python tools\re\verify_article_wire.py` | `0xA104` payload parsing (fixture) |
 | `python tools\re\verify_patch_transfer.py` | patch transfer: optional `--run` executes a real patch, then compares every payload by SHA-256 and asserts a second launch does not re-patch |
 | `python tools\re\probe_live_patch.py` | one live 2→1→2 patch run: stages the root file, captures `Replace.pk` and UI frames, checks START stays hidden while patching and returns after the relaunch, and checks all 60 patched files inside the pk2 archives |
@@ -166,8 +167,8 @@ under `evidence/live-patch-20261201` before any write. New imports use the
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `A907C325575CB7C940FD39661023B05069ED0D6B37CB49BF70A0BB916956B3F6`,
-  532,480 bytes) and `...\Replacer.exe`
+  (current build `706F9D4B55716F1DC0B2C3B6AD4F4D5EC4C5E63F392779D2D31C61519C53CE43`,
+  533,504 bytes) and `...\Replacer.exe`
   (`41C0056DC61F42C6974B3B13D2C353E2BD5829D7C4B61152BCCF829A387DE399`,
   258,048 bytes).
 - Never overwrite `GFXFileManager.dll`
@@ -214,12 +215,13 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–27 are complete and proven (92/92 plan tasks proven, `plan.py verify`
+Phases 1–28 are complete and proven (95/95 plan tasks proven, `plan.py verify`
 clean). The launcher rebuild, the PK2 editor and the live patch flow are
 verified against the serving gateway. The client ends at `SV.T` version 2,
 `verify_patch_transfer.py --final` matches all 60 patched files inside the pk2
 archives, and the deployed binaries are the launcher
-`A907C325…6956B3F6` and the helper `41C0056D…29A387DE399`. Notes on the
-headline-row id collision, the START lifecycle, the `sub_40BB50` notification
-rule, the pk2 import design, the patch-window paint and the live timeline are
-recorded in `findings.md`; `.todo.md` has no open requirements.
+`706F9D4B…9C53CE43` and the helper `41C0056D…29A387DE399`. Notes on the
+headline-row id collision, the headline-row hover plate, the START lifecycle,
+the `sub_40BB50` notification rule, the pk2 import design, the patch-window
+paint and the live timeline are recorded in `findings.md`; `.todo.md` has no
+open requirements.

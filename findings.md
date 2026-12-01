@@ -1287,3 +1287,32 @@ by grid matching, requires 141 background-differing pixels in spec 2006
 (`ver` text), and compares spec 3003 against a `StretchBlt` reference of
 `patch.dat` — 3026 mismatches before state 2, 0 after, tolerance 12.
 
+### Headline-row hover and the launcher asset inventory
+The rows respond to `WM_MOUSEMOVE` even though IDA never defined the handler as a
+function: `native_map/message_maps.json` lists `0x200 -> 0x444B70`, `WM_SETCURSOR
+(0x20) -> 0x444A20`, the selection notify `0xBD11 -> 0x444D00`, `WM_PAINT ->
+0x444E80`, `0xBC19 -> 0x444A40`, `WM_ERASEBKGND -> 0x444E20` and `0x464 ->
+0x444D40`; the small handlers sit inside `sub_444B40`'s claimed 176-byte range,
+which is why the Hex-Rays dump missed them. `sub_444E80` checks `+210 == 2`
+first: a selected row gets white text, the semibold font and
+`update_select.dat`; otherwise `+211 == 1` blits `update_focus.dat` at (0,0)
+with the normal font and RGB(255,236,180); every other row blits the background
+slice at `+184/+188`. The focus plate is a solid 332x17 RGB(124,54,27) image and
+`update_select.dat` is green RGB(92,143,26). The selected row never shows the
+hover plate, so `verify_row_hover.py` deselects through a real `0x471` post when
+a single article leaves row 0 selected.
+
+`verify_row_hover.py` moves the hardware cursor onto a populated row, lifts the
+probe with `SetWindowPos(HWND_TOPMOST)`, captures the child through
+`GetDC`+`BitBlt`+`GetDIBits`, and finds 5443/5644 plate pixels (96.4%) with 201
+caption pixels; moving away restores the pre-hover capture exactly (0 differing
+pixels), and an unselected neighbour row shows 0 plate pixels. Evidence is in
+`evidence/row-hover/` (`row-before/hover/after/neighbour.bmp`, `report.json`).
+
+Asset inventory conclusions: `gauge_back.dat` (700x43 8bpp) is preloaded by
+`sub_438DB0` but never painted — the native progress background is the black
+`PatBlt` in `sub_4457D0`, so its absence from the paint path is correct.
+`LauncherReview.dat` is absent from every archive, so the review page stays dead
+code; `update_focus.dat` is the real hover plate and is now part of the asset
+preload list.
+

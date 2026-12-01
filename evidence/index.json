@@ -1068,6 +1068,39 @@
       "exit": 0,
       "log": "evidence/T14.1-004.log",
       "out_sha": "cb2c7ea28abe5911"
+    },
+    {
+      "task": "T28.1",
+      "n": 1,
+      "ts": "2026-12-01 18:16:35Z",
+      "git": "5787ed4",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_row_hover.py",
+      "exit": 0,
+      "log": "evidence/T28.1-001.log",
+      "out_sha": "9c8df314e6a4dcdb"
+    },
+    {
+      "task": "T28.2",
+      "n": 1,
+      "ts": "2026-12-01 18:16:59Z",
+      "git": "5787ed4",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T28.2-001.log",
+      "out_sha": "2df8d7031c12d50c"
+    },
+    {
+      "task": "T28.3",
+      "n": 1,
+      "ts": "2026-12-01 18:17:00Z",
+      "git": "5787ed4",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T28.3-001.log",
+      "out_sha": "3433abd0f5f64475"
     }
   ],
   "blocked": {}

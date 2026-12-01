@@ -25,12 +25,12 @@ CBSClientDlg* CBSClientDlg::s_instance = nullptr;
 
 namespace {
 
-constexpr std::array<const char*, 19> kLauncherAssets = {
+constexpr std::array<const char*, 20> kLauncherAssets = {
     "start.dat", "option.dat", "exit.dat", "guide.dat", "movie.dat",
     "bg_1.dat", "bg_2.dat", "bg_3.dat", "patch.dat", "window_update.dat",
     "window_option.dat", "window_close.dat", "soundbox.dat", "config_box.dat",
     "config_graphic.dat", "config_resolution.dat", "config_bright.dat",
-    "gauge.dat", "update_select.dat",
+    "gauge.dat", "update_focus.dat", "update_select.dat",
 };
 
 // Spec 5 in launcher\refresources.txt: { 5, 17, 21, 332, 17 } "article
@@ -444,8 +444,8 @@ void CBSClientDlg::CreateClientWindows() {
 }
 
 // sub_44C4A0: four hidden headline rows at spec 5. Each row paints the slice of
-// the launcher background under it (sub_444E80) and swaps to update_select.dat
-// while selected.
+// the launcher background under it (sub_444E80), swaps to update_focus.dat while
+// hovered and to update_select.dat while selected.
 void CBSClientDlg::CreateHeadlineRows() {
     for (uint8_t i = 0; i < kHeadlineCount; ++i) {
         const int32_t top = kHeadlineTop + static_cast<int32_t>(i) * kHeadlineStride;
@@ -458,11 +458,13 @@ void CBSClientDlg::CreateHeadlineRows() {
         }
         CDIB background;
         LoadBackground(background);
+        CDIB focus;
+        LoadDib(focus, "update_focus.dat");
         CDIB selection;
         LoadDib(selection, "update_select.dat");
         m_headlineRows[i].SetRowIndex(i);
         m_headlineRows[i].SetSliceOrigin(CPoint(rect.left, rect.top));
-        m_headlineRows[i].SetImages(std::move(background), std::move(selection));
+        m_headlineRows[i].SetImages(std::move(background), std::move(focus), std::move(selection));
         m_headlineRows[i].ShowWindow(SW_HIDE);
     }
 }

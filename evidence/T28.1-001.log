@@ -1,0 +1,4 @@
+$ python tools\re\verify_row_hover.py
+(exit 0)
+
+checked headline-row hover, 0 failures

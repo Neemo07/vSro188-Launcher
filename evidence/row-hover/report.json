@@ -1,0 +1,114 @@
+{
+  "timestamp": "2026-12-01T18:16:35.448200+00:00",
+  "rows": [
+    {
+      "id": 59648,
+      "text": "11.29 Test 4",
+      "visible": true,
+      "rect": [
+        350,
+        176,
+        332,
+        17
+      ]
+    },
+    {
+      "id": 59649,
+      "text": "11.29 Test 3",
+      "visible": true,
+      "rect": [
+        350,
+        194,
+        332,
+        17
+      ]
+    },
+    {
+      "id": 59650,
+      "text": "11.29 Test 2",
+      "visible": true,
+      "rect": [
+        350,
+        212,
+        332,
+        17
+      ]
+    },
+    {
+      "id": 59651,
+      "text": "11.29 Test 1",
+      "visible": true,
+      "rect": [
+        350,
+        230,
+        332,
+        17
+      ]
+    }
+  ],
+  "row": {
+    "id": 59649,
+    "text": "11.29 Test 3",
+    "rect": [
+      350,
+      194,
+      332,
+      17
+    ]
+  },
+  "neighbour": {
+    "id": 59650,
+    "text": "11.29 Test 2",
+    "rect": [
+      350,
+      212,
+      332,
+      17
+    ]
+  },
+  "row_client": [
+    332,
+    17
+  ],
+  "deselected_before_hover": false,
+  "focus_rgb": [
+    124,
+    54,
+    27
+  ],
+  "select_rgb": [
+    92,
+    143,
+    26
+  ],
+  "plate_pixels": {
+    "before": 0,
+    "hover": 5443,
+    "after": 0,
+    "neighbour": 0
+  },
+  "selected_pixels_before": 0,
+  "total_pixels": 5644,
+  "hover_fraction": 0.9644,
+  "caption_pixels": 201,
+  "restored_difference": 0,
+  "cursor": {
+    "start": [
+      891,
+      337
+    ],
+    "neutral": [
+      983,
+      550
+    ],
+    "hover": [
+      516,
+      202
+    ],
+    "leave": [
+      983,
+      550
+    ]
+  },
+  "failures": []
+}
