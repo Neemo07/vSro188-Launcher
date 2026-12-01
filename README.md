@@ -68,7 +68,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 
 | `python tools\re\verify_support.py` | the mid-patch precondition both UI verifiers share (four-case truth table) |
 | `python tools\re\verify_docs.py` | README lists every verifier and keeps the deployment hashes; `.todo.md` still parses |
-| `python tools\re\verify_match_handlers.py` | compiled native handlers are byte-identical to `Silkroad.exe` (MSVC 8.0, `/O2 /GS-`; only the DIR32 IAT slots masked and shape-checked) |
+| `python tools\re\verify_match_handlers.py` | compiled native handlers are byte-identical to `Silkroad.exe` (MSVC 8.0, `/O2 /GS-`; DIR32 IAT slots and REL32 call targets validated against their recorded addresses) |
 | `python tools\re\verify_deploy.py` | built launcher/helper match the deployed copies; `GFXFileManager.dll` and the vendor backup untouched |
 | `python tools\re\verify_divisioninfo.py` | `divisioninfo.txt` parsing |
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
@@ -105,7 +105,7 @@ Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
 The vendor `Replacer.exe` was 32-bit while the client carries a 64-bit
 `GFXFileManager.dll`, so the vendor helper could not complete its `SV.T` step.
 The x64 port is now deployed as `C:\Users\ImPro\Downloads\Client\Replacer.exe`
-(sha256 `41C0056DC61F42C6974B3B13D2C353E2BD5829D7C4B61152BCCF829A387DE399`,
+(sha256 `E1E5B7A40D30AE66CB0D4D7D19947E455F65539D8BFD7E77EE5F6B4023348CF3`,
 258,048 bytes);
 the original vendor binary is kept beside it as `Replacer.exe.vendor`
 (sha256 `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`).
@@ -179,13 +179,25 @@ python tools\re\verify_match_handlers.py
 ```
 
 The verifier compiles the file, parses the COFF object and compares every
-function with `Silkroad.exe` at its message-map address. The only bytes allowed
-to differ are the four-byte IAT slots in `call dword ptr [__imp_...]`: the
-object leaves them zero with a DIR32 relocation, the image holds the resolved
-address, and the check requires that exact shape. Current matches: `0x444D40`
-(0x464, 29 bytes), `0x444A20` (`WM_SETCURSOR`, 21 bytes) and `0x444A40`
-(0xBC19, 11 bytes). `evidence/matching-handlers/report.json` records the
-compiler banner, the image hash and each per-function result.
+function with `Silkroad.exe` at its message-map address. Two kinds of four-byte
+field may differ, and both are checked against the recorded target rather than
+masked blindly:
+
+- a DIR32 slot in `call dword ptr [__imp_...]` — the object leaves it zero and
+  the image holds the resolved IAT address;
+- a REL32 displacement in an external `call` — the object leaves it zero and
+  the image holds the displacement to the callee.
+
+Current matches (6/6): `0x444D40` (0x464, 29 bytes), `0x444A20`
+(`WM_SETCURSOR`, 21 bytes), `0x444A40` (0xBC19, 11 bytes), `0x444B60` (0x1,
+8 bytes), `0x444D00` (0xBD11, 60 bytes) and `0x444B70` (0x200, 124 bytes).
+`evidence/matching-handlers/report.json` records the compiler banner, the image
+hash, every IAT and call target and each per-function result.
+
+`0x444E20` (message `0x10`, 67 bytes) is instruction-identical but parked: the
+vendor build schedules the two `CDC` argument setups into different registers,
+so eight bytes differ under every source formulation and optimisation flag
+tried. `0x444E80` (`WM_PAINT`, 512+ bytes, SEH) is the only unclaimed entry.
 
 The decomp.anything / WSL 2 matching workbench was not installed: the system
 drive had 0.29 GB free and the Debian image plus toolchain needs roughly 3 GB.
@@ -197,9 +209,9 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `706F9D4B55716F1DC0B2C3B6AD4F4D5EC4C5E63F392779D2D31C61519C53CE43`,
+  (current build `19A55889F750A1ADCF59950F7F36AAA44B984A93C5A7BC2F809EC4B7BEBB949F`,
   533,504 bytes) and `...\Replacer.exe`
-  (`41C0056DC61F42C6974B3B13D2C353E2BD5829D7C4B61152BCCF829A387DE399`,
+  (`E1E5B7A40D30AE66CB0D4D7D19947E455F65539D8BFD7E77EE5F6B4023348CF3`,
   258,048 bytes).
 - Never overwrite `GFXFileManager.dll`
   (sha256 `E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`).
@@ -245,12 +257,12 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–29 are complete and proven (98/98 plan tasks proven, `plan.py verify`
+Phases 1–30 are complete and proven (101/101 plan tasks proven, `plan.py verify`
 clean). The launcher rebuild, the PK2 editor and the live patch flow are
 verified against the serving gateway. The client ends at `SV.T` version 2,
 `verify_patch_transfer.py --final` matches all 60 patched files inside the pk2
 archives, and the deployed binaries are the launcher
-`706F9D4B…9C53CE43` and the helper `41C0056D…29A387DE399`. Notes on the
+`19A55889…7BEBB949F` and the helper `E1E5B7A4…23348CF3`. Notes on the
 headline-row id collision, the headline-row hover plate, the START lifecycle,
 the `sub_40BB50` notification rule, the pk2 import design, the patch-window
 paint, the live timeline and the MSVC 8.0 matching lane are recorded in

@@ -1187,12 +1187,13 @@ trees are gone and the client root holds only `original 32x`, `Setting`,
 `TempPath`.
 
 ### Deployed hashes
-Launcher `A907C325575CB7C940FD39661023B05069ED0D6B37CB49BF70A0BB916956B3F6`
-(532,480 bytes), helper `41C0056DC61F42C6974B3B13D2C353E2BD5829D7C4B61152BCCF8
-29A387DE399` (258,048 bytes); protected hashes unchanged: `GFXFileManager.dll`
+Launcher `19A55889F750A1ADCF59950F7F36AAA44B984A93C5A7BC2F809EC4B7BEBB949F`
+(533,504 bytes), helper `E1E5B7A40D30AE66CB0D4D7D19947E455F65539D8BFD7E77EE5F6
+B4023348CF3` (258,048 bytes); protected hashes unchanged: `GFXFileManager.dll`
 `E5943B31...33DC`, `silkcfg.dat` `B0D83206...121D08`, `Replacer.exe.vendor`
-`B568F205...E9BF`. The earlier run quoted above used `DB908971...` /
-`89FB5A4D...`; that pair is superseded.
+`B568F205...E9BF`. The clean rebuild changed only the PE link timestamp, so the
+previous `706F9D4B...` / `41C0056D...` pair is superseded. The earlier run quoted
+above used `DB908971...` / `89FB5A4D...`; that pair is superseded too.
 
 ### Probe reliability lessons
 Closing the launcher hands off to the helper which relaunches it, so the probe
@@ -1353,3 +1354,35 @@ The Horus-Decompiler / decomp.anything workbench was not installed: `C:` had
 user's approval the lane continued on the bundled `horusrea` guides and the
 installed VS2005 toolset.
 
+
+### Call-target validation and the full small-handler set
+The first verifier accepted only DIR32 IAT slots, which is why a handler whose
+body called another launcher function could not be matched at all. The check now
+validates REL32 fields too: it reads the displacement from the image, requires
+the object field to be zero with a REL32 relocation, and compares the resolved
+target with the recorded callee. Three handlers joined the set:
+
+| Address | Message map | Size | Body |
+| --- | --- | --- | --- |
+| `0x444B60` | `0x1` | 8 | `CWnd::Default()` |
+| `0x444D00` | `0xBD11` | 60 | `FromHandle(GetParent())`, `SendMessageA(0x471, m_state, 0)`, `InvalidateRect(..., 1)` |
+| `0x444B70` | `0x200` | 124 | default, hover test with `PtInRect(&m_rc, x, y)`, `ReleaseCapture` / `SetCapture`, `RedrawWindow(..., 0x105)` |
+
+Callees resolved from the image: `0x458BBE` `?Default@CWnd@@QAEJXZ`, `0x458C62`
+`?FromHandle@CWnd@@SGPAU1@PAX@Z`. IAT slots: `0x494560` PtInRect, `0x494568`
+ReleaseCapture, `0x494574` SetCapture, `0x494580` RedrawWindow, `0x4945A0`
+GetParent, `0x4945D4` SendMessageA, `0x4945C0` InvalidateRect.
+
+`0x444E20` (message `0x10`, 67 bytes) is parked, not failed on logic. Its
+instruction sequence matches ours exactly, but the argument setup differs in
+eight bytes: the first branch loads `[esi+0x58]` into `eax` in the image and
+into `ecx` in ours, and the second branch swaps `eax`/`ecx` for `edx`/`eax`.
+Ten source formulations (member access, locals, `GetSafeHandle`, raw offsets,
+`int` temporaries), four return types (`void`, `HGDIOBJ`, `BOOL`,
+`CGdiObject*`) and `/Ob1`, `/Ob0`, `/Os`, `/Ot` all reproduced the same
+8-byte difference; the register allocator is scheduling the two calls
+differently from the vendor build. The body is recorded in `context.h` and the
+handler stays out of the verifier rather than being forced with inline asm.
+
+Only `0x444E80` (`WM_PAINT`, 512+ bytes, SEH and `CPaintDC`) remains unclaimed
+in the `CImgStaticWnd` message map.

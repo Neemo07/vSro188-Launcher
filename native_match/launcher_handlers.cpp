@@ -23,3 +23,32 @@ BOOL CImgStaticWnd::OnSetCursor(CWnd*, UINT, UINT) {
 HANDLE CImgStaticWnd::OnNullBrush(WPARAM, LPARAM) {
     return GetStockObject(NULL_BRUSH);
 }
+
+// 0x444B60, message map 0x1: nothing to create, hand the message to the base.
+LRESULT CImgStaticWnd::OnCreate(LPARAM) {
+    return Default();
+}
+
+// 0x444D00, message map 0xBD11: tell the parent that the state changed.
+void CImgStaticWnd::OnNotifyParent() {
+    CWnd* parent = CWnd::FromHandle(GetParent(m_hWnd));
+    SendMessageA(parent->m_hWnd, 0x471, m_state, 0);
+    InvalidateRect(m_hWnd, 0, 1);
+}
+
+// 0x444B70, message map 0x200: enter on the first move inside, leave when the
+// pointer crosses the rectangle, and repaint the row on both transitions.
+void CImgStaticWnd::OnMouseMove(UINT, int x, int y) {
+    Default();
+    if (m_over == 1) {
+        if (PtInRect(&m_rc, x, y))
+            return;
+        m_over = 0;
+        ReleaseCapture();
+        RedrawWindow(m_hWnd, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+        return;
+    }
+    m_over = 1;
+    RedrawWindow(m_hWnd, 0, 0, RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+    CWnd::FromHandle(SetCapture(m_hWnd));
+}

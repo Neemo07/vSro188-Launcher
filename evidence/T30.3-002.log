@@ -1,0 +1,79 @@
+$ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\ImPro\AppData\Local\Temp\opencode\phase30_gate.ps1
+(exit 0)
+
+build exit=0 warnings=0
+  launcher_selftest.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\tests\Release\launcher_selftest.exe
+  replacer_launch_stub.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\tests\Release\replacer_launch_stub.exe
+  replacer_selftest.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\tests\Release\replacer_selftest.exe
+  test_gfx_fm.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\test_gfx_fm.exe
+    Start 3: Replacer_UnitTest
+3/3 Test #3: Replacer_UnitTest ................   Passed    0.28 sec
+
+100% tests passed out of 3
+
+Total Test time (real) =   0.70 sec
+PASS tools\re\verify_res.py
+     expected=65 found=65 missing=0 mismatch=0
+PASS tools\re\verify_dialogs.py
+     checked 70 dialog/event anchors, 0 failures
+PASS tools\re\verify_gateway.py
+     checked 34 gateway anchors, 0 failures
+PASS tools\re\verify_pages.py
+     checked launcher pages, 0 failures
+PASS tools\re\verify_download.py
+     background bg_2.dat, version pixels 154, pre-patch patch.dat mismatches 3026
+     post-patch patch.dat mismatches 0
+     checked patch UI, 0 failures
+PASS tools\re\verify_article.py
+     checked headline rows and article page, 0 failures
+PASS tools\re\verify_article_wire.py
+       11.29 'Test 2' body=312B checksum=0x29B92700
+       11.29 'Test 1' body=315B checksum=0x232AAF80
+     failures=0
+PASS tools\re\verify_row_hover.py
+     checked headline-row hover, 0 failures
+PASS tools\re\verify_launcher_texts.py
+     used     UILM_MSG_SERVICE_GATEWAY_SELECT: Connection to the server has ended. Launcher will be restarted
+     dead     UILM_MSG_SILKROAD_STARTING_HOME: Silkroad homepage is now set up as the default homepage.
+     texts consistent
+PASS tools\re\verify_divisioninfo.py
+     server_dep\Silkroad\TextData\textuisystem.txt: size=1040428
+     divisioninfo.txt: type=22 count=1 entries=[('DIV01', ['192.168.1.120'])] consumed=31/31
+     failures=0
+PASS tools\re\verify_support.py
+     ok: clean client, no pages -> False
+     ok: clean client, pages visible -> False
+     guard self-test passed
+PASS tools\re\verify_review_asset.py
+     Music.pk2      absent
+     Particles.pk2  absent
+     Launcher\LauncherReview.dat absent from 10 archives -> the review page is dead code
+PASS tools\re\verify_pk2_editor.py
+     shipped: version=2 port=15779 content=22 divisions=[('DIV01', ['192.168.1.120'])]
+     throwaway archive: 4265 bytes
+     failures=0
+PASS tools\re\verify_replacer.py
+     prompts=['connect', 'restart'] launcher exited=True
+     replacer argv=Silkroad.exe|724828160|2|C:\Users\ImPro\Downloads\Client
+     PASS
+PASS tools\re\verify_replacer_port.py
+     ok   root-level archive source removed from TempPath
+     ok   no loose archive payload written
+     failures=0
+PASS tools\re\verify_replacer_resources.py
+     ok   icon group: 90 bytes identical
+     ok   manifest: 86 bytes identical
+     resources=11 bytes=138508 failures=0
+PASS tools\re\verify_match_handlers.py
+     OnMouseMove     0x444b70 124 bytes  MATCH  fields=7
+     compiler: Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86
+     matched 6/6 functions, 0 failures
+PASS tools\re\verify_deploy.py
+     replacer vendor  466944 B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF
+     gfx              E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC
+     failures=0
+PASS tools\re\verify_docs.py
+     verifiers=23 todo done=23 open=0
+     docs consistent
+
+19/19 verifiers passed

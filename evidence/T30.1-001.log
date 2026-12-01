@@ -1,0 +1,11 @@
+$ python tools\re\verify_match_handlers.py
+(exit 0)
+
+OnSelect        0x444d40  29 bytes  MATCH  fields=1
+OnSetCursor     0x444a20  21 bytes  MATCH  fields=1
+OnNullBrush     0x444a40  11 bytes  MATCH  fields=1
+OnCreate        0x444b60   8 bytes  MATCH  fields=1
+OnNotifyParent  0x444d00  60 bytes  MATCH  fields=4
+OnMouseMove     0x444b70 124 bytes  MATCH  fields=7
+compiler: Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86
+matched 6/6 functions, 0 failures

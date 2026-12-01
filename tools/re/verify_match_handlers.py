@@ -2,11 +2,19 @@
 
 `native_match/launcher_handlers.cpp` is compiled with the original toolchain
 (MSVC 8.0 / VS2005, x86, /O2 /GS-) and every function is compared with the
-shipped image at the address the message map gives. The only bytes allowed to
-differ are the four-byte IAT slots inside ``call dword ptr [__imp_...]``: the
-object leaves them zero and records a DIR32 relocation, while the linked image
-holds the resolved address. The check verifies that shape instead of ignoring
-ranges blindly.
+shipped image at the address the message map gives.
+
+Two kinds of four-byte fields are allowed to differ, and both are checked
+instead of ignored:
+
+* a DIR32 slot inside ``call dword ptr [__imp_...]``: the object leaves it zero
+  and records a relocation, while the linked image holds the resolved IAT
+  address. The check requires ``ff 15`` before the slot and the recorded IAT
+  address in it.
+* a REL32 displacement inside an external ``call`` / ``jmp``: the object leaves
+  it zero and records a relocation, while the image holds the displacement to
+  the callee. The check requires the recorded callee address, so a wrong call
+  target fails even when the instruction shape looks right.
 
 The report lands in evidence/matching-handlers/report.json.
 """
@@ -33,13 +41,69 @@ VS2005 = Path(os.environ.get("LAUNCHER_MSVC8", r"C:\Program Files (x86)\Microsof
 CL = VS2005 / "VC" / "bin" / "cl.exe"
 IDE = VS2005 / "Common7" / "IDE"
 
-# message_maps.json: 0x464 / WM_SETCURSOR / 0xBC19 on .?AVCImgStaticWnd@@
-FUNCTIONS = (
-    ("OnSelect", "?OnSelect@CImgStaticWnd@@", 0x444D40, 29),
-    ("OnSetCursor", "?OnSetCursor@CImgStaticWnd@@", 0x444A20, 21),
-    ("OnNullBrush", "?OnNullBrush@CImgStaticWnd@@", 0x444A40, 11),
-)
 IMAGE_REL_I386_DIR32 = 0x0006
+IMAGE_REL_I386_REL32 = 0x0014
+
+# The address of every field comes from message_maps.json and from the
+# instructions themselves. "iat" maps a DIR32 field offset to the expected IAT
+# address; "calls" maps a REL32 field offset to the expected callee address.
+FUNCTIONS = (
+    {
+        "name": "OnSelect",
+        "symbol": "?OnSelect@CImgStaticWnd@@",
+        "va": 0x444D40, "size": 29,
+        "iat": {0x14: (0x4945C0, "InvalidateRect")},
+        "calls": {},
+    },
+    {
+        "name": "OnSetCursor",
+        "symbol": "?OnSetCursor@CImgStaticWnd@@",
+        "va": 0x444A20, "size": 21,
+        "iat": {0x09: (0x494590, "SetCursor")},
+        "calls": {},
+    },
+    {
+        "name": "OnNullBrush",
+        "symbol": "?OnNullBrush@CImgStaticWnd@@",
+        "va": 0x444A40, "size": 11,
+        "iat": {0x04: (0x4940A8, "GetStockObject")},
+        "calls": {},
+    },
+    {
+        "name": "OnCreate",
+        "symbol": "?OnCreate@CImgStaticWnd@@",
+        "va": 0x444B60, "size": 8,
+        "iat": {},
+        "calls": {0x01: (0x458BBE, "CWnd::Default")},
+    },
+    {
+        "name": "OnNotifyParent",
+        "symbol": "?OnNotifyParent@CImgStaticWnd@@",
+        "va": 0x444D00, "size": 60,
+        "iat": {
+            0x09: (0x4945A0, "GetParent"),
+            0x28: (0x4945D4, "SendMessageA"),
+            0x36: (0x4945C0, "InvalidateRect"),
+        },
+        "calls": {0x0F: (0x458C62, "CWnd::FromHandle")},
+    },
+    {
+        "name": "OnMouseMove",
+        "symbol": "?OnMouseMove@CImgStaticWnd@@",
+        "va": 0x444B70, "size": 124,
+        "iat": {
+            0x25: (0x494560, "PtInRect"),
+            0x35: (0x494568, "ReleaseCapture"),
+            0x48: (0x494580, "RedrawWindow"),
+            0x65: (0x494580, "RedrawWindow"),
+            0x6F: (0x494574, "SetCapture"),
+        },
+        "calls": {
+            0x04: (0x458BBE, "CWnd::Default"),
+            0x75: (0x458C62, "CWnd::FromHandle"),
+        },
+    },
+)
 
 
 class Coff:
@@ -76,11 +140,12 @@ class Coff:
             self.symbols.append({"name": name_of(self.data[off:off + 8]), "value": value,
                                  "section": section, "type": kind})
 
-    def relocations(self, section: dict) -> list[tuple[int, int]]:
+    def relocations(self, section: dict) -> list[tuple[int, int, int]]:
         out = []
         for index in range(section["nrel"]):
-            va, _symbol, kind = struct.unpack_from("<IIH", self.data, section["rel_ptr"] + index * 10)
-            out.append((va, kind))
+            va, symbol, kind = struct.unpack_from("<IIH", self.data,
+                                                 section["rel_ptr"] + index * 10)
+            out.append((va, symbol, kind))
         return out
 
 
@@ -114,41 +179,79 @@ def compile_object(env: dict[str, str]) -> None:
         raise SystemExit(f"FAIL: cl.exe exited {result.returncode}")
 
 
-def compare(coff: Coff, image: bytes, base: int, prefix: str, va: int, size: int) -> dict:
+def compare(coff: Coff, image: bytes, base: int, spec: dict) -> dict:
+    va, size = spec["va"], spec["size"]
     symbol = next((entry for entry in coff.symbols
-                   if entry["type"] == 0x20 and entry["name"].startswith(prefix)), None)
+                   if entry["type"] == 0x20 and entry["name"].startswith(spec["symbol"])), None)
     if symbol is None:
         return {"va": va, "size": size, "error": "function symbol missing from the object"}
 
     section = coff.sections[symbol["section"] - 1]
-    produced = section["data"][symbol["value"]:]
+    produced = section["data"][symbol["value"]:symbol["value"] + size]
     original = image[va - base:va - base + size]
     if len(produced) != size:
         return {"va": va, "size": size,
                 "error": f"compiled function is {len(produced)} bytes, the binary has {size}"}
 
-    relocations = [rva for rva, kind in coff.relocations(section)
-                   if kind == IMAGE_REL_I386_DIR32]
-    covered = {rva + byte for rva in relocations for byte in range(4)}
+    relocations = {}
+    for rva, symidx, kind in coff.relocations(section):
+        if symbol["value"] <= rva < symbol["value"] + size:
+            relocations[rva - symbol["value"]] = (kind, coff.symbols[symidx]["name"])
+
+    covered: set[int] = set()
+    iat_targets: list[dict] = []
+    call_targets: list[dict] = []
+    problems: list[str] = []
+    seen_iat: set[int] = set()
+    seen_calls: set[int] = set()
+
+    for off, (kind, symname) in sorted(relocations.items()):
+        if kind == IMAGE_REL_I386_DIR32 and off in spec["iat"]:
+            seen_iat.add(off)
+            expected, label = spec["iat"][off]
+            slot = struct.unpack_from("<I", original, off)[0]
+            if produced[off:off + 4] != b"\0\0\0\0":
+                problems.append(f"IAT slot at {off:#x} is not zero in the object")
+            elif original[off - 2:off] != b"\xff\x15":
+                problems.append(f"IAT slot at {off:#x} is not a call through [__imp_...]")
+            elif slot != expected:
+                problems.append(f"IAT slot at {off:#x} points at {slot:#x}, expected {expected:#x}")
+            iat_targets.append({"offset": off, "symbol": symname, "label": label, "target": slot})
+            covered.update(range(off, off + 4))
+        elif kind == IMAGE_REL_I386_REL32 and off in spec["calls"]:
+            seen_calls.add(off)
+            expected, label = spec["calls"][off]
+            target = va + off + 4 + struct.unpack_from("<i", original, off)[0]
+            if produced[off:off + 4] != b"\0\0\0\0":
+                problems.append(f"call target at {off:#x} is not zero in the object")
+            elif original[off - 1] not in (0xE8, 0xE9):
+                problems.append(f"call target at {off:#x} is not call/jmp rel32")
+            elif target != expected:
+                problems.append(f"call at {off:#x} targets {target:#x}, expected {expected:#x}")
+            call_targets.append({"offset": off, "symbol": symname, "label": label, "target": target})
+            covered.update(range(off, off + 4))
+        else:
+            problems.append(f"unexpected relocation {kind:#06x} at {off:#x} ({symname})")
+
+    for off in sorted(set(spec["iat"]) - seen_iat):
+        problems.append(f"IAT slot at {off:#x} has no DIR32 relocation")
+    for off in sorted(set(spec["calls"]) - seen_calls):
+        problems.append(f"call target at {off:#x} has no REL32 relocation")
+
     mismatched = [index for index in range(size)
                   if produced[index] != original[index] and index not in covered]
-
-    bad_relocs = []
-    for rva in relocations:
-        if rva < 2 or produced[rva:rva + 4] != b"\0\0\0\0" or original[rva - 2:rva] != b"\xff\x15":
-            bad_relocs.append(rva)
 
     record = {
         "symbol": symbol["name"],
         "va": va,
         "size": size,
         "mismatched_bytes": mismatched,
-        "relocation_offsets": relocations,
-        "relocations_well_formed": not bad_relocs,
-        "verified": not mismatched and not bad_relocs,
+        "iat_targets": iat_targets,
+        "call_targets": call_targets,
+        "verified": not mismatched and not problems,
     }
-    if bad_relocs:
-        record["error"] = f"unexpected relocation shape at {[hex(r) for r in bad_relocs]}"
+    if problems:
+        record["errors"] = problems
     return record
 
 
@@ -169,18 +272,19 @@ def main() -> int:
 
     coff = Coff(OBJ)
     results = []
-    for name, prefix, va, size in FUNCTIONS:
-        outcome = compare(coff, image, base, prefix, va, size)
-        outcome["name"] = name
+    for spec in FUNCTIONS:
+        outcome = compare(coff, image, base, spec)
+        outcome["name"] = spec["name"]
         results.append(outcome)
         if not outcome.get("verified"):
-            failures.append(f"{name} at {va:#x}: {outcome.get('error', 'bytes differ')}")
+            detail = outcome.get("error") or "; ".join(outcome.get("errors", [])) or "bytes differ"
+            failures.append(f"{spec['name']} at {spec['va']:#x}: {detail}")
 
     for entry in results:
         state = "MATCH" if entry.get("verified") else "FAIL"
-        print(f"{entry['name']:<11} {entry['va']:#08x} {entry['size']:>3} bytes  {state}"
-              + (f"  relocs={[hex(r) for r in entry.get('relocation_offsets', [])]}"
-                 if entry.get("relocation_offsets") else ""))
+        fields = len(entry.get("iat_targets", [])) + len(entry.get("call_targets", []))
+        print(f"{entry['name']:<15} {entry['va']:#08x} {entry['size']:>3} bytes  {state}"
+              f"  fields={fields}")
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     report = {

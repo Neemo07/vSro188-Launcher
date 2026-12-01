@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-01T19:34:00.809115+00:00",
+  "timestamp": "2026-12-01T20:30:39.855245+00:00",
   "compiler": "Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86",
   "compiler_path": "C:\\Program Files (x86)\\Microsoft Visual Studio 8\\VC\\bin\\cl.exe",
   "image": {
@@ -12,10 +12,15 @@
       "va": 4476224,
       "size": 29,
       "mismatched_bytes": [],
-      "relocation_offsets": [
-        20
+      "iat_targets": [
+        {
+          "offset": 20,
+          "symbol": "__imp__InvalidateRect@12",
+          "label": "InvalidateRect",
+          "target": 4801984
+        }
       ],
-      "relocations_well_formed": true,
+      "call_targets": [],
       "verified": true,
       "name": "OnSelect"
     },
@@ -24,10 +29,15 @@
       "va": 4475424,
       "size": 21,
       "mismatched_bytes": [],
-      "relocation_offsets": [
-        9
+      "iat_targets": [
+        {
+          "offset": 9,
+          "symbol": "__imp__SetCursor@4",
+          "label": "SetCursor",
+          "target": 4801936
+        }
       ],
-      "relocations_well_formed": true,
+      "call_targets": [],
       "verified": true,
       "name": "OnSetCursor"
     },
@@ -36,12 +46,124 @@
       "va": 4475456,
       "size": 11,
       "mismatched_bytes": [],
-      "relocation_offsets": [
-        4
+      "iat_targets": [
+        {
+          "offset": 4,
+          "symbol": "__imp__GetStockObject@4",
+          "label": "GetStockObject",
+          "target": 4800680
+        }
       ],
-      "relocations_well_formed": true,
+      "call_targets": [],
       "verified": true,
       "name": "OnNullBrush"
+    },
+    {
+      "symbol": "?OnCreate@CImgStaticWnd@@QAEJI@Z",
+      "va": 4475744,
+      "size": 8,
+      "mismatched_bytes": [],
+      "iat_targets": [],
+      "call_targets": [
+        {
+          "offset": 1,
+          "symbol": "?Default@CWnd@@QAEJXZ",
+          "label": "CWnd::Default",
+          "target": 4557758
+        }
+      ],
+      "verified": true,
+      "name": "OnCreate"
+    },
+    {
+      "symbol": "?OnNotifyParent@CImgStaticWnd@@QAEXXZ",
+      "va": 4476160,
+      "size": 60,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 9,
+          "symbol": "__imp__GetParent@4",
+          "label": "GetParent",
+          "target": 4801952
+        },
+        {
+          "offset": 40,
+          "symbol": "__imp__SendMessageA@16",
+          "label": "SendMessageA",
+          "target": 4802004
+        },
+        {
+          "offset": 54,
+          "symbol": "__imp__InvalidateRect@12",
+          "label": "InvalidateRect",
+          "target": 4801984
+        }
+      ],
+      "call_targets": [
+        {
+          "offset": 15,
+          "symbol": "?FromHandle@CWnd@@SGPAU1@PAX@Z",
+          "label": "CWnd::FromHandle",
+          "target": 4557922
+        }
+      ],
+      "verified": true,
+      "name": "OnNotifyParent"
+    },
+    {
+      "symbol": "?OnMouseMove@CImgStaticWnd@@QAEXIHH@Z",
+      "va": 4475760,
+      "size": 124,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 37,
+          "symbol": "__imp__PtInRect@12",
+          "label": "PtInRect",
+          "target": 4801888
+        },
+        {
+          "offset": 53,
+          "symbol": "__imp__ReleaseCapture@0",
+          "label": "ReleaseCapture",
+          "target": 4801896
+        },
+        {
+          "offset": 72,
+          "symbol": "__imp__RedrawWindow@16",
+          "label": "RedrawWindow",
+          "target": 4801920
+        },
+        {
+          "offset": 101,
+          "symbol": "__imp__RedrawWindow@16",
+          "label": "RedrawWindow",
+          "target": 4801920
+        },
+        {
+          "offset": 111,
+          "symbol": "__imp__SetCapture@4",
+          "label": "SetCapture",
+          "target": 4801908
+        }
+      ],
+      "call_targets": [
+        {
+          "offset": 4,
+          "symbol": "?Default@CWnd@@QAEJXZ",
+          "label": "CWnd::Default",
+          "target": 4557758
+        },
+        {
+          "offset": 117,
+          "symbol": "?FromHandle@CWnd@@SGPAU1@PAX@Z",
+          "label": "CWnd::FromHandle",
+          "target": 4557922
+        }
+      ],
+      "verified": true,
+      "name": "OnMouseMove"
     }
   ],
   "failures": []

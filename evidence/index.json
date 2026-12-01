@@ -1134,6 +1134,50 @@
       "exit": 0,
       "log": "evidence/T29.3-001.log",
       "out_sha": "3433abd0f5f64475"
+    },
+    {
+      "task": "T30.1",
+      "n": 1,
+      "ts": "2026-12-01 20:18:15Z",
+      "git": "5eb1416",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_match_handlers.py",
+      "exit": 0,
+      "log": "evidence/T30.1-001.log",
+      "out_sha": "ab2b5130e9cee51d"
+    },
+    {
+      "task": "T30.2",
+      "n": 1,
+      "ts": "2026-12-01 20:18:23Z",
+      "git": "5eb1416",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T30.2-001.log",
+      "out_sha": "c2e0f5f23ec0584b"
+    },
+    {
+      "task": "T30.3",
+      "n": 1,
+      "ts": "2026-12-01 20:27:01Z",
+      "git": "5eb1416",
+      "kind": "run",
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\ImPro\\AppData\\Local\\Temp\\opencode\\phase30_gate.ps1",
+      "exit": 1,
+      "log": "evidence/T30.3-001.log",
+      "out_sha": "27d9c0bf5cb7d039"
+    },
+    {
+      "task": "T30.3",
+      "n": 2,
+      "ts": "2026-12-01 20:30:40Z",
+      "git": "5eb1416",
+      "kind": "run",
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\ImPro\\AppData\\Local\\Temp\\opencode\\phase30_gate.ps1",
+      "exit": 0,
+      "log": "evidence/T30.3-002.log",
+      "out_sha": "cf56b9297dfa1c4f"
     }
   ],
   "blocked": {}

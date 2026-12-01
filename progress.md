@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (98/98 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 19:37:14Z
+**Progress: [####################] 100% proven** (101/101 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 20:30:52Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -34,6 +34,7 @@
 | Phase 27: patch-window rendering and archive repair | 4 | 4 | 100% |
 | Phase 28: headline-row hover and the asset inventory | 3 | 3 | 100% |
 | Phase 29: byte-exact native matching lane (MSVC 8.0) | 3 | 3 | 100% |
+| Phase 30: call-target validation and the rest of the message map | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -213,3 +214,7 @@
 - [2026-12-01 19:33:18Z] DONE T29.2 Record the matching-lane decision and refresh the docs | evidence: run
 - [2026-12-01 19:34:50Z] DONE T29.3 Prove the sweep and publish | evidence: run
 - [2026-12-01 19:37:14Z] HANDOFF written
+- [2026-12-01 20:18:15Z] DONE T30.1 Extend the verifier and match three more handlers | evidence: run
+- [2026-12-01 20:18:23Z] DONE T30.2 Record the parked OnClose handler and refresh the docs | evidence: run
+- [2026-12-01 20:27:01Z] FAILED T30.3: `powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\ImPro\AppData\Local\Temp\opencode\phase30_gate.ps1` exit 1 -> evidence/T30.3-001.log
+- [2026-12-01 20:30:40Z] DONE T30.3 Prove the sweep and publish | evidence: run
