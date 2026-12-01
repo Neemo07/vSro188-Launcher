@@ -2,6 +2,7 @@
 
 #include "BlowFish.h"
 #include "GFXFileManager/IFileManager.hpp"
+#include "Pk2Import.h"
 #include "ReplacerTexts.h"
 #include "ReplacerUi.h"
 
@@ -178,7 +179,7 @@ bool ImportFileIntoArchive(const std::string& clientDir, const std::string& arch
     }
 
     const std::int32_t handle =
-        files->Create(innerPath.c_str(), static_cast<std::uint32_t>(bytes.size()));
+        CreatePk2File(files, innerPath, static_cast<std::uint32_t>(bytes.size()));
     if (handle < 0) {
         ui.Message(FormatText(texts::kReplaceFailed, archivePath.c_str()), texts::kCaption,
                    EMessageIcon::Error);

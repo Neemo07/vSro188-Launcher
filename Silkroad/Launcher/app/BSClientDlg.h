@@ -69,6 +69,7 @@ protected:
 
 private:
     void LoadLauncherAssets();
+    void DrawPatchStatus(HDC dc) const;
     bool LoadServerConfig();
     bool ConnectGateway();
     void CreateClientWindows();
@@ -124,5 +125,8 @@ private:
     uint32_t      m_clientVersion{0};
     std::map<uint16_t, std::string> m_linkUrls;
     CDIB          m_sceneBackground;
+    CDIB          m_patchOverlay;
+    // sub_4359B0 reads +1392: 0 idle, 1 download init, 2 patching.
+    uint8_t       m_patchState{0};
     std::unordered_map<std::string, std::vector<std::byte>> m_assetBytes;
 };

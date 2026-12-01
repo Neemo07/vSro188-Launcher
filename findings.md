@@ -1187,11 +1187,12 @@ trees are gone and the client root holds only `original 32x`, `Setting`,
 `TempPath`.
 
 ### Deployed hashes
-Launcher `DB908971087EBCF8475DCC3E6E8754D8E40F9039F68E19BA268C792C8DEE0877`
-(529,408 bytes), helper `89FB5A4D79F30F20D11396BF7F12478FF166F8FCD985C310D8B6
-7248DAACF10E` (254,976 bytes); protected hashes unchanged: `GFXFileManager.dll`
+Launcher `A907C325575CB7C940FD39661023B05069ED0D6B37CB49BF70A0BB916956B3F6`
+(532,480 bytes), helper `41C0056DC61F42C6974B3B13D2C353E2BD5829D7C4B61152BCCF8
+29A387DE399` (258,048 bytes); protected hashes unchanged: `GFXFileManager.dll`
 `E5943B31...33DC`, `silkcfg.dat` `B0D83206...121D08`, `Replacer.exe.vendor`
-`B568F205...E9BF`.
+`B568F205...E9BF`. The earlier run quoted above used `DB908971...` /
+`89FB5A4D...`; that pair is superseded.
 
 ### Probe reliability lessons
 Closing the launcher hands off to the helper which relaunches it, so the probe
@@ -1206,3 +1207,83 @@ the helper deletes it within a few hundred milliseconds.
 order. The only exception is `ExFilterRethrow` @ 0x428735, an assembly-only
 MSVC CRT helper with no decompilable body. It complements the annotated
 `Replacer.exe.c` (406 functions) used for the port.
+
+### Main-window version line and patch plate (sub_4359B0)
+`sub_437C70` caches the main-window background (variant from `byte_4BAF66`)
+and blits `launcher\patch.dat` into the `this+1232` buffer; `sub_4359B0`
+re-blits that cache on every paint, so the version line is formatted each
+time. Font: `CreateFontA(11, 6, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 2,
+UIC_STT_FONTNAME)`; background mode 1 (transparent); text colour `0xFFFFFF`;
+text `"ver %.3f"` from `(m_clientVersion + 1000) / 1000.0`, drawn right
+aligned (format 2) into spec 2006 `{ 590, 49, 80, 12 }`.
+
+The shipped `launcher\refresources.txt` comments that spec out
+(`//{ 2006, 590, 49, 80, 12 }`), so stock native paints the text into an
+empty rectangle and no version is visible. The port keeps the recorded
+geometry, which matches the "client version displayed" requirement.
+
+Patch state lives at `+1392`: the constructor sets 0; 0x13F1 case 2 sets 1
+and invalidates; `sub_4344D0` (0x13F5) calls `sub_43E740`, sets 2 and
+invalidates; 0x13F8 never resets it. State 2 blits the `patch.dat` plate at
+spec 3003 `{ 526, 345, 168, 31 }`, which covers the START button region.
+Port: `CBSClientDlg::m_patchState` / `m_patchOverlay` painted from
+`OnEraseBkgnd`; `tools/re/verify_download.py` samples the client pixels,
+reads `"ver 1.002"` as 141 background-differing pixels in spec 2006, and
+matches spec 3003 exactly against a GDI-rendered `patch.dat` reference
+(0 mismatched pixels at tolerance 12).
+
+### Root-level pk2 import needed a directory pre-grow (frozen DLL)
+`CreateContainer` in the shipped `GFXFileManager.dll` appends the overflow
+directory block only when the archive grows past the header/root area.
+`CPFileManager::Create()` takes the new file's data offset from the container
+length *before* `InsertEntryInFolder()` appends that block. When the target
+folder block is full, the appended block lands on the reserved offset and the
+payload overwrites its first slot: a root-level import (`Media\TESTAT.txt`)
+therefore gained one 88-byte non-ASCII entry (type 237, the payload's first byte)
+next to the real entry in slot 1.
+
+Rebuilding the DLL is off-limits, so `Pk2Import.cpp` works around it in the
+caller: `CreatePk2File()` creates a zero-byte `__sro_grow__.tmp` and deletes it
+before creating the real file. The throwaway create forces the chain block to be
+appended, and the real entry lands in the next slot. `CreatePk2File` is used for
+archive mounts only; the `WINDOWS_FILE_SYSTEM` path keeps the plain `Create`.
+
+### Media.pk2 root directory layout
+- header 256 bytes (`JoyMax File Manager!\n`, version `0x01000002`, encryption 1);
+- root block at `256..2815` = 20 x 128-byte entries, chained through entry 19
+  `nextChain` at `256 + 19*128 + 0x76`;
+- entry fields: type `+0`, name `+1..+89`, position `+0x6a`, size `+0x72`,
+  `nextChain` +0x76;
+- every block is Blowfish ECB, key = `169841` XOR base key
+  `03 F8 E4 44 88 99 3F 64 FE 35`; the header `verify` field is
+  `Blowfish("Joymax Pak File\0")` under the same key, first 3 bytes checked.
+
+The bogus entry sat in the chain block at `960837528` slot 0, with the valid
+`TESTAT.txt` in slot 1. The shipped `delete` returns false for that name (the
+type byte is 237, not `File`), so `tools/re/repair_media_root.py` decrypts the
+block, drops slot 0, shifts slot 1 down, re-encrypts and writes it back. Both
+blocks are backed up first (`Media.rootblock.bak` / `Media.chainblock.bak`).
+After the repair the root has 21 clean entries (`.` ... `Type.txt`,
+`TESTAT.txt`), `SV.T` is 2, and `TESTAT.txt` still matches its payload
+(`341D10D6...5DBB81A`). The script is idempotent and reports "chain block
+already clean" on a second run.
+
+`ctypes` note: keep a single `Pk2` handle and retain its `_dll`/`_fn` thunks in a
+module-level list. Constructing a second `Pk2` after the first one starts
+garbage collection crashes with an access violation inside the DLL.
+
+### Live patch UI capture (latest run)
+60/60 targets `ok`, `targets_bad=0`, elapsed 7.32 s, `SV.T` 2 -> 1 -> 2,
+`TempPath` empty, helper started and exited, launcher relaunched. The 20 ms
+child-window poll saw the 700x43 patch strip at `(0, 376)` and the two gauge
+controls 145/146, and captured `ui-0.bmp` at 3.4 s: `ver 1.001` top-right,
+`Updating...` plate over START, both gauges at 0%. START (id 1000) is absent
+while patching and visible after the relaunch.
+
+`verify_download.py` converts those observations into pixel assertions: it lifts
+the probe with `SetWindowPos(HWND_TOPMOST)`, captures the 700x419 client area
+with `GetDC`+`BitBlt`+`GetDIBits`, identifies the random `bg_1/2/3.dat` variant
+by grid matching, requires 141 background-differing pixels in spec 2006
+(`ver` text), and compares spec 3003 against a `StretchBlt` reference of
+`patch.dat` — 3026 mismatches before state 2, 0 after, tolerance 12.
+

@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (88/88 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 04:13:42Z
+**Progress: [####################] 100% proven** (92/92 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 17:09:22Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -31,6 +31,7 @@
 | Phase 24: Reported interaction and patch-pipeline defects | 3 | 3 | 100% |
 | Phase 25: Article scroll proof and live patch handoff | 4 | 4 | 100% |
 | Phase 26: row-id collision, START lifecycle, pk2 import, full Replacer listing | 5 | 5 | 100% |
+| Phase 27: patch-window rendering and archive repair | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -189,3 +190,15 @@
 - [2026-12-01 04:13:36Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
 - [2026-12-01 04:13:36Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
 - [2026-12-01 04:13:42Z] DONE T26.5 Refresh docs, sweep the verifiers and publish | evidence: run
+- [2026-12-01 04:14:02Z] HANDOFF written
+- [2026-12-01 17:03:21Z] DONE T27.2 Capture the patch window live | evidence: file
+- [2026-12-01 17:03:21Z] DONE T27.3 Repair the Media.pk2 root directory block | evidence: file
+- [2026-12-01 17:03:22Z] DONE T27.4 Refresh docs and redeploy the rebuilt binaries | evidence: run
+- [2026-12-01 17:03:22Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-12-01 17:03:22Z] DONE T26.2 Port the native START lifecycle and notification rule | evidence: file
+- [2026-12-01 17:03:41Z] DONE T27.1 Paint the client version and the patch plate like `sub_4359B0` | evidence: run
+- [2026-12-01 17:06:00Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: run
+- [2026-12-01 17:06:00Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-12-01 17:06:00Z] DONE T26.2 Port the native START lifecycle and notification rule | evidence: file
+- [2026-12-01 17:08:11Z] HANDOFF written
+- [2026-12-01 17:09:21Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: run

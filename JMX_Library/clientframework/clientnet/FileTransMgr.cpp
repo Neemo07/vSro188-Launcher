@@ -6,6 +6,7 @@
 #include "FileSystem.h"
 #include "Msg.h"
 #include "NetEngine.h"
+#include "Pk2Import.h"
 #include "third_party/zlib-1.1.4/zlib.h"
 
 #include <algorithm>
@@ -183,7 +184,9 @@ bool CPackerFM::ImportCompletedFile(IFile* memFile, const std::string& virtualOr
     if (!fm) {
         return false;
     }
-    const int32_t hOut = fm->Create(innerPath.c_str(), static_cast<uint32_t>(memFile->GetFileSize()));
+    const int32_t hOut = (mountKey == "WINDOWS_FILE_SYSTEM")
+                             ? fm->Create(innerPath.c_str(), static_cast<uint32_t>(memFile->GetFileSize()))
+                             : CreatePk2File(fm, innerPath, static_cast<uint32_t>(memFile->GetFileSize()));
     if (hOut == -1) {
         return false;
     }

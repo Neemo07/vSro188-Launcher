@@ -1,0 +1,32 @@
+{
+  "repaired": false,
+  "entries_after": 21,
+  "chain_offset": 960837528,
+  "names_after": [
+    ".",
+    "config",
+    "DIVISIONINFO.TXT",
+    "effect",
+    "fonts",
+    "GATEPORT.TXT",
+    "icon",
+    "icon64",
+    "interface",
+    "launcher",
+    "launcher_europe",
+    "minimap",
+    "minimap_d",
+    "resinfo",
+    "res_ui",
+    "script",
+    "server_dep",
+    "silk.dat",
+    "SV.T",
+    "Type.txt",
+    "TESTAT.txt"
+  ],
+  "svt_after": 2,
+  "testat_ok": true,
+  "root_backup_sha256": "9A0DF2DC7037DC768965026C607EE684FDF42B424E597126EBC91BD42122603A",
+  "chain_backup_sha256": "439743BDC309C45779C3E5AF95F2448F611C6A1A420324C7E614CB67CFBB4493"
+}

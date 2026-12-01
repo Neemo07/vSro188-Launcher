@@ -1,0 +1,6 @@
+$ python tools\re\verify_download.py
+(exit 0)
+
+background bg_3.dat, version pixels 141, pre-patch patch.dat mismatches 3026
+post-patch patch.dat mismatches 0
+checked patch UI, 0 failures

@@ -156,6 +156,95 @@ int CheckArticleParser() {
     return 0;
 }
 
+// Packed patch records go straight into their pk2 through CPackerFM. The
+// frozen GFXFileManager Create() corrupts the entry when the target folder
+// block is full, so this leg fills Media.pk2's root to its 20-entry limit and
+// imports one more file through the same path the download server uses.
+int CheckPk2Import(const std::filesystem::path& root) {
+    namespace fs = std::filesystem;
+    const fs::path archive = root / "Media.pk2";
+    const std::string archivePath = archive.string();
+
+    IFileManager* writer = nullptr;
+    if (GFXDllCreateObject(1, &writer, gfx::fm::kDllVersion) != 0 || writer == nullptr) {
+        std::printf("FAIL: cannot create a pk2 manager\n");
+        return 20;
+    }
+    bool seeded = writer->CreateContainer(archivePath.c_str(), "169841", 1) != 0;
+    for (int index = 0; seeded && index < 19; ++index) {
+        char name[32]{};
+        std::snprintf(name, sizeof(name), "fill%02d.dat", index);
+        const int32_t handle = writer->Create(name, 1u);
+        if (handle < 0) {
+            seeded = false;
+            break;
+        }
+        const char byte = static_cast<char>(index);
+        uint32_t written = 0;
+        writer->Write(handle, &byte, 1u, &written);
+        writer->Close(handle);
+    }
+    writer->CloseContainer();
+    GFXDllReleaseObject(writer);
+    if (!seeded) {
+        std::printf("FAIL: cannot seed Media.pk2 with a full root block\n");
+        return 21;
+    }
+
+    char savedCwd[MAX_PATH]{};
+    GetCurrentDirectoryA(MAX_PATH, savedCwd);
+    CPackerFM packer;
+    if (!packer.MountRoot(root.string())) {
+        SetCurrentDirectoryA(savedCwd);
+        std::printf("FAIL: cannot mount the seeded client root\n");
+        return 22;
+    }
+    const std::string payload = "root-level payload";
+    CFileMem stream;
+    bool imported = false;
+    if (stream.PrepareOpen("extra.dat", payload.size(), 1) == 0 &&
+        stream.GetBackingPointer() != nullptr) {
+        std::memcpy(stream.GetBackingPointer(), payload.data(), payload.size());
+        imported = packer.ImportCompletedFile(&stream, "Media\\extra.dat");
+    }
+    stream.Close();
+    packer.CloseAll();
+    SetCurrentDirectoryA(savedCwd);
+    if (!imported) {
+        std::printf("FAIL: ImportCompletedFile rejected the root-level pk2 record\n");
+        return 23;
+    }
+
+    IFileManager* reader = nullptr;
+    if (GFXDllCreateObject(1, &reader, gfx::fm::kDllVersion) != 0 || reader == nullptr) {
+        std::printf("FAIL: cannot reopen the imported archive\n");
+        return 24;
+    }
+    bool readBack = reader->OpenContainer(archivePath.c_str(), "169841", 0) != 0;
+    std::string restored;
+    if (readBack) {
+        const int32_t handle = reader->Open("extra.dat", 0u, 0u);
+        readBack = handle >= 0;
+        if (handle >= 0) {
+            std::array<char, 64> buffer{};
+            uint32_t got = 0;
+            readBack = reader->Read(handle, buffer.data(), static_cast<uint32_t>(buffer.size()), &got) != 0;
+            if (readBack) {
+                restored.assign(buffer.data(), got);
+            }
+            reader->Close(handle);
+        }
+    }
+    reader->CloseContainer();
+    GFXDllReleaseObject(reader);
+    if (!readBack || restored != payload) {
+        std::printf("FAIL: the full-root pk2 record did not survive the import\n");
+        return 25;
+    }
+    std::printf("pk2 root import ok (%zu bytes into a full folder block)\n", payload.size());
+    return 0;
+}
+
 // The patch transfer path: a completed download lands in the client root as the
 // requested file, and a zlib-packed payload is expanded before import. The
 // gateway only requests files when _ModuleVersionFile has rows, so this keeps
@@ -262,7 +351,11 @@ int CheckFileTransferImport() {
     packer.CloseAll();
     SetCurrentDirectoryA(savedCwd);
     const std::vector<uint8_t> unpackedWritten = ReadAllBytes(packedDest);
+    const int archiveResult = CheckPk2Import(root);
     fs::remove_all(root, ec);
+    if (archiveResult != 0) {
+        return archiveResult;
+    }
     if (!packedImported || unpackedWritten.size() != packedText.size() ||
         std::memcmp(unpackedWritten.data(), packedText.data(), packedText.size()) != 0) {
         std::printf("FAIL: packed transfer was not expanded before import\n");

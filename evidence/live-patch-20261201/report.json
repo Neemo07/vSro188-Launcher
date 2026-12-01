@@ -1,19 +1,20 @@
 {
   "events": [
-    "   3.26 SV.T before = 2",
-    "   3.29 SV.T = 1, starting the launcher",
-    "   4.48 TempPath: Map (0 bytes)",
-    "   4.49 TempPath: Music (0 bytes)",
-    "   4.49 TempPath: sro_client.exe (11489280 bytes)",
-    "   5.28 captured Replace.pk 2740 bytes [{'path': '', 'name': 'sro_client.exe'}, {'path': 'Map', 'name': 'object.ifo'}, {'path': 'Music', 'name': 'AsiaMinor_Field.ogg'}, {'path': 'Music', 'name': 'CentralAsia_Field.ogg'}, {'path': 'Music', 'name': 'CentralAsia_Town.ogg'}, {'path': 'Music', 'name': 'EasternEurope_Field.ogg'}, {'path': 'Music', 'name': 'EasternEurope_Town.ogg'}, {'path': 'Music', 'name': 'Jangan_Town.ogg'}, {'path': 'Music', 'name': 'Karakoram_Field.ogg'}, {'path': 'Data\\\\Dungeon', 'name': 'dungeoninfo.txt'}, {'path': 'Particles\\\\Dun', 'name': 'bagh_masin_bronze_light_up.efp'}, {'path': 'Particles\\\\Dun', 'name': 'bagh_masin_gold.efp'}, {'path': 'Data\\\\Dungeon\\\\Boss_dungeon', 'name': 'boss_dungeon.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor01.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor02.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor03.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor04.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor05.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor06.dof'}, {'path': 'Data\\\\Dungeon\\\\etc', 'name': 'gm_event.dof'}, {'path': 'Data\\\\Dungeon\\\\etc', 'name': 'prison.dof'}, {'path': 'Data\\\\Dungeon\\\\Secret_tomb_Bottom', 'name': 'secret_tomb_bottom.dof'}, {'path': 'Data\\\\Dungeon\\\\Secret_tomb_Top', 'name': 'secret_tomb_top.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'Dunhwang_Cv.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'Dunhwang_Cv_Clone.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'event.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'fortress_dungeon.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'gngwc.dof'}, {'path': 'Data\\\\Dungeon\\\\Arabia\\\\Bagh_mong', 'name': 'bagh_mong_boss.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_anubis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_haro.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_isis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_neith.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_selkis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R2_Cv', 'name': 'st_seth.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Death', 'name': 'demon_p_altar_death.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Fire', 'name': 'demon_tower_fire.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\ice', 'name': 'demon_tower_ice.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Poison', 'name': 'demon_altar_poison.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Hide', 'name': 'hide.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_di.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_uno.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_upi.dof'}, {'path': 'Data\\\\Dungeon\\\\Property\\\\flame', 'name': 'flame.dof'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'actionwnddata.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_10000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_15000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_20000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_25000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_30000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_35000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_40000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_45000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_5000.txt'}]",
-    "   5.44 TempPath: Data (0 bytes)",
-    "   5.44 TempPath: Media (0 bytes)",
-    "   5.44 TempPath: Particles (0 bytes)",
-    "   5.63 helper Replacer.exe started pid 15416",
-    "   5.66 SV.T now 2",
-    "   6.46 relaunched launcher pid 3068",
-    "   7.48 SV.T after = 2",
-    "   7.48 TempPath left: []"
+    "   3.35 SV.T before = 2",
+    "   3.37 SV.T = 1, starting the launcher",
+    "   4.23 captured ui-0.bmp (13 visible children)",
+    "   4.23 TempPath: Data (0 bytes)",
+    "   4.24 TempPath: Map (0 bytes)",
+    "   4.24 TempPath: Media (0 bytes)",
+    "   4.24 TempPath: Music (0 bytes)",
+    "   4.24 TempPath: sro_client.exe (11489280 bytes)",
+    "   4.65 TempPath: Particles (0 bytes)",
+    "   4.91 captured Replace.pk 2871 bytes [{'path': '', 'name': 'sro_client.exe'}, {'path': 'Data', 'name': 'TESTAT.txt'}, {'path': 'Map', 'name': 'object.ifo'}, {'path': 'Map', 'name': 'TESTAT.txt'}, {'path': 'Media', 'name': 'TESTAT.txt'}, {'path': 'Music', 'name': 'AsiaMinor_Field.ogg'}, {'path': 'Music', 'name': 'CentralAsia_Field.ogg'}, {'path': 'Music', 'name': 'CentralAsia_Town.ogg'}, {'path': 'Music', 'name': 'EasternEurope_Field.ogg'}, {'path': 'Music', 'name': 'EasternEurope_Town.ogg'}, {'path': 'Music', 'name': 'Jangan_Town.ogg'}, {'path': 'Music', 'name': 'Karakoram_Field.ogg'}, {'path': 'Music', 'name': 'TESTAT.txt'}, {'path': 'Particles', 'name': 'TESTAT.txt'}, {'path': 'Data\\\\Dungeon', 'name': 'dungeoninfo.txt'}, {'path': 'Particles\\\\Dun', 'name': 'bagh_masin_bronze_light_up.efp'}, {'path': 'Particles\\\\Dun', 'name': 'bagh_masin_gold.efp'}, {'path': 'Data\\\\Dungeon\\\\Boss_dungeon', 'name': 'boss_dungeon.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor01.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor02.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor03.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor04.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor05.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor06.dof'}, {'path': 'Data\\\\Dungeon\\\\etc', 'name': 'gm_event.dof'}, {'path': 'Data\\\\Dungeon\\\\etc', 'name': 'prison.dof'}, {'path': 'Data\\\\Dungeon\\\\Secret_tomb_Bottom', 'name': 'secret_tomb_bottom.dof'}, {'path': 'Data\\\\Dungeon\\\\Secret_tomb_Top', 'name': 'secret_tomb_top.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'Dunhwang_Cv.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'Dunhwang_Cv_Clone.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'event.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'fortress_dungeon.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'gngwc.dof'}, {'path': 'Data\\\\Dungeon\\\\Arabia\\\\Bagh_mong', 'name': 'bagh_mong_boss.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_anubis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_haro.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_isis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_neith.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_selkis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R2_Cv', 'name': 'st_seth.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Death', 'name': 'demon_p_altar_death.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Fire', 'name': 'demon_tower_fire.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\ice', 'name': 'demon_tower_ice.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Poison', 'name': 'demon_altar_poison.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Hide', 'name': 'hide.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_di.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_uno.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_upi.dof'}, {'path': 'Data\\\\Dungeon\\\\Property\\\\flame', 'name': 'flame.dof'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'actionwnddata.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_10000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_15000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_20000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_25000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_30000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_35000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_40000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_45000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_5000.txt'}]",
+    "   5.55 helper Replacer.exe started pid 13296",
+    "   6.14 SV.T now 2",
+    "   6.32 relaunched launcher pid 14724",
+    "   7.34 SV.T after = 2",
+    "   7.34 TempPath left: []"
   ],
   "manifest": [
     {
@@ -21,8 +22,20 @@
       "name": "sro_client.exe"
     },
     {
+      "path": "Data",
+      "name": "TESTAT.txt"
+    },
+    {
       "path": "Map",
       "name": "object.ifo"
+    },
+    {
+      "path": "Map",
+      "name": "TESTAT.txt"
+    },
+    {
+      "path": "Media",
+      "name": "TESTAT.txt"
     },
     {
       "path": "Music",
@@ -51,6 +64,14 @@
     {
       "path": "Music",
       "name": "Karakoram_Field.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "TESTAT.txt"
+    },
+    {
+      "path": "Particles",
+      "name": "TESTAT.txt"
     },
     {
       "path": "Data\\Dungeon",
@@ -237,7 +258,7 @@
       "name": "characterdata_5000.txt"
     }
   ],
-  "manifest_sha": "CB4B2CF853E0AAF90D80F81890EDEEDB584F7182B8238FB6A712B47C46AC8D6B",
+  "manifest_sha": "7D951AFD8675E17500CA0AECF8B9EC1BC7E44421EAF77B9D46F02F9A35D5BD3C",
   "temp_seen": [
     "Data",
     "Map",
@@ -251,14 +272,163 @@
     2
   ],
   "relaunched": [
-    3068
+    14724
   ],
+  "ui": [
+    {
+      "t": 3.4,
+      "children": [
+        {
+          "id": 1002,
+          "class": "Button",
+          "rect": [
+            758,
+            503,
+            91,
+            23
+          ]
+        },
+        {
+          "id": 1006,
+          "class": "Button",
+          "rect": [
+            368,
+            503,
+            103,
+            23
+          ]
+        },
+        {
+          "id": 1012,
+          "class": "Button",
+          "rect": [
+            488,
+            503,
+            115,
+            23
+          ]
+        },
+        {
+          "id": 1003,
+          "class": "Button",
+          "rect": [
+            617,
+            503,
+            115,
+            23
+          ]
+        },
+        {
+          "id": 59648,
+          "class": "Static",
+          "rect": [
+            350,
+            176,
+            332,
+            17
+          ]
+        },
+        {
+          "id": 59649,
+          "class": "Static",
+          "rect": [
+            350,
+            194,
+            332,
+            17
+          ]
+        },
+        {
+          "id": 59650,
+          "class": "Static",
+          "rect": [
+            350,
+            212,
+            332,
+            17
+          ]
+        },
+        {
+          "id": 59651,
+          "class": "Static",
+          "rect": [
+            350,
+            230,
+            332,
+            17
+          ]
+        },
+        {
+          "id": 0,
+          "class": "#32770",
+          "rect": [
+            348,
+            254,
+            332,
+            231
+          ]
+        },
+        {
+          "id": 1005,
+          "class": "AfxWnd140",
+          "rect": [
+            661,
+            277,
+            18,
+            194
+          ]
+        },
+        {
+          "id": 0,
+          "class": "#32770",
+          "rect": [
+            333,
+            531,
+            700,
+            43
+          ]
+        },
+        {
+          "id": 145,
+          "class": "AfxWnd140",
+          "rect": [
+            339,
+            537,
+            688,
+            13
+          ]
+        },
+        {
+          "id": 146,
+          "class": "AfxWnd140",
+          "rect": [
+            339,
+            555,
+            688,
+            13
+          ]
+        }
+      ]
+    },
+    {
+      "t": 4.65,
+      "children": []
+    }
+  ],
+  "captures": [
+    {
+      "t": 3.4,
+      "file": "ui-0.bmp"
+    }
+  ],
+  "gauges_seen": true,
   "timeout": false,
-  "first_pid": 17056,
+  "first_pid": 10852,
+  "strip_seen": true,
   "start_during_patch": false,
-  "helper_pid": 15416,
+  "helper_pid": 13296,
   "start_after_relaunch": true,
-  "elapsed": 7.46,
+  "elapsed": 7.32,
   "helper_seen": true,
   "helper_done": false,
   "svt_final": 2,
@@ -469,10 +639,22 @@
       "sha": "75E90FB91348ED0C5D82530E9EB3A9BB24F2C1931962EEFE7D1431E7409BFDAA"
     },
     {
+      "source": "Data/TESTAT.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:TESTAT.txt",
+      "state": "ok",
+      "sha": "341D10D668A059716C5ACF0901D529A60528C3CC04820E12719DEC8BB5DBB81A"
+    },
+    {
       "source": "Map/object.ifo",
       "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Map.pk2:object.ifo",
       "state": "ok",
       "sha": "2C85272DD7BEA3639F586CCD9D5ABD4974A633CB0C490A90EE3EACEE5E910629"
+    },
+    {
+      "source": "Map/TESTAT.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Map.pk2:TESTAT.txt",
+      "state": "ok",
+      "sha": "341D10D668A059716C5ACF0901D529A60528C3CC04820E12719DEC8BB5DBB81A"
     },
     {
       "source": "Media/server_dep/silkroad/textdata/actionwnddata.txt",
@@ -535,6 +717,12 @@
       "sha": "739563055921A0D3A7EB7638D0B184A5E5CD54F62755A64B3199DED7636BB7E5"
     },
     {
+      "source": "Media/TESTAT.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:TESTAT.txt",
+      "state": "ok",
+      "sha": "341D10D668A059716C5ACF0901D529A60528C3CC04820E12719DEC8BB5DBB81A"
+    },
+    {
       "source": "Music/AsiaMinor_Field.ogg",
       "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:AsiaMinor_Field.ogg",
       "state": "ok",
@@ -577,6 +765,12 @@
       "sha": "DF42BE89D7EF763886B642F9E1CF7A5084538155187C37176323CFB45F3D2A49"
     },
     {
+      "source": "Music/TESTAT.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:TESTAT.txt",
+      "state": "ok",
+      "sha": "341D10D668A059716C5ACF0901D529A60528C3CC04820E12719DEC8BB5DBB81A"
+    },
+    {
       "source": "Particles/Dun/bagh_masin_bronze_light_up.efp",
       "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles.pk2:Dun\\bagh_masin_bronze_light_up.efp",
       "state": "ok",
@@ -587,6 +781,12 @@
       "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles.pk2:Dun\\bagh_masin_gold.efp",
       "state": "ok",
       "sha": "1DA1390977112F6A7576B551D7B6E9DEABCF3F7D9266060C85D19400780CCDEA"
+    },
+    {
+      "source": "Particles/TESTAT.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles.pk2:TESTAT.txt",
+      "state": "ok",
+      "sha": "341D10D668A059716C5ACF0901D529A60528C3CC04820E12719DEC8BB5DBB81A"
     },
     {
       "source": "sro_client.exe",

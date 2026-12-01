@@ -255,8 +255,11 @@ def main() -> int:
             check(not (writer_client / "TempPath" / "Replace.pk").exists(),
                   "writer manifest removed after success")
 
-        # Archive import: an archive-backed record is written into Data.pk2 by
-        # the helper instead of being moved out as a loose file.
+        # Archive import: archive-backed records are written into their pk2 by
+        # the helper instead of being moved out as loose files. The Media leg
+        # fills the root block to its 20-entry limit first: GFXFileManager's
+        # frozen Create() otherwise puts the appended directory block on the
+        # file's reserved data offset (the reported root-level import bug).
         archive_client = work / "archive_client"
         archive_client.mkdir()
         shutil.copyfile(DLL, archive_client / "GFXFileManager.dll")
@@ -265,13 +268,18 @@ def main() -> int:
         with Pk2(archive_client / "Media.pk2", DLL) as pk2:
             pk2.reopen(writable=True)
             pk2.write("SV.T", encode_svt(OLD_VERSION))
+            for index in range(18):
+                pk2.write(f"fill{index:02d}.dat", bytes([index]) * 4)
+            root_names = pk2.listdir("*")
+            check(len(root_names) == 20, "Media.pk2 root block filled to 20 entries")
         make_archive(archive_client / "Data.pk2", DLL)
         with Pk2(archive_client / "Data.pk2", DLL) as pk2:
             pk2.reopen(writable=True)
             pk2.write("Dungeon\\x.dof", b"old-dof")
         write_text(archive_client / "TempPath" / "Data" / "Dungeon" / "x.dof", b"new-dof")
+        write_text(archive_client / "TempPath" / "Media" / "extra.dat", b"root-payload")
         write_text(archive_client / "TempPath" / "Replace.pk",
-                   make_package([("Data\\Dungeon", "x.dof")]))
+                   make_package([("Data\\Dungeon", "x.dof"), ("Media", "extra.dat")]))
 
         process = subprocess.Popen(
             f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {archive_client}")
@@ -286,8 +294,19 @@ def main() -> int:
             with Pk2(archive_client / "Data.pk2", DLL) as pk2:
                 entry = pk2.read("Dungeon\\x.dof")
             check(entry == b"new-dof", "helper imported the payload into Data.pk2")
+            with Pk2(archive_client / "Media.pk2", DLL) as pk2:
+                root_entry = pk2.read("extra.dat")
+                root_names = pk2.listdir("*")
+            check(root_entry == b"root-payload",
+                  "helper imported a root-level payload into the full Media.pk2 root")
+            check("__sro_grow__.tmp" not in root_names,
+                  "folder-growth probe removed from the archive root")
+            check(all(name.isascii() for name in root_names),
+                  "full-root import left no corrupted directory entry")
             check(not (archive_client / "TempPath" / "Data" / "Dungeon" / "x.dof").exists(),
                   "archive source removed from TempPath")
+            check(not (archive_client / "TempPath" / "Media" / "extra.dat").exists(),
+                  "root-level archive source removed from TempPath")
             check(not (archive_client / "Data" / "Dungeon" / "x.dof").exists(),
                   "no loose archive payload written")
     finally:

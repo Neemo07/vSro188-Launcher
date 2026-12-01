@@ -50,6 +50,13 @@ constexpr UINT kRowSelectMessage = 0x464;
 // IDCANCEL, so rows 1/2 used to end the dialog. Keep them out of that range.
 constexpr int kHeadlineRowIdBase = 0xE900;
 
+// sub_4359B0: the main buffer draws "ver %.3f" right-aligned in spec 2006 and,
+// while patch state +1392 is 2, blits patch.dat over the start button at spec
+// 3003. The shipped refresources.txt comments the 2006 line out, so stock
+// native paints into an empty rect; the recorded geometry is kept here.
+constexpr RECT kVersionTextRect{590, 49, 590 + 80, 49 + 12};
+constexpr RECT kPatchOverlayRect{526, 345, 526 + 168, 345 + 31};
+
 constexpr const char* kClientMutexName = "Silkroad Client";
 constexpr const char* kLauncherMutexName = "Silkroad Online Launcher";
 
@@ -63,6 +70,29 @@ void ShowLauncherText(const char* key, const char* title, UINT flags, ...) {
     std::vsnprintf(buffer, sizeof(buffer), text.c_str(), args);
     va_end(args);
     ::MessageBoxA(nullptr, buffer, title, flags);
+}
+
+// sub_4359B0 loads UIC_STT_FONTNAME from the text table (UTF-8) and feeds it to
+// CreateFontA, so convert to the ANSI code page first.
+std::string AnsiFromUtf8(const std::string& utf8) {
+    if (utf8.empty()) {
+        return utf8;
+    }
+    const int wideLength = ::MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
+    if (wideLength <= 0) {
+        return utf8;
+    }
+    std::wstring wide(static_cast<size_t>(wideLength), L'\0');
+    ::MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, wide.data(), wideLength);
+    const int ansiLength = ::WideCharToMultiByte(CP_ACP, 0, wide.c_str(), -1,
+                                                 nullptr, 0, nullptr, nullptr);
+    if (ansiLength <= 0) {
+        return utf8;
+    }
+    std::string ansi(static_cast<size_t>(ansiLength), '\0');
+    ::WideCharToMultiByte(CP_ACP, 0, wide.c_str(), -1, ansi.data(), ansiLength, nullptr, nullptr);
+    ansi.resize(static_cast<size_t>(ansiLength - 1));
+    return ansi;
 }
 
 // sub_434990 + sub_4338F0: the native gate accepts DirectX 9.0b or newer
@@ -143,6 +173,8 @@ BOOL CBSClientDlg::OnInitDialog() {
 
     LoadLauncherAssets();
     LoadBackground(m_sceneBackground);
+    // sub_437C70: patch.dat is blitted into the main buffer for state 2.
+    LoadDib(m_patchOverlay, "patch.dat");
     ConfigureButtons();
     if (!LoadServerConfig()) {
         // sub_439E50: after the specific reason, the launcher adds "client
@@ -242,10 +274,45 @@ BOOL CBSClientDlg::OnEraseBkgnd(CDC* dc) {
     GetClientRect(&rect);
     if (m_sceneBackground.Bitmap()) {
         m_sceneBackground.Draw(dc->m_hDC, 0, 0, rect.Width(), rect.Height());
+        DrawPatchStatus(dc->m_hDC);
     } else {
         dc->FillSolidRect(&rect, RGB(0, 0, 0));
     }
     return TRUE;
+}
+
+// sub_4359B0: every paint formats "ver %.3f" from (m_clientVersion + 1000) /
+// 1000.0 in white 11x6 UIC_STT_FONTNAME, right-aligned in spec 2006; patch
+// state 2 additionally blits patch.dat over the start button at spec 3003.
+void CBSClientDlg::DrawPatchStatus(HDC dc) const {
+    if (dc == nullptr) {
+        return;
+    }
+    const std::string face = AnsiFromUtf8(LauncherTextStrings().Resolve("UIC_STT_FONTNAME"));
+    HFONT font = ::CreateFontA(11, 6, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 2, face.c_str());
+    HGDIOBJ oldFont = font != nullptr ? ::SelectObject(dc, font) : nullptr;
+    const int oldMode = ::SetBkMode(dc, TRANSPARENT);
+    const COLORREF oldColor = ::SetTextColor(dc, RGB(255, 255, 255));
+
+    char text[64]{};
+    std::snprintf(text, sizeof(text), "ver %.3f",
+                  static_cast<double>(m_clientVersion + 1000u) / 1000.0);
+    RECT rect = kVersionTextRect;
+    ::DrawTextA(dc, text, -1, &rect, DT_RIGHT);
+
+    ::SetTextColor(dc, oldColor);
+    ::SetBkMode(dc, oldMode);
+    if (oldFont != nullptr) {
+        ::SelectObject(dc, oldFont);
+    }
+    if (font != nullptr) {
+        ::DeleteObject(font);
+    }
+    if (m_patchState == 2) {
+        m_patchOverlay.Draw(dc, kPatchOverlayRect.left, kPatchOverlayRect.top,
+                            kPatchOverlayRect.right - kPatchOverlayRect.left,
+                            kPatchOverlayRect.bottom - kPatchOverlayRect.top);
+    }
 }
 
 HCURSOR CBSClientDlg::OnQueryDragIcon() {
@@ -530,6 +597,8 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
             }
             break;
         case 2: {
+            // sub_438540: state 1 before the download manager starts.
+            m_patchState = 1;
             ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
             m_startButton.ShowWindow(SW_HIDE);
             if (m_downloadWindow == nullptr) {
@@ -591,6 +660,8 @@ LRESULT CBSClientDlg::OnPatchReset(WPARAM, LPARAM) {
     if (m_downloadWindow != nullptr) {
         m_downloadWindow->Reset();
     }
+    // sub_4344D0: sub_43E740, then +1392 = 2 and a full invalidate.
+    m_patchState = 2;
     ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
     return 0;
 }

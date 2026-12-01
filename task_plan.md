@@ -137,3 +137,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T26.3 Import patched files into the pk2 archives | accept: `python tools\re\verify_replacer_port.py` proves the archive-import sandbox leg and `python tools\re\verify_patch_transfer.py --final` reports 55 checked, 0 missing, 0 mismatch with no loose payload trees
 - [x] T26.4 Decompile the whole vendor Replacer | accept: `Replacer.full.c` holds every function of `Replacer.exe.i64` (1880/1881, ExFilterRethrow documented) generated headlessly from the vendor database
 - [x] T26.5 Refresh docs, sweep the verifiers and publish | accept: findings/README/todo updated, `plan.py verify` clean, the verifier sweep passes and the tree is committed and pushed
+
+## Phase 27: patch-window rendering and archive repair
+- [x] T27.1 Paint the client version and the patch plate like `sub_4359B0` | accept: `python tools\re\verify_download.py` exits 0, requiring 141 background-differing pixels in spec 2006 and 0 `patch.dat` mismatches at patch state 2
+- [x] T27.2 Capture the patch window live | accept: `evidence/live-patch-20261201/report.json` reports `strip_seen=true`, `gauges_seen=true`, `start_during_patch=false`, `start_after_relaunch=true`, and `ui-0.bmp` shows the version line, plate and gauges
+- [x] T27.3 Repair the Media.pk2 root directory block | accept: `evidence/live-patch-20261201/repair-report.json` reports 21 clean root entries, `SV.T` 2 and the `TESTAT.txt` hash match, with both block backups present
+- [x] T27.4 Refresh docs and redeploy the rebuilt binaries | accept: `verify_docs.py` and `verify_deploy.py` exit 0 with the new launcher/helper hashes, and the protected hashes are unchanged

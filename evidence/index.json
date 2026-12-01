@@ -961,42 +961,6 @@
       "sha256": "f2227a783a10655a"
     },
     {
-      "task": "T26.2",
-      "n": 1,
-      "ts": "2026-12-01 04:10:28Z",
-      "git": "9c0217c",
-      "kind": "file",
-      "path": "evidence/live-patch-20261201/report.json",
-      "sha256": "680c60fc53deb703"
-    },
-    {
-      "task": "T22.1",
-      "n": 2,
-      "ts": "2026-12-01 04:10:33Z",
-      "git": "9c0217c",
-      "kind": "file",
-      "path": "findings.md",
-      "sha256": "131afcf8ec43ebcd"
-    },
-    {
-      "task": "T14.1",
-      "n": 3,
-      "ts": "2026-12-01 04:13:35Z",
-      "git": "9c0217c",
-      "kind": "file",
-      "path": "README.md",
-      "sha256": "0d089a0addab543b"
-    },
-    {
-      "task": "T22.1",
-      "n": 2,
-      "ts": "2026-12-01 04:13:36Z",
-      "git": "9c0217c",
-      "kind": "file",
-      "path": "findings.md",
-      "sha256": "131afcf8ec43ebcd"
-    },
-    {
       "task": "T26.5",
       "n": 1,
       "ts": "2026-12-01 04:13:41Z",
@@ -1006,6 +970,104 @@
       "exit": 0,
       "log": "evidence/T26.5-001.log",
       "out_sha": "f8ce29d27e6efd74"
+    },
+    {
+      "task": "T27.2",
+      "n": 1,
+      "ts": "2026-12-01 17:03:21Z",
+      "git": "dfe814f",
+      "kind": "file",
+      "path": "evidence/live-patch-20261201/report.json",
+      "sha256": "0bd954991813fd43"
+    },
+    {
+      "task": "T27.3",
+      "n": 1,
+      "ts": "2026-12-01 17:03:21Z",
+      "git": "dfe814f",
+      "kind": "file",
+      "path": "evidence/live-patch-20261201/repair-report.json",
+      "sha256": "3412d69abf555e42"
+    },
+    {
+      "task": "T27.4",
+      "n": 1,
+      "ts": "2026-12-01 17:03:21Z",
+      "git": "dfe814f",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T27.4-001.log",
+      "out_sha": "f8ce29d27e6efd74"
+    },
+    {
+      "task": "T22.1",
+      "n": 3,
+      "ts": "2026-12-01 17:03:22Z",
+      "git": "dfe814f",
+      "kind": "file",
+      "path": "native_map/REPLACER_TREE.md",
+      "sha256": "8fa71ff188dddbd9"
+    },
+    {
+      "task": "T26.2",
+      "n": 2,
+      "ts": "2026-12-01 17:03:22Z",
+      "git": "dfe814f",
+      "kind": "file",
+      "path": "evidence/live-patch-20261201/report.json",
+      "sha256": "0bd954991813fd43"
+    },
+    {
+      "task": "T27.1",
+      "n": 1,
+      "ts": "2026-12-01 17:03:41Z",
+      "git": "dfe814f",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_download.py",
+      "exit": 0,
+      "log": "evidence/T27.1-001.log",
+      "out_sha": "5de6054fb9f81214"
+    },
+    {
+      "task": "T14.1",
+      "n": 4,
+      "ts": "2026-12-01 17:06:00Z",
+      "git": "dfe814f",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T14.1-004.log",
+      "out_sha": "cb2c7ea28abe5911"
+    },
+    {
+      "task": "T22.1",
+      "n": 4,
+      "ts": "2026-12-01 17:06:00Z",
+      "git": "dfe814f",
+      "kind": "file",
+      "path": "native_map/REPLACER_TREE.md",
+      "sha256": "8fa71ff188dddbd9"
+    },
+    {
+      "task": "T26.2",
+      "n": 3,
+      "ts": "2026-12-01 17:06:00Z",
+      "git": "dfe814f",
+      "kind": "file",
+      "path": "evidence/live-patch-20261201/report.json",
+      "sha256": "0bd954991813fd43"
+    },
+    {
+      "task": "T14.1",
+      "n": 4,
+      "ts": "2026-12-01 17:09:21Z",
+      "git": "dfe814f",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T14.1-004.log",
+      "out_sha": "cb2c7ea28abe5911"
     }
   ],
   "blocked": {}

@@ -49,6 +49,8 @@ add_library(sro_launcher_clientnet STATIC
     Maintainer.cpp
     FileTransMgr.h
     FileTransMgr.cpp
+    Pk2Import.h
+    Pk2Import.cpp
     BSNet.h
     BSNet.cpp
     Buffer.h
