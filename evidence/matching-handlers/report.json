@@ -1,0 +1,48 @@
+{
+  "timestamp": "2026-12-01T19:34:00.809115+00:00",
+  "compiler": "Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86",
+  "compiler_path": "C:\\Program Files (x86)\\Microsoft Visual Studio 8\\VC\\bin\\cl.exe",
+  "image": {
+    "path": "C:\\Users\\ImPro\\Desktop\\vSro188-SilkroadLauncher-Source\\Silkroad.exe",
+    "sha256": "C2807E3AB0154D7A3ED20A14E9F6116316F900D39432ED093D9C344BB46C429C"
+  },
+  "functions": [
+    {
+      "symbol": "?OnSelect@CImgStaticWnd@@QAEJII@Z",
+      "va": 4476224,
+      "size": 29,
+      "mismatched_bytes": [],
+      "relocation_offsets": [
+        20
+      ],
+      "relocations_well_formed": true,
+      "verified": true,
+      "name": "OnSelect"
+    },
+    {
+      "symbol": "?OnSetCursor@CImgStaticWnd@@QAEHPAUCWnd@@II@Z",
+      "va": 4475424,
+      "size": 21,
+      "mismatched_bytes": [],
+      "relocation_offsets": [
+        9
+      ],
+      "relocations_well_formed": true,
+      "verified": true,
+      "name": "OnSetCursor"
+    },
+    {
+      "symbol": "?OnNullBrush@CImgStaticWnd@@QAEPAXII@Z",
+      "va": 4475456,
+      "size": 11,
+      "mismatched_bytes": [],
+      "relocation_offsets": [
+        4
+      ],
+      "relocations_well_formed": true,
+      "verified": true,
+      "name": "OnNullBrush"
+    }
+  ],
+  "failures": []
+}

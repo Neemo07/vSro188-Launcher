@@ -1316,3 +1316,40 @@ Asset inventory conclusions: `gauge_back.dat` (700x43 8bpp) is preloaded by
 code; `update_focus.dat` is the real hover plate and is now part of the asset
 preload list.
 
+### Byte-exact native matching lane (MSVC 8.0)
+The shipped `Silkroad.exe` is a 32-bit MSVC image: linker version 8.0, image
+base `0x400000`, `DllCharacteristics` 0. VS2005 SP1 is installed
+(`14.00.50727.762`), so the matching loop runs locally without WSL.
+
+`native_match/context.h` describes the native layout from the instructions that
+touch it: `CWnd::m_hWnd` at +0x20, `CImgStaticWnd::m_hCursor` at +0xa4 and the
+selected byte at +0xd2. The imports are declared `__declspec(dllimport)` in the
+header, which keeps the translation unit free of SDK headers and still emits the
+IAT call the launcher makes.
+
+Three handlers compile to the shipped bytes with `/O2 /GS-`:
+
+| Address | Message map | Size | Body |
+| --- | --- | --- | --- |
+| `0x444D40` | `0x464` | 29 | store the selected byte, `InvalidateRect(hwnd, 0, TRUE)`, return 0 |
+| `0x444A20` | `WM_SETCURSOR` | 21 | `SetCursor(m_hCursor)`, return TRUE |
+| `0x444A40` | `0xBC19` | 11 | `GetStockObject(NULL_BRUSH)` |
+
+`verify_match_handlers.py` compiles `native_match/launcher_handlers.cpp`, parses
+the COFF object and compares each function with the image at its VA. The four
+bytes of a `call dword ptr [__imp_...]` are the only allowed difference: the
+object leaves them zero with a DIR32 relocation, while the image holds the
+resolved IAT slot (`0x4945c0` InvalidateRect, `0x494590` SetCursor, `0x4940a8`
+GetStockObject). Any other mismatch, or a relocation of a different shape,
+fails the check.
+
+Toolchain trap: VS2005 `cl.exe` exits `0xC0000135` (DLL not found) unless
+`...\Microsoft Visual Studio 8\Common7\IDE` is on `PATH`; `mspdb80.dll` lives
+there, not in `VC\bin`. The verifier prepends that directory.
+
+The Horus-Decompiler / decomp.anything workbench was not installed: `C:` had
+0.29 GB free, the WSL 2 Debian image plus uv/Python and the app need roughly
+3 GB, and the installer has no space check, so it would fail mid-way. With the
+user's approval the lane continued on the bundled `horusrea` guides and the
+installed VS2005 toolset.
+

@@ -1,0 +1,8 @@
+$ python tools\re\verify_match_handlers.py
+(exit 0)
+
+OnSelect    0x444d40  29 bytes  MATCH  relocs=['0x14']
+OnSetCursor 0x444a20  21 bytes  MATCH  relocs=['0x9']
+OnNullBrush 0x444a40  11 bytes  MATCH  relocs=['0x4']
+compiler: Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86
+matched 3/3 functions, 0 failures

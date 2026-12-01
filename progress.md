@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (95/95 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 18:20:27Z
+**Progress: [####################] 100% proven** (98/98 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 19:34:50Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -33,6 +33,7 @@
 | Phase 26: row-id collision, START lifecycle, pk2 import, full Replacer listing | 5 | 5 | 100% |
 | Phase 27: patch-window rendering and archive repair | 4 | 4 | 100% |
 | Phase 28: headline-row hover and the asset inventory | 3 | 3 | 100% |
+| Phase 29: byte-exact native matching lane (MSVC 8.0) | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -208,3 +209,6 @@
 - [2026-12-01 18:16:59Z] DONE T28.2 Record the asset inventory and refresh the docs | evidence: run
 - [2026-12-01 18:17:00Z] DONE T28.3 Redeploy and prove the hover build | evidence: run
 - [2026-12-01 18:20:28Z] HANDOFF written
+- [2026-12-01 19:33:06Z] DONE T29.1 Write the native matching source and prove byte equality | evidence: run
+- [2026-12-01 19:33:18Z] DONE T29.2 Record the matching-lane decision and refresh the docs | evidence: run
+- [2026-12-01 19:34:50Z] DONE T29.3 Prove the sweep and publish | evidence: run

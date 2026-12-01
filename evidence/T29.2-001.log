@@ -1,0 +1,5 @@
+$ python tools\re\verify_docs.py
+(exit 0)
+
+verifiers=23 todo done=22 open=0
+docs consistent

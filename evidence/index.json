@@ -1101,6 +1101,39 @@
       "exit": 0,
       "log": "evidence/T28.3-001.log",
       "out_sha": "3433abd0f5f64475"
+    },
+    {
+      "task": "T29.1",
+      "n": 1,
+      "ts": "2026-12-01 19:33:06Z",
+      "git": "d9709f4",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_match_handlers.py",
+      "exit": 0,
+      "log": "evidence/T29.1-001.log",
+      "out_sha": "65e9dd85fed8d4b0"
+    },
+    {
+      "task": "T29.2",
+      "n": 1,
+      "ts": "2026-12-01 19:33:18Z",
+      "git": "d9709f4",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T29.2-001.log",
+      "out_sha": "d870c1cfcd4607c1"
+    },
+    {
+      "task": "T29.3",
+      "n": 1,
+      "ts": "2026-12-01 19:34:50Z",
+      "git": "d9709f4",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T29.3-001.log",
+      "out_sha": "3433abd0f5f64475"
     }
   ],
   "blocked": {}

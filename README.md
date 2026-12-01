@@ -17,6 +17,7 @@ the original binary can be replaced by this build.
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
+| `native_match` | byte-exact native layouts and handlers for the shipped 32-bit binary (MSVC 8.0 lane) |
 | `tools/re` | verifiers and one-off evidence tools |
 | `tools/pk2` | `pk2_editor.py` (window for the three launcher entries) and `pk2io.py` (archive access, SV.T / DIVISIONINFO.TXT / GATEPORT.TXT codecs) |
 | `task_plan.md`, `findings.md`, `HANDOFF.md`, `.todo.md` | plan with mechanical proofs, evidence notes, session handoff, open work |
@@ -67,6 +68,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 
 | `python tools\re\verify_support.py` | the mid-patch precondition both UI verifiers share (four-case truth table) |
 | `python tools\re\verify_docs.py` | README lists every verifier and keeps the deployment hashes; `.todo.md` still parses |
+| `python tools\re\verify_match_handlers.py` | compiled native handlers are byte-identical to `Silkroad.exe` (MSVC 8.0, `/O2 /GS-`; only the DIR32 IAT slots masked and shape-checked) |
 | `python tools\re\verify_deploy.py` | built launcher/helper match the deployed copies; `GFXFileManager.dll` and the vendor backup untouched |
 | `python tools\re\verify_divisioninfo.py` | `divisioninfo.txt` parsing |
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
@@ -164,6 +166,34 @@ Both directory blocks are saved as `Media.rootblock.bak` / `Media.chainblock.bak
 under `evidence/live-patch-20261201` before any write. New imports use the
 `Pk2Import` helper, which pre-grows the directory area so this cannot recur.
 
+## Native matching lane (MSVC 8.0)
+
+`native_match/` reconstructs the shipped 32-bit launcher byte for byte with the
+compiler that built it: VS2005, linker 8.0, compiler `14.00.50727.762` for x86,
+`/O2 /GS-`. The translation units need no SDK headers; `native_match/context.h`
+declares the imports and the native field offsets (`CWnd::m_hWnd` +0x20,
+`CImgStaticWnd::m_hCursor` +0xa4, `m_selected` +0xd2).
+
+```powershell
+python tools\re\verify_match_handlers.py
+```
+
+The verifier compiles the file, parses the COFF object and compares every
+function with `Silkroad.exe` at its message-map address. The only bytes allowed
+to differ are the four-byte IAT slots in `call dword ptr [__imp_...]`: the
+object leaves them zero with a DIR32 relocation, the image holds the resolved
+address, and the check requires that exact shape. Current matches: `0x444D40`
+(0x464, 29 bytes), `0x444A20` (`WM_SETCURSOR`, 21 bytes) and `0x444A40`
+(0xBC19, 11 bytes). `evidence/matching-handlers/report.json` records the
+compiler banner, the image hash and each per-function result.
+
+The decomp.anything / WSL 2 matching workbench was not installed: the system
+drive had 0.29 GB free and the Debian image plus toolchain needs roughly 3 GB.
+This lane uses the bundled Horus-Decompiler guides with the local VS2005 tools
+instead. `cl.exe` needs
+`...\Microsoft Visual Studio 8\Common7\IDE` on `PATH` for `mspdb80.dll` (without
+it the compiler exits `0xC0000135`); the verifier sets that itself.
+
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
@@ -215,7 +245,7 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–28 are complete and proven (95/95 plan tasks proven, `plan.py verify`
+Phases 1–29 are complete and proven (98/98 plan tasks proven, `plan.py verify`
 clean). The launcher rebuild, the PK2 editor and the live patch flow are
 verified against the serving gateway. The client ends at `SV.T` version 2,
 `verify_patch_transfer.py --final` matches all 60 patched files inside the pk2
@@ -223,5 +253,5 @@ archives, and the deployed binaries are the launcher
 `706F9D4B…9C53CE43` and the helper `41C0056D…29A387DE399`. Notes on the
 headline-row id collision, the headline-row hover plate, the START lifecycle,
 the `sub_40BB50` notification rule, the pk2 import design, the patch-window
-paint and the live timeline are recorded in `findings.md`; `.todo.md` has no
-open requirements.
+paint, the live timeline and the MSVC 8.0 matching lane are recorded in
+`findings.md`; `.todo.md` has no open requirements.
