@@ -1,0 +1,599 @@
+{
+  "events": [
+    "   3.26 SV.T before = 2",
+    "   3.29 SV.T = 1, starting the launcher",
+    "   4.48 TempPath: Map (0 bytes)",
+    "   4.49 TempPath: Music (0 bytes)",
+    "   4.49 TempPath: sro_client.exe (11489280 bytes)",
+    "   5.28 captured Replace.pk 2740 bytes [{'path': '', 'name': 'sro_client.exe'}, {'path': 'Map', 'name': 'object.ifo'}, {'path': 'Music', 'name': 'AsiaMinor_Field.ogg'}, {'path': 'Music', 'name': 'CentralAsia_Field.ogg'}, {'path': 'Music', 'name': 'CentralAsia_Town.ogg'}, {'path': 'Music', 'name': 'EasternEurope_Field.ogg'}, {'path': 'Music', 'name': 'EasternEurope_Town.ogg'}, {'path': 'Music', 'name': 'Jangan_Town.ogg'}, {'path': 'Music', 'name': 'Karakoram_Field.ogg'}, {'path': 'Data\\\\Dungeon', 'name': 'dungeoninfo.txt'}, {'path': 'Particles\\\\Dun', 'name': 'bagh_masin_bronze_light_up.efp'}, {'path': 'Particles\\\\Dun', 'name': 'bagh_masin_gold.efp'}, {'path': 'Data\\\\Dungeon\\\\Boss_dungeon', 'name': 'boss_dungeon.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor01.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor02.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor03.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor04.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor05.dof'}, {'path': 'Data\\\\Dungeon\\\\china', 'name': 'jinsi_floor06.dof'}, {'path': 'Data\\\\Dungeon\\\\etc', 'name': 'gm_event.dof'}, {'path': 'Data\\\\Dungeon\\\\etc', 'name': 'prison.dof'}, {'path': 'Data\\\\Dungeon\\\\Secret_tomb_Bottom', 'name': 'secret_tomb_bottom.dof'}, {'path': 'Data\\\\Dungeon\\\\Secret_tomb_Top', 'name': 'secret_tomb_top.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'Dunhwang_Cv.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'Dunhwang_Cv_Clone.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'event.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'fortress_dungeon.dof'}, {'path': 'Data\\\\Dungeon\\\\wchina', 'name': 'gngwc.dof'}, {'path': 'Data\\\\Dungeon\\\\Arabia\\\\Bagh_mong', 'name': 'bagh_mong_boss.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_anubis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_haro.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_isis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_neith.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R1_Cv', 'name': 'pha_cv_selkis.dof'}, {'path': 'Data\\\\Dungeon\\\\Asiam\\\\R2_Cv', 'name': 'st_seth.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Death', 'name': 'demon_p_altar_death.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Fire', 'name': 'demon_tower_fire.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\ice', 'name': 'demon_tower_ice.dof'}, {'path': 'Data\\\\Dungeon\\\\Demon\\\\Poison', 'name': 'demon_altar_poison.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Hide', 'name': 'hide.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_di.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_uno.dof'}, {'path': 'Data\\\\Dungeon\\\\Jupiter\\\\Piety', 'name': 'piety_boss_upi.dof'}, {'path': 'Data\\\\Dungeon\\\\Property\\\\flame', 'name': 'flame.dof'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'actionwnddata.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_10000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_15000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_20000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_25000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_30000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_35000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_40000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_45000.txt'}, {'path': 'Media\\\\server_dep\\\\silkroad\\\\textdata', 'name': 'characterdata_5000.txt'}]",
+    "   5.44 TempPath: Data (0 bytes)",
+    "   5.44 TempPath: Media (0 bytes)",
+    "   5.44 TempPath: Particles (0 bytes)",
+    "   5.63 helper Replacer.exe started pid 15416",
+    "   5.66 SV.T now 2",
+    "   6.46 relaunched launcher pid 3068",
+    "   7.48 SV.T after = 2",
+    "   7.48 TempPath left: []"
+  ],
+  "manifest": [
+    {
+      "path": "",
+      "name": "sro_client.exe"
+    },
+    {
+      "path": "Map",
+      "name": "object.ifo"
+    },
+    {
+      "path": "Music",
+      "name": "AsiaMinor_Field.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "CentralAsia_Field.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "CentralAsia_Town.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "EasternEurope_Field.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "EasternEurope_Town.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "Jangan_Town.ogg"
+    },
+    {
+      "path": "Music",
+      "name": "Karakoram_Field.ogg"
+    },
+    {
+      "path": "Data\\Dungeon",
+      "name": "dungeoninfo.txt"
+    },
+    {
+      "path": "Particles\\Dun",
+      "name": "bagh_masin_bronze_light_up.efp"
+    },
+    {
+      "path": "Particles\\Dun",
+      "name": "bagh_masin_gold.efp"
+    },
+    {
+      "path": "Data\\Dungeon\\Boss_dungeon",
+      "name": "boss_dungeon.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\china",
+      "name": "jinsi_floor01.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\china",
+      "name": "jinsi_floor02.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\china",
+      "name": "jinsi_floor03.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\china",
+      "name": "jinsi_floor04.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\china",
+      "name": "jinsi_floor05.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\china",
+      "name": "jinsi_floor06.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\etc",
+      "name": "gm_event.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\etc",
+      "name": "prison.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Secret_tomb_Bottom",
+      "name": "secret_tomb_bottom.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Secret_tomb_Top",
+      "name": "secret_tomb_top.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\wchina",
+      "name": "Dunhwang_Cv.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\wchina",
+      "name": "Dunhwang_Cv_Clone.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\wchina",
+      "name": "event.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\wchina",
+      "name": "fortress_dungeon.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\wchina",
+      "name": "gngwc.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Arabia\\Bagh_mong",
+      "name": "bagh_mong_boss.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R1_Cv",
+      "name": "pha_cv.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R1_Cv",
+      "name": "pha_cv_anubis.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R1_Cv",
+      "name": "pha_cv_haro.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R1_Cv",
+      "name": "pha_cv_isis.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R1_Cv",
+      "name": "pha_cv_neith.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R1_Cv",
+      "name": "pha_cv_selkis.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Asiam\\R2_Cv",
+      "name": "st_seth.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Demon\\Death",
+      "name": "demon_p_altar_death.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Demon\\Fire",
+      "name": "demon_tower_fire.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Demon\\ice",
+      "name": "demon_tower_ice.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Demon\\Poison",
+      "name": "demon_altar_poison.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Jupiter\\Hide",
+      "name": "hide.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Jupiter\\Piety",
+      "name": "piety_boss_di.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Jupiter\\Piety",
+      "name": "piety_boss_uno.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Jupiter\\Piety",
+      "name": "piety_boss_upi.dof"
+    },
+    {
+      "path": "Data\\Dungeon\\Property\\flame",
+      "name": "flame.dof"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "actionwnddata.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_10000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_15000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_20000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_25000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_30000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_35000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_40000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_45000.txt"
+    },
+    {
+      "path": "Media\\server_dep\\silkroad\\textdata",
+      "name": "characterdata_5000.txt"
+    }
+  ],
+  "manifest_sha": "CB4B2CF853E0AAF90D80F81890EDEEDB584F7182B8238FB6A712B47C46AC8D6B",
+  "temp_seen": [
+    "Data",
+    "Map",
+    "Media",
+    "Music",
+    "Particles",
+    "Replace.pk",
+    "sro_client.exe"
+  ],
+  "svt": [
+    2
+  ],
+  "relaunched": [
+    3068
+  ],
+  "timeout": false,
+  "first_pid": 17056,
+  "start_during_patch": false,
+  "helper_pid": 15416,
+  "start_after_relaunch": true,
+  "elapsed": 7.46,
+  "helper_seen": true,
+  "helper_done": false,
+  "svt_final": 2,
+  "temp_left": [],
+  "targets": [
+    {
+      "source": "Data/Dungeon/Arabia/Bagh_mong/bagh_mong_boss.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Arabia\\Bagh_mong\\bagh_mong_boss.dof",
+      "state": "ok",
+      "sha": "3BCA92EEC17F64909D202A89DAC5CB676C37DD00E9D4F15822075DB8478D0DE2"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R1_Cv\\pha_cv.dof",
+      "state": "ok",
+      "sha": "F7E3685FF5BF06E48D3ACC7278C6C3B26A913BECD9DCC5F53271B6652BC4B4B8"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_anubis.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R1_Cv\\pha_cv_anubis.dof",
+      "state": "ok",
+      "sha": "149B01B93A0B5095171EFFBF7C300C2B362127ACE111A89BCCFFD40A5338737D"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_haro.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R1_Cv\\pha_cv_haro.dof",
+      "state": "ok",
+      "sha": "56B9016FCDB039C6B202046C31334CA68A28C472E207F6609EE103927D82DCC3"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_isis.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R1_Cv\\pha_cv_isis.dof",
+      "state": "ok",
+      "sha": "222687CD646318046A4A6DF982DE5024B10E384A4A8DD9AC1A456C8C1867A531"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_neith.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R1_Cv\\pha_cv_neith.dof",
+      "state": "ok",
+      "sha": "5AF6648618859A84260DA8655005F49E688F870E24320A44F321087EF1E676C1"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R1_Cv/pha_cv_selkis.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R1_Cv\\pha_cv_selkis.dof",
+      "state": "ok",
+      "sha": "B935FF96C3919D87AC5CF0A2A271430EA34A2C2A8A36EC2EA679880EE7529258"
+    },
+    {
+      "source": "Data/Dungeon/Asiam/R2_Cv/st_seth.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Asiam\\R2_Cv\\st_seth.dof",
+      "state": "ok",
+      "sha": "D1851710F983CD61F9B69E38C51720300113DC0A2A1E9B9DB4B2AD48DB03AE1A"
+    },
+    {
+      "source": "Data/Dungeon/Boss_dungeon/boss_dungeon.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Boss_dungeon\\boss_dungeon.dof",
+      "state": "ok",
+      "sha": "33F15441F94E9752C2C8477DF667003B85434E06F6665E1D807F068418AA1238"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor01.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\china\\jinsi_floor01.dof",
+      "state": "ok",
+      "sha": "CF59867F9E6EA12DDD161A58F893E334BBC03087CAE1D31D6A0C183C11F43300"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor02.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\china\\jinsi_floor02.dof",
+      "state": "ok",
+      "sha": "C5AB0091028E1456C04554D41F2686CE024FACC218FC6AEBB3174652280362AF"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor03.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\china\\jinsi_floor03.dof",
+      "state": "ok",
+      "sha": "696FB224C17EFD7C9CB62DF1A29CA6028272D927AF5BB957D65ECDC6C54AF60A"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor04.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\china\\jinsi_floor04.dof",
+      "state": "ok",
+      "sha": "DD8091B14778AA4156FD2905B10B459FC34B9DEACE738C61D6130FA0F097564E"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor05.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\china\\jinsi_floor05.dof",
+      "state": "ok",
+      "sha": "B6197DD671E9F28E0791FD51A0247AB4F87BCFE4CEE45F5C4994F82AA2C91C9E"
+    },
+    {
+      "source": "Data/Dungeon/china/jinsi_floor06.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\china\\jinsi_floor06.dof",
+      "state": "ok",
+      "sha": "1CC469D6B5468D4C428B491488F6C4503E97AE81B925A840E6233DDE29220F7A"
+    },
+    {
+      "source": "Data/Dungeon/Demon/Death/demon_p_altar_death.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Demon\\Death\\demon_p_altar_death.dof",
+      "state": "ok",
+      "sha": "70C0D07C8D67994574066FD192C04C88B44DA5859B28D2723DF4B5A61469F90C"
+    },
+    {
+      "source": "Data/Dungeon/Demon/Fire/demon_tower_fire.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Demon\\Fire\\demon_tower_fire.dof",
+      "state": "ok",
+      "sha": "74FE4355F16F1E974331ACF14F47A90C26186070E6A36EA6E44CE119C574DDD0"
+    },
+    {
+      "source": "Data/Dungeon/Demon/ice/demon_tower_ice.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Demon\\ice\\demon_tower_ice.dof",
+      "state": "ok",
+      "sha": "E5462B354A0647685E45205728780FF7EEDB4469F8D65F06FCF86A22DFF64923"
+    },
+    {
+      "source": "Data/Dungeon/Demon/Poison/demon_altar_poison.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Demon\\Poison\\demon_altar_poison.dof",
+      "state": "ok",
+      "sha": "3FF72EC0C6BF94788AFE8C2AD56E925550BE067EDD53C3A8DF507375D732C812"
+    },
+    {
+      "source": "Data/Dungeon/dungeoninfo.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\dungeoninfo.txt",
+      "state": "ok",
+      "sha": "749046175FCC7A8A2EF8A4B4BFECF04802E80BC22E1CF7C1C8D016521406ACE5"
+    },
+    {
+      "source": "Data/Dungeon/etc/gm_event.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\etc\\gm_event.dof",
+      "state": "ok",
+      "sha": "C61BEBABB01DF4FAB6BC1953D5B087A4E9607A4A916F8E95C498A3DBD83CB049"
+    },
+    {
+      "source": "Data/Dungeon/etc/prison.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\etc\\prison.dof",
+      "state": "ok",
+      "sha": "8AC124372B2D5E522F5630ADB63EA63DCBD0449C0364B44B63DE6804B3499B9C"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Hide/hide.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Jupiter\\Hide\\hide.dof",
+      "state": "ok",
+      "sha": "8F98F7783BE953C69F130391794412CAC53B8EEC349E21F9ED3564C5D5C7A762"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Piety/piety_boss_di.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Jupiter\\Piety\\piety_boss_di.dof",
+      "state": "ok",
+      "sha": "E3D4C3712D9618C671A9516C00C34E7BB5587BFF5A14B0B5BA0CC754BBB62138"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Piety/piety_boss_uno.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Jupiter\\Piety\\piety_boss_uno.dof",
+      "state": "ok",
+      "sha": "A733187F70119ABE873026D5F319D5603554CAFDAAE33724BB14A844994E03AC"
+    },
+    {
+      "source": "Data/Dungeon/Jupiter/Piety/piety_boss_upi.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Jupiter\\Piety\\piety_boss_upi.dof",
+      "state": "ok",
+      "sha": "2BBA9B889AD63D26A2FA0F1C3BE02832BBA2830A550BEE6A9B34D97B8020D5E7"
+    },
+    {
+      "source": "Data/Dungeon/Property/flame/flame.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Property\\flame\\flame.dof",
+      "state": "ok",
+      "sha": "4BEA3A29BEC36824254D19A435A2F9700E29F42BEC6346754A5035163AEA1BC2"
+    },
+    {
+      "source": "Data/Dungeon/Secret_tomb_Bottom/secret_tomb_bottom.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Secret_tomb_Bottom\\secret_tomb_bottom.dof",
+      "state": "ok",
+      "sha": "33728D649338014097D415C4741C9CAF9CF7DC7783152701B6143627D2FDDDD4"
+    },
+    {
+      "source": "Data/Dungeon/Secret_tomb_Top/secret_tomb_top.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\Secret_tomb_Top\\secret_tomb_top.dof",
+      "state": "ok",
+      "sha": "DED6893CAC6420BDD82F792DC77C2447B8B1BBE3D5912B9C17A2A9CE4647CCBA"
+    },
+    {
+      "source": "Data/Dungeon/wchina/Dunhwang_Cv.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\wchina\\Dunhwang_Cv.dof",
+      "state": "ok",
+      "sha": "7B8F82ED3C45845F5AAEAF5A974E372494CCA2877C92377A01BA989951334D0B"
+    },
+    {
+      "source": "Data/Dungeon/wchina/Dunhwang_Cv_Clone.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\wchina\\Dunhwang_Cv_Clone.dof",
+      "state": "ok",
+      "sha": "95FCD84F7D9538D16D45B10BC18A92709F39710AA73F4C06D5D2FC2B6B08F35C"
+    },
+    {
+      "source": "Data/Dungeon/wchina/event.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\wchina\\event.dof",
+      "state": "ok",
+      "sha": "41C9A0E9D57697DEDFA1DA99439941B17229F144ADD98FBA957B5BF3858EEB4F"
+    },
+    {
+      "source": "Data/Dungeon/wchina/fortress_dungeon.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\wchina\\fortress_dungeon.dof",
+      "state": "ok",
+      "sha": "8DAF85B8D112F93412A446FD328DE0404FBCF61A7D5C5E22C60548B5D96BF1FA"
+    },
+    {
+      "source": "Data/Dungeon/wchina/gngwc.dof",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Data.pk2:Dungeon\\wchina\\gngwc.dof",
+      "state": "ok",
+      "sha": "75E90FB91348ED0C5D82530E9EB3A9BB24F2C1931962EEFE7D1431E7409BFDAA"
+    },
+    {
+      "source": "Map/object.ifo",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Map.pk2:object.ifo",
+      "state": "ok",
+      "sha": "2C85272DD7BEA3639F586CCD9D5ABD4974A633CB0C490A90EE3EACEE5E910629"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/actionwnddata.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\actionwnddata.txt",
+      "state": "ok",
+      "sha": "BCE4F12B844A60CD7CBB5678B80A06C47A3747F49CD1C4A996643C3E7E39140A"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_10000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_10000.txt",
+      "state": "ok",
+      "sha": "E9C7DDA1265DF89663815E69DE198283E68C4DA03C9365243C161D04A92511C4"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_15000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_15000.txt",
+      "state": "ok",
+      "sha": "A4F17DCB86265F1E005781D8E54E468F51D048FAEE03CA8B707E9F32B4EF5F1E"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_20000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_20000.txt",
+      "state": "ok",
+      "sha": "631F41F6A0A2923E6444EA6BEC9733EB16895F13A0F0A9B0E088B75BC68377D9"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_25000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_25000.txt",
+      "state": "ok",
+      "sha": "A236650164A1D568F559FFFC83DA5838F08E0B2DC6BFE8DE12699CA20AE3524D"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_30000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_30000.txt",
+      "state": "ok",
+      "sha": "284B8CE5F02ED67CCB73E9140E1B31AEABD01B9EC71E497019DA22A7E45704A5"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_35000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_35000.txt",
+      "state": "ok",
+      "sha": "B60320EA5BAD6A1273B23BCD38841B56A72B498DD34D792626CD62259B6A9B05"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_40000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_40000.txt",
+      "state": "ok",
+      "sha": "8419531D0399D99B838D0A436353C4597904ABCDE0AC2FD8025DA3D5F377BE61"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_45000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_45000.txt",
+      "state": "ok",
+      "sha": "A987BEAAD4C9D8BCA14B3A18DEA9A87139CEFA456C4F73206046C3980B9EE2AB"
+    },
+    {
+      "source": "Media/server_dep/silkroad/textdata/characterdata_5000.txt",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2:server_dep\\silkroad\\textdata\\characterdata_5000.txt",
+      "state": "ok",
+      "sha": "739563055921A0D3A7EB7638D0B184A5E5CD54F62755A64B3199DED7636BB7E5"
+    },
+    {
+      "source": "Music/AsiaMinor_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:AsiaMinor_Field.ogg",
+      "state": "ok",
+      "sha": "DA38D8A3188929DFC307BDAB11CBAB3915247AA89532504014128D2D9379F1E6"
+    },
+    {
+      "source": "Music/CentralAsia_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:CentralAsia_Field.ogg",
+      "state": "ok",
+      "sha": "99826BF511772E0434524876E5A2361280E431E910BB45820375241D8E28E99F"
+    },
+    {
+      "source": "Music/CentralAsia_Town.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:CentralAsia_Town.ogg",
+      "state": "ok",
+      "sha": "4A4E926A54B88E030F8367AD7C78ED5704ADE4DD18776D3D46193AEBF44E0F5F"
+    },
+    {
+      "source": "Music/EasternEurope_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:EasternEurope_Field.ogg",
+      "state": "ok",
+      "sha": "D66F103B8DC9810AA8383090807381CF52431FC64A200A8A5EC717F88A189DE9"
+    },
+    {
+      "source": "Music/EasternEurope_Town.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:EasternEurope_Town.ogg",
+      "state": "ok",
+      "sha": "A3C875654E788350D33B353EA52BD7A119DD5F1EB3FC333A6FF2CA6743393EC7"
+    },
+    {
+      "source": "Music/Jangan_Town.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:Jangan_Town.ogg",
+      "state": "ok",
+      "sha": "96D6792423CCD73FDBE52179FBC643827F50375FD01E5692687175ED22E07674"
+    },
+    {
+      "source": "Music/Karakoram_Field.ogg",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Music.pk2:Karakoram_Field.ogg",
+      "state": "ok",
+      "sha": "DF42BE89D7EF763886B642F9E1CF7A5084538155187C37176323CFB45F3D2A49"
+    },
+    {
+      "source": "Particles/Dun/bagh_masin_bronze_light_up.efp",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles.pk2:Dun\\bagh_masin_bronze_light_up.efp",
+      "state": "ok",
+      "sha": "744948D2A4ABA7DC05C693E6F9E5DF2D42993D63CCC6F5CF0CBAB4E9659E02B8"
+    },
+    {
+      "source": "Particles/Dun/bagh_masin_gold.efp",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\Particles.pk2:Dun\\bagh_masin_gold.efp",
+      "state": "ok",
+      "sha": "1DA1390977112F6A7576B551D7B6E9DEABCF3F7D9266060C85D19400780CCDEA"
+    },
+    {
+      "source": "sro_client.exe",
+      "dest": "C:\\Users\\ImPro\\Downloads\\Client\\sro_client.exe",
+      "state": "ok",
+      "sha": "EBD1B731121A091B16AF166F7811ABF8FD36A34375334828E84F7350831215A2"
+    }
+  ],
+  "targets_bad": 0
+}

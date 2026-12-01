@@ -144,8 +144,8 @@ def main() -> int:
         write_text(client / "sub" / "b.txt", b"old-b")
         write_text(client / "c.txt", b"old-c")
         write_text(client / "TempPath" / "a.txt", b"new-a")
-        write_text(client / "TempPath" / "b.txt", b"new-b")
-        write_text(client / "TempPath" / "c.txt", b"new-c")
+        write_text(client / "TempPath" / "sub" / "b.txt", b"new-b")
+        write_text(client / "TempPath" / "sub" / "c.txt", b"new-c")
         write_text(client / "TempPath" / "Replacer.exe", b"stub-replacer")
         write_text(
             client / "TempPath" / "Replace.pk",
@@ -176,8 +176,8 @@ def main() -> int:
         check((client / "c.txt").read_bytes() == b"old-c",
               "empty path keeps the previous record's directory")
         check(not (client / "TempPath" / "a.txt").exists(), "root source moved out of TempPath")
-        check(not (client / "TempPath" / "b.txt").exists(), "subdirectory source moved out of TempPath")
-        check(not (client / "TempPath" / "c.txt").exists(),
+        check(not (client / "TempPath" / "sub" / "b.txt").exists(), "subdirectory source moved out of TempPath")
+        check(not (client / "TempPath" / "sub" / "c.txt").exists(),
               "final record's source moved out of TempPath")
         check((client / "TempPath" / "Replacer.exe").read_bytes() == b"stub-replacer",
               "Replacer.exe record filtered case-insensitively")
@@ -254,6 +254,42 @@ def main() -> int:
                   "helper skipped the manifest's Replacer.exe record")
             check(not (writer_client / "TempPath" / "Replace.pk").exists(),
                   "writer manifest removed after success")
+
+        # Archive import: an archive-backed record is written into Data.pk2 by
+        # the helper instead of being moved out as a loose file.
+        archive_client = work / "archive_client"
+        archive_client.mkdir()
+        shutil.copyfile(DLL, archive_client / "GFXFileManager.dll")
+        shutil.copyfile(STUB, archive_client / "Silkroad.exe")
+        make_archive(archive_client / "Media.pk2", DLL)
+        with Pk2(archive_client / "Media.pk2", DLL) as pk2:
+            pk2.reopen(writable=True)
+            pk2.write("SV.T", encode_svt(OLD_VERSION))
+        make_archive(archive_client / "Data.pk2", DLL)
+        with Pk2(archive_client / "Data.pk2", DLL) as pk2:
+            pk2.reopen(writable=True)
+            pk2.write("Dungeon\\x.dof", b"old-dof")
+        write_text(archive_client / "TempPath" / "Data" / "Dungeon" / "x.dof", b"new-dof")
+        write_text(archive_client / "TempPath" / "Replace.pk",
+                   make_package([("Data\\Dungeon", "x.dof")]))
+
+        process = subprocess.Popen(
+            f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {archive_client}")
+        try:
+            code = process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+            check(False, "archive helper finished within 60 s")
+        else:
+            check(code == 0, f"archive helper exit code {code}")
+            with Pk2(archive_client / "Data.pk2", DLL) as pk2:
+                entry = pk2.read("Dungeon\\x.dof")
+            check(entry == b"new-dof", "helper imported the payload into Data.pk2")
+            check(not (archive_client / "TempPath" / "Data" / "Dungeon" / "x.dof").exists(),
+                  "archive source removed from TempPath")
+            check(not (archive_client / "Data" / "Dungeon" / "x.dof").exists(),
+                  "no loose archive payload written")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

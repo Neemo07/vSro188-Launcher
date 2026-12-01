@@ -6,8 +6,12 @@
 #include "ReplacerUi.h"
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <string>
+#include <vector>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -19,6 +23,12 @@
 
 namespace replacer {
 namespace {
+
+std::string FormatText(const char* format, const char* path) {
+    char buffer[1024]{};
+    std::snprintf(buffer, sizeof(buffer), format, path, 0);
+    return buffer;
+}
 
 using CreateObjectFn = std::int32_t(__stdcall*)(std::int32_t, IFileManager**, std::int32_t);
 using ReleaseObjectFn = std::int32_t(__stdcall*)(IFileManager*);
@@ -135,6 +145,54 @@ bool WriteClientVersion(const std::string& clientDir, std::uint16_t version, IRe
     std::uint32_t written = 0;
     const bool ok = files->Write(handle, blob.data(), static_cast<std::uint32_t>(blob.size()), &written) != 0;
     files->Close(handle);
+    return ok;
+}
+
+bool ImportFileIntoArchive(const std::string& clientDir, const std::string& archiveName,
+                           const std::string& innerPath, const std::string& sourcePath,
+                           IReplacerUi& ui) {
+    std::ifstream input(sourcePath, std::ios::binary);
+    if (!input) {
+        ui.Message(FormatText(texts::kDamagedTemp, sourcePath.c_str()), texts::kCaption,
+                   EMessageIcon::Error);
+        return false;
+    }
+    std::vector<char> bytes((std::istreambuf_iterator<char>(input)),
+                            std::istreambuf_iterator<char>());
+
+    GfxFileManager gfx;
+    if (!gfx.Load(clientDir + "\\GFXFileManager.dll")) {
+        ui.Message(texts::kLoadGfx, texts::kCaption, EMessageIcon::Error);
+        return false;
+    }
+    IFileManager* files = gfx.CreateObject();
+    if (!files) {
+        ui.Message(texts::kDamagedMedia, texts::kCaption, EMessageIcon::Error);
+        return false;
+    }
+
+    const std::string archivePath = clientDir + "\\" + archiveName;
+    if (!files->OpenContainer(archivePath.c_str(), "169841", 1)) {
+        ui.Message(texts::kDamagedMedia, texts::kCaption, EMessageIcon::Error);
+        return false;
+    }
+
+    const std::int32_t handle =
+        files->Create(innerPath.c_str(), static_cast<std::uint32_t>(bytes.size()));
+    if (handle < 0) {
+        ui.Message(FormatText(texts::kReplaceFailed, archivePath.c_str()), texts::kCaption,
+                   EMessageIcon::Error);
+        return false;
+    }
+    std::uint32_t written = 0;
+    const bool ok = files->Write(handle, bytes.data(), static_cast<std::uint32_t>(bytes.size()),
+                                 &written) != 0 &&
+                    written == bytes.size();
+    files->Close(handle);
+    if (!ok) {
+        ui.Message(FormatText(texts::kReplaceFailed, archivePath.c_str()), texts::kCaption,
+                   EMessageIcon::Error);
+    }
     return ok;
 }
 

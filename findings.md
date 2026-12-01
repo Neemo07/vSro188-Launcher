@@ -1111,3 +1111,98 @@ client ends at `SV.T` version 2 with `Media.pk2` at 887,149,864 bytes
 (`95830CE57D9696AB6886CE135CC4C4FF69996E7C18A01B8C0F9FB6BAF4850A00` after the
 restart proof rewrote the packed version entry) and `sro_client.exe` at
 `EBD1B731121A091B16AF166F7811ABF8FD36A34375334828E84F7350831215A2`.
+
+## Phase 26: headline-row exit, START lifecycle, pk2 import, full Replacer listing (2026-12-01)
+
+### Headline rows ended the dialog (root cause proven)
+The four headline rows were created with control ids 0..3. MFC routes
+`WM_COMMAND` from id 1/2 to `OnOK`/`OnCancel`, so clicking the two middle rows
+ended the launcher: row 1 exited with code 0, row 2 with code 1 (captured in
+the pre-fix probe runs). The fix gives every row an id from
+`kHeadlineRowIdBase = 0xE900`, far above the dialog reserved range.
+`tools/re/probe_article_click.py` clicks all four rows in a live launcher and
+fails if any click ends the process; `evidence/article-click/report.json`
+(SHA-256 `E236D4EC736F3CABFBD00ED069A4029075E88272B9EB4A60438C1B20D6738ABE`)
+shows `exit_after: null` for rows 4/3/2/1. The repeated-middle-click sequence
+(`build/probe_seq.py`) also keeps the launcher alive.
+
+### START button lifecycle (native parity)
+Native anchors: `sub_4346C0` creates the start button (`this+468`, spec 1005,
+`start.dat`) hidden; `sub_437730` shows it only after the DirectX gate and
+posts 0x13F1/1; `sub_4351D0` (OnStart) hides it again; the 0x13F1 case 2
+(download init) keeps it hidden during a patch. The port now mirrors that:
+hidden at creation, shown only by the 0x13F1 case-1 DirectX gate, hidden by
+`OnStart` and left hidden while a patch runs. The live probe records
+`start_during_patch` (start-button id 1000 visibility while payloads stage)
+and `start_after_relaunch`; the passing run reports `False`/`True`.
+
+### Native notification rule (sub_40BB50, Silkroad.exe.c:11850)
+After the article list (0x13F4) the native client posts 0x13F1/2 with the
+target version when the patch session is prepared (+345), otherwise 0x13F1/1
+so the launcher runs the DirectX gate. The port mirrors this in
+`OnMsgArticleList`, and the `locale == 2` gates in `OnMsgPatchInfo` were
+removed - they were port artifacts, not native behaviour.
+
+### DirectX gate
+`sub_4331C0` asks the DxDiag COM provider; `sub_4338F0` parses the registry
+`Version` string as its fallback. The port reads
+`HKLM\SOFTWARE\Microsoft\DirectX` `Version` (WOW6432Node fallback) and accepts
+9.0b or newer (`4.09.00.0902`+) or any 4.10+; this machine reports
+`4.09.00.0904` (9.0c) and shows START.
+
+### RequestShardList aborts a patch (Error Code(4))
+`CClientNet::RequestShardList()` (0x004C93A0) queues internal 0x2F01, whose
+handler `OnMsgCertStepA` destroys the gateway session and reconnects to the
+agent. Calling it from the download-init path killed the patch mid-run with
+`Failed to patch. Please try again. [Error Code(4)]`. The call is removed from
+case 2; nothing in the patch flow may switch to the Agent server.
+
+### pk2 import (user-directed extension over the vendor helper)
+The vendor Replacer never imports into pk2: its decompilation shows only
+`MoveFileA` replacements plus the SV.T writer `sub_403980`. The port now:
+1. the launcher stages every non-packed payload under `TempPath\<relative
+   path>` (nested paths included, separator fixed after the first live run
+   produced `TempPath\Data\Dungeon<name>`) and writes each record's `szPath`
+   into Replace.pk ("." normalized to empty);
+2. the helper imports a record whose first path component matches an existing
+   `<Component>.pk2` (Data/Media/Music/Particles/Map) through
+   `GFXFileManager.dll` (mode 1, 0x1007, password `169841`) and moves the rest
+   loose;
+3. after the run the helper prunes the empty staging tree
+   (`PruneStagingTree`), so `TempPath` ends empty like the native flow.
+`sro_client.exe` stays loose and the packed `SV.T` entry is written into
+`Media.pk2` as before. `Replacer.exe.vendor` decompile confirms the vendor
+never does this; this is an intentional extension.
+
+### Live proof (evidence/live-patch-20261201)
+Final passing run: elapsed 4.01 s, `SV.T` 2 -> 1 -> 2, `Replace.pk` captured
+at 2740 bytes (SHA-256 `CB4B2CF853E0AAF90D80F81890EDEEDB584F7182B8238FB6A712B
+47C46AC8D6B`, 55 records with paths), helper pid seen, 55/55 targets `ok`,
+`targets_bad=0`, `temp_left=[]`, `start_during_patch=False`,
+`start_after_relaunch=True`, final `SV.T` 2. report.json SHA-256
+`585BABD243E376AA8990FAEDC01E1AFE1A8B2A94FEF3B5877E3F483A3E2938EF`.
+`verify_patch_transfer.py --final` reads archive entries: 55 checked, 0
+missing, 0 mismatch; the loose `Data/Music/Particles/Map/Media\server_dep`
+trees are gone and the client root holds only `original 32x`, `Setting`,
+`TempPath`.
+
+### Deployed hashes
+Launcher `DB908971087EBCF8475DCC3E6E8754D8E40F9039F68E19BA268C792C8DEE0877`
+(529,408 bytes), helper `89FB5A4D79F30F20D11396BF7F12478FF166F8FCD985C310D8B6
+7248DAACF10E` (254,976 bytes); protected hashes unchanged: `GFXFileManager.dll`
+`E5943B31...33DC`, `silkcfg.dat` `B0D83206...121D08`, `Replacer.exe.vendor`
+`B568F205...E9BF`.
+
+### Probe reliability lessons
+Closing the launcher hands off to the helper which relaunches it, so the probe
+settles until no Silkroad/Replacer process remains before touching
+`Media.pk2`; an interrupted run leaves `SV.T` at 1 and the launcher holds
+`Media.pk2` locked. Replace.pk is captured by a 2 ms watcher thread because
+the helper deletes it within a few hundred milliseconds.
+
+### Full vendor Replacer listing
+`Replacer.full.c` (repo root, 1.54 MB, 53,877 lines) is a complete Hex-Rays
+9.1 headless dump of `Replacer.exe.i64`: 1880 of 1881 functions in address
+order. The only exception is `ExFilterRethrow` @ 0x428735, an assembly-only
+MSVC CRT helper with no decompilable body. It complements the annotated
+`Replacer.exe.c` (406 functions) used for the port.

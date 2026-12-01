@@ -930,22 +930,82 @@
       "out_sha": "94b084782174c5ff"
     },
     {
-      "task": "T22.1",
+      "task": "T26.1",
       "n": 1,
-      "ts": "2026-11-30 20:31:37Z",
-      "git": "1ebc491",
+      "ts": "2026-12-01 04:10:22Z",
+      "git": "9c0217c",
+      "kind": "run",
+      "cmd": "python tools\\re\\probe_article_click.py",
+      "exit": 0,
+      "log": "evidence/T26.1-001.log",
+      "out_sha": "63726f6add4c4597"
+    },
+    {
+      "task": "T26.3",
+      "n": 1,
+      "ts": "2026-12-01 04:10:24Z",
+      "git": "9c0217c",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_replacer_port.py",
+      "exit": 0,
+      "log": "evidence/T26.3-001.log",
+      "out_sha": "c211a0596f165e30"
+    },
+    {
+      "task": "T26.4",
+      "n": 1,
+      "ts": "2026-12-01 04:10:25Z",
+      "git": "9c0217c",
+      "kind": "file",
+      "path": "Replacer.full.c",
+      "sha256": "f2227a783a10655a"
+    },
+    {
+      "task": "T26.2",
+      "n": 1,
+      "ts": "2026-12-01 04:10:28Z",
+      "git": "9c0217c",
+      "kind": "file",
+      "path": "evidence/live-patch-20261201/report.json",
+      "sha256": "680c60fc53deb703"
+    },
+    {
+      "task": "T22.1",
+      "n": 2,
+      "ts": "2026-12-01 04:10:33Z",
+      "git": "9c0217c",
       "kind": "file",
       "path": "findings.md",
-      "sha256": "482d7151d41cd415"
+      "sha256": "131afcf8ec43ebcd"
     },
     {
       "task": "T14.1",
       "n": 3,
-      "ts": "2026-11-30 20:31:38Z",
-      "git": "1ebc491",
+      "ts": "2026-12-01 04:13:35Z",
+      "git": "9c0217c",
       "kind": "file",
       "path": "README.md",
-      "sha256": "9abf6ce3b680b50f"
+      "sha256": "0d089a0addab543b"
+    },
+    {
+      "task": "T22.1",
+      "n": 2,
+      "ts": "2026-12-01 04:13:36Z",
+      "git": "9c0217c",
+      "kind": "file",
+      "path": "findings.md",
+      "sha256": "131afcf8ec43ebcd"
+    },
+    {
+      "task": "T26.5",
+      "n": 1,
+      "ts": "2026-12-01 04:13:41Z",
+      "git": "9c0217c",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T26.5-001.log",
+      "out_sha": "f8ce29d27e6efd74"
     }
   ],
   "blocked": {}

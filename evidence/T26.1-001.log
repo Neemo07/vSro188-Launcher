@@ -1,0 +1,7 @@
+$ python tools\re\probe_article_click.py
+(exit 0)
+
+{"index": 0, "caption": "11.29 Test 4", "exit_before": null, "exit_after": null, "article": null}
+{"index": 1, "caption": "11.29 Test 3", "exit_before": null, "exit_after": null, "article": null}
+{"index": 2, "caption": "11.29 Test 2", "exit_before": null, "exit_after": null, "article": null}
+{"index": 3, "caption": "11.29 Test 1", "exit_before": null, "exit_after": null, "article": null}

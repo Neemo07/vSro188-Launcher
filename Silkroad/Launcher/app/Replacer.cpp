@@ -71,9 +71,10 @@ void WriteU32(std::ofstream& out, uint32_t value) {
 
 } // namespace
 
-// sub_43F9A0: [1], then [2][pathLen=0][fileLen][file + NUL] for every loose
-// root-level patch file, then [3]. The helper sub_404680 consumes that layout
-// and moves each file from TempPath to the client directory.
+// sub_43F9A0: [1], then [2][pathLen][path + NUL][fileLen][file + NUL] for every
+// non-packed patch file, then [3]. The path field carries the record's szPath
+// (empty for root files), so the helper knows which archive the staged file
+// belongs to.
 bool WriteReplacePackage(const std::string& clientRoot,
                          const std::list<DownloadPatchFile*>& files) {
     const std::string path = clientRoot + "\\TempPath\\Replace.pk";
@@ -85,15 +86,24 @@ bool WriteReplacePackage(const std::string& clientRoot,
 
     out.put(1);
     for (const DownloadPatchFile* file : files) {
-        if (file == nullptr || file->packedFlag != 0 || file->dirPath[0] != '\0') {
+        if (file == nullptr || file->packedFlag != 0) {
             continue;
         }
+        const char* dir = file->dirPath;
+        if (std::strcmp(dir, ".") == 0) {
+            dir = "";
+        }
+        const std::size_t dirLength = std::strlen(dir);
         std::size_t length = 0;
         while (length < sizeof(file->fileName) && file->fileName[length] != '\0') {
             ++length;
         }
         out.put(2);
-        WriteU32(out, 0);
+        WriteU32(out, static_cast<uint32_t>(dirLength));
+        if (dirLength != 0) {
+            out.write(dir, static_cast<std::streamsize>(dirLength));
+            out.put('\0');
+        }
         WriteU32(out, static_cast<uint32_t>(length));
         if (length != 0) {
             out.write(file->fileName, static_cast<std::streamsize>(length));

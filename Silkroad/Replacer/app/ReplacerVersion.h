@@ -23,4 +23,13 @@ bool BuildClientVersionBlob(std::uint16_t version,
 // "Failed to write updated version." message, exactly like sub_403980.
 bool WriteClientVersion(const std::string& clientDir, std::uint16_t version, IReplacerUi& ui);
 
+// Writes a staged patch file into <clientDir>\<archiveName> under innerPath
+// through GFXFileManager.dll (same mode/password as the SV.T writer). The
+// archive is created when missing? No: the caller only selects an archive that
+// already exists next to the client. Returns false after showing the archive
+// message when the DLL, the archive or the entry cannot be written.
+bool ImportFileIntoArchive(const std::string& clientDir, const std::string& archiveName,
+                           const std::string& innerPath, const std::string& sourcePath,
+                           IReplacerUi& ui);
+
 } // namespace replacer

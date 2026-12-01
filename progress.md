@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (83/83 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-11-30 20:32:21Z
+**Progress: [####################] 100% proven** (88/88 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 04:13:42Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -30,6 +30,7 @@
 | Phase 23: Replacer UI and resource parity | 3 | 3 | 100% |
 | Phase 24: Reported interaction and patch-pipeline defects | 3 | 3 | 100% |
 | Phase 25: Article scroll proof and live patch handoff | 4 | 4 | 100% |
+| Phase 26: row-id collision, START lifecycle, pk2 import, full Replacer listing | 5 | 5 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -180,3 +181,11 @@
 - [2026-11-30 20:31:37Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
 - [2026-11-30 20:31:38Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
 - [2026-11-30 20:31:49Z] HANDOFF written
+- [2026-12-01 04:10:22Z] DONE T26.1 Fix the headline-row dialog exit | evidence: run
+- [2026-12-01 04:10:24Z] DONE T26.3 Import patched files into the pk2 archives | evidence: run
+- [2026-12-01 04:10:25Z] DONE T26.4 Decompile the whole vendor Replacer | evidence: file
+- [2026-12-01 04:10:28Z] DONE T26.2 Port the native START lifecycle and notification rule | evidence: file
+- [2026-12-01 04:10:33Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-12-01 04:13:36Z] DONE T14.1 Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | evidence: file
+- [2026-12-01 04:13:36Z] DONE T22.1 Map the vendor helper into the native tree map and record its contract | evidence: file
+- [2026-12-01 04:13:42Z] DONE T26.5 Refresh docs, sweep the verifiers and publish | evidence: run

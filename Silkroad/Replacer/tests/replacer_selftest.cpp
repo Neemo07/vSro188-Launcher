@@ -287,6 +287,7 @@ void TestApplyReplacements() {
     TempDir temp;
     const std::string client = temp.path.string();
     fs::create_directories(temp.path / "TempPath");
+    fs::create_directories(temp.path / "TempPath" / "sub");
     fs::create_directories(temp.path / "sub");
 
     RecordingUi ui;
@@ -295,7 +296,7 @@ void TestApplyReplacements() {
 
     WriteText(temp.path / "TempPath" / "a.txt", "new-a");
     WriteText(temp.path / "a.txt", "old-a");
-    WriteText(temp.path / "TempPath" / "b.txt", "new-b");
+    WriteText(temp.path / "TempPath" / "sub" / "b.txt", "new-b");
     WriteText(temp.path / "sub" / "b.txt", "old-b");
 
     SReplacePackage package;
@@ -307,7 +308,7 @@ void TestApplyReplacements() {
               std::vector<std::uint8_t>({'n', 'e', 'w', '-', 'b'}),
           "subdirectory destination replaced");
     Check(!fs::exists(temp.path / "TempPath" / "a.txt"), "root source moved");
-    Check(!fs::exists(temp.path / "TempPath" / "b.txt"), "subdirectory source moved");
+    Check(!fs::exists(temp.path / "TempPath" / "sub" / "b.txt"), "subdirectory source moved");
     Check(ui.progress.size() == 2 && ui.progress[0] == std::make_pair<std::size_t, std::size_t>(1, 2),
           "progress is one-based");
 
@@ -441,6 +442,82 @@ bool ReadArchiveVersion(const fs::path& archive, std::uint32_t& version, std::ui
     files->CloseContainer();
     GFXDllReleaseObject(files);
     return ok;
+}
+
+bool WriteArchiveEntry(const fs::path& archive, const std::string& name,
+                       const std::vector<std::uint8_t>& bytes) {
+    IFileManager* files = nullptr;
+    if (GFXDllCreateObject(1, &files, 0x1007) != 0 || !files) {
+        return false;
+    }
+    bool ok = files->OpenContainer(archive.string().c_str(), "169841", 1) != 0;
+    if (ok) {
+        const std::int32_t handle =
+            files->Create(name.c_str(), static_cast<std::uint32_t>(bytes.size()));
+        std::uint32_t written = 0;
+        ok = handle >= 0 &&
+             files->Write(handle, bytes.data(), static_cast<std::uint32_t>(bytes.size()),
+                          &written) != 0;
+        if (handle >= 0) {
+            files->Close(handle);
+        }
+    }
+    files->CloseContainer();
+    GFXDllReleaseObject(files);
+    return ok;
+}
+
+bool ReadArchiveEntry(const fs::path& archive, const std::string& name,
+                      std::vector<std::uint8_t>& bytes) {
+    IFileManager* files = nullptr;
+    if (GFXDllCreateObject(1, &files, 0x1007) != 0 || !files) {
+        return false;
+    }
+    bool ok = files->OpenContainer(archive.string().c_str(), "169841", 0) != 0;
+    if (ok) {
+        const std::int32_t handle = files->Open(name.c_str(), 0x80000000u, 0);
+        ok = handle >= 0;
+        if (ok) {
+            const std::uint32_t size = files->GetFileSize(handle, nullptr);
+            bytes.resize(size);
+            std::uint32_t read = 0;
+            ok = files->Read(handle, bytes.data(), size, &read) != 0 && read == size;
+            files->Close(handle);
+        }
+    }
+    files->CloseContainer();
+    GFXDllReleaseObject(files);
+    return ok;
+}
+
+void TestArchiveImport() {
+    TempDir temp;
+    const fs::path client = temp.path / "client";
+    fs::create_directories(client);
+    fs::copy_file(ModuleDir() / "GFXFileManager.dll", client / "GFXFileManager.dll",
+                  fs::copy_options::overwrite_existing);
+    Check(CreateArchive(client / "Data.pk2", 1), "create test Data.pk2");
+    Check(WriteArchiveEntry(client / "Data.pk2", "Dungeon\\x.dof", {'o', 'l', 'd'}),
+          "seed archive entry");
+    fs::create_directories(client / "TempPath" / "Data" / "Dungeon");
+    WriteText(client / "TempPath" / "Data" / "Dungeon" / "x.dof", "new-dof");
+
+    RecordingUi ui;
+    SUpdateHooks hooks;
+    hooks.sleep = [](unsigned) {};
+    SReplacePackage package;
+    package.records = {{"Data\\Dungeon", "x.dof"}};
+    Check(replacer::ApplyReplacements(client.string(), package, ui, hooks),
+          "archive record applied");
+    std::vector<std::uint8_t> entry;
+    Check(ReadArchiveEntry(client / "Data.pk2", "Dungeon\\x.dof", entry),
+          "read the archive entry back");
+    Check(entry == std::vector<std::uint8_t>({'n', 'e', 'w', '-', 'd', 'o', 'f'}),
+          "archive entry replaced");
+    Check(!fs::exists(client / "TempPath" / "Data" / "Dungeon" / "x.dof"),
+          "archive source removed from TempPath");
+    Check(!fs::exists(client / "Data" / "Dungeon" / "x.dof"), "no loose copy written");
+    Check(ui.messages.empty(), "archive import has no message boxes");
 }
 
 void PrepareClient(const fs::path& client, std::uint16_t version) {
@@ -578,6 +655,7 @@ int main() {
     TestVersionBlob();
     TestPackageParser();
     TestApplyReplacements();
+    TestArchiveImport();
     TestWriteClientVersion();
     TestRunUpdate();
 

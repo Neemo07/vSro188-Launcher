@@ -52,10 +52,11 @@ non-zero otherwise.
 | `python tools\re\verify_article.py` | headline rows, captions, article page rendering |
 | `python tools\re\verify_article_wire.py` | `0xA104` payload parsing (fixture) |
 | `python tools\re\verify_patch_transfer.py` | patch transfer: optional `--run` executes a real patch, then compares every payload by SHA-256 and asserts a second launch does not re-patch |
-| `python tools\re\probe_live_patch.py` | one live 2→1→2 patch run: stages the root file, captures `Replace.pk`, waits for the helper relaunch and checks all 55 patched files |
+| `python tools\re\probe_live_patch.py` | one live 2→1→2 patch run: stages the root file, captures `Replace.pk`, checks START stays hidden while patching and returns after the relaunch, and checks all 55 patched files inside the pk2 archives |
 | `python tools\re\verify_replacer.py` | relaunch argument list: drops the gateway, answers both prompts and checks the stub helper received the native argv |
 | `python tools\re\verify_restart.py` | production relaunch: the shipped `Replacer.exe` restarts the launcher, and the relaunched client requests no patch |
-| `python tools\re\verify_replacer_port.py` | sandbox run of the x64 helper: Replace.pk pipeline, native trailing-record skip, `client.exe` removal, `SV.T` rewrite and relaunch |
+| `python tools\re\verify_replacer_port.py` | sandbox run of the x64 helper: Replace.pk pipeline, native trailing-record skip, `client.exe` removal, `SV.T` rewrite, relaunch, and the pk2 archive-import leg |
+| `python tools\re\probe_article_click.py` | clicks all four headline rows in a live launcher and fails if any click ends the process |
 | `python tools\re\verify_replacer_resources.py` | the built helper carries the vendor dialog 100/102, string table 7, icon set and manifest byte for byte |
 | `python tools\re\verify_patch_failure.py` | interrupted transfer reports `[Error Code(4)]` and the launcher exits |
 | `python tools\re\verify_launcher_texts.py` | every `UILM_MSG_*` key resolves and matches a native reference |
@@ -101,7 +102,8 @@ Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
 The vendor `Replacer.exe` was 32-bit while the client carries a 64-bit
 `GFXFileManager.dll`, so the vendor helper could not complete its `SV.T` step.
 The x64 port is now deployed as `C:\Users\ImPro\Downloads\Client\Replacer.exe`
-(sha256 `FFD7B602729ED7E015676460773D61EF4B3ADD11A8DAEA10A0480194B5AB1FA6`);
+(sha256 `89FB5A4D79F30F20D11396BF7F12478FF166F8FCD985C310D8B67248DAACF10E`,
+254,976 bytes);
 the original vendor binary is kept beside it as `Replacer.exe.vendor`
 (sha256 `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`).
 `verify_restart.py` proves the live path: both retry prompts, the helper
@@ -109,6 +111,20 @@ starting the launcher again and the relaunched client requesting no patch.
 `verify_replacer_port.py` also feeds the helper a manifest written by the
 launcher's own `WriteReplacePackage` (`launcher_selftest --make-replace-pk`), so
 the patch handoff is proven writer to reader in a throwaway tree.
+
+Unlike the vendor helper, the port imports archive-backed payloads into the
+pk2 containers: the launcher stages every non-packed file under
+`TempPath\<relative path>` and records its path in `Replace.pk`; the helper
+routes each record whose first path component matches `Data/Media/Music/
+Particles/Map` into the matching `<Component>.pk2` through
+`GFXFileManager.dll` (mode 1, 0x1007, password `169841`), moves the rest loose,
+and prunes the empty staging tree afterwards. `sro_client.exe` stays loose and
+the packed `SV.T` entry is written into `Media.pk2` as before.
+
+The complete vendor decompilation lives in `Replacer.full.c` (Hex-Rays 9.1,
+1880/1881 functions in address order; `ExFilterRethrow` @ 0x428735 is an
+assembly-only CRT helper). `Replacer.exe.c` keeps the annotated subset used
+for the port.
 
 ## PK2 launcher-entry editor
 
@@ -131,8 +147,10 @@ through a fresh handle. `--restore` puts those bytes back.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `E1E18EA2076B601B86B6840F054213D71E08F1D4CEA4B5830A77D0ABDBBE94A7`,
-  528,384 bytes).
+  (current build `DB908971087EBCF8475DCC3E6E8754D8E40F9039F68E19BA268C792C8DEE0877`,
+  529,408 bytes) and `...\Replacer.exe`
+  (`89FB5A4D79F30F20D11396BF7F12478FF166F8FCD985C310D8B67248DAACF10E`,
+  254,976 bytes).
 - Never overwrite `GFXFileManager.dll`
   (sha256 `E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`).
 - `silkcfg.dat` (23 bytes, sha256 `B0D83206…121D08`) must be restored after any
@@ -177,11 +195,12 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–25 are complete and proven (83/83 plan tasks). The launcher rebuild,
-the PK2 editor and the live patch flow are verified against the serving
-gateway. The client ends at `SV.T` version 2, `verify_patch_transfer.py --final`
-matches all 55 patched files, and the deployed binaries are the launcher
-`E1E18EA2…BBE94A7` and the helper `FFD7B602…B1FA6`. Notes on intentionally
-dead native code (`LauncherReview.dat`), the reserved `0x6004` dword, the
-article scrollbar proof and the `0x13F8` helper handoff are recorded in
+Phases 1–26 are complete and proven (87/87 plan tasks proven, `plan.py verify`
+clean). The launcher rebuild, the PK2 editor and the live patch flow are
+verified against the serving gateway. The client ends at `SV.T` version 2,
+`verify_patch_transfer.py --final` matches all 55 patched files inside the pk2
+archives, and the deployed binaries are the launcher
+`DB908971…2C8DEE0877` and the helper `89FB5A4D…248DAACF10E`. Notes on the
+headline-row id collision, the START lifecycle, the `sub_40BB50` notification
+rule, the pk2 import design and the live timeline are recorded in
 `findings.md`; `.todo.md` has no open requirements.

@@ -7,6 +7,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -40,6 +41,83 @@ std::string Format(const char* format, ...) {
 
 std::string Join(const std::string& left, const std::string& right) {
     return left + "\\" + right;
+}
+
+// Replace.pk paths arrive as the server's szPath ("Data\Dungeon", "Music", or
+// "." for the client root). Normalize separators so the helper can map them.
+std::string NormalizeRelative(std::string path) {
+    for (char& c : path) {
+        if (c == '/') {
+            c = '\\';
+        }
+    }
+    while (!path.empty() && path.front() == '\\') {
+        path.erase(path.begin());
+    }
+    while (!path.empty() && path.back() == '\\') {
+        path.pop_back();
+    }
+    return path == "." ? std::string() : path;
+}
+
+// A record path whose first component names an archive in the client root is
+// imported into that archive; everything else stays a loose file.
+bool SplitArchiveTarget(const std::string& clientDir, const std::string& recordPath,
+                        std::string& archiveName, std::string& innerPath) {
+    const std::string path = NormalizeRelative(recordPath);
+    if (path.empty()) {
+        return false;
+    }
+    const std::size_t slash = path.find('\\');
+    const std::string mount = slash == std::string::npos ? path : path.substr(0, slash);
+    if (_stricmp(mount.c_str(), "TempPath") == 0) {
+        return false;
+    }
+    const std::string candidate = Join(clientDir, mount + ".pk2");
+    if (!FileExists(candidate)) {
+        return false;
+    }
+    archiveName = mount + ".pk2";
+    innerPath = slash == std::string::npos ? std::string() : path.substr(slash + 1);
+    return true;
+}
+
+bool DeleteWithRetries(const std::string& path, const SUpdateHooks& hooks, DWORD& lastError) {
+    if (::DeleteFileA(path.c_str())) {
+        return true;
+    }
+    lastError = ::GetLastError();
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        ::SetFileAttributesA(path.c_str(), FILE_ATTRIBUTE_ARCHIVE);
+        if (::DeleteFileA(path.c_str())) {
+            return true;
+        }
+        lastError = ::GetLastError();
+        if (hooks.sleep) {
+            hooks.sleep(500);
+        }
+    }
+    return false;
+}
+
+// The staged tree exists only for the import; empty directories are removed so
+// TempPath ends up empty the way the root-only native flow leaves it.
+void PruneStagingTree(const std::string& clientDir) {
+    std::error_code ec;
+    const std::filesystem::path staging = std::filesystem::path(clientDir) / "TempPath";
+    std::vector<std::filesystem::path> directories;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(staging, ec)) {
+        if (entry.is_directory(ec)) {
+            directories.push_back(entry.path());
+        }
+    }
+    std::sort(directories.begin(), directories.end(),
+              [](const std::filesystem::path& left, const std::filesystem::path& right) {
+                  return left.string().size() > right.string().size();
+              });
+    for (const std::filesystem::path& directory : directories) {
+        std::filesystem::remove(directory, ec);
+    }
 }
 
 } // namespace
@@ -130,10 +208,10 @@ bool ApplyReplacements(const std::string& clientDir, const SReplacePackage& pack
         const SReplaceRecord& record = package.records[index];
         ui.SetProgress(index + 1u, total);
 
-        const std::string source = Join(Join(clientDir, "TempPath"), record.file);
-        const std::string destination =
-            record.path.empty() ? Join(clientDir, record.file)
-                                : Join(Join(clientDir, record.path), record.file);
+        const std::string relative = NormalizeRelative(record.path);
+        const std::string source =
+            Join(Join(clientDir, "TempPath"),
+                 relative.empty() ? record.file : Join(relative, record.file));
 
         if (!FileExists(source)) {
             ui.Message(Format(texts::kDamagedTemp, source.c_str()), texts::kCaption,
@@ -142,6 +220,32 @@ bool ApplyReplacements(const std::string& clientDir, const SReplacePackage& pack
             ui.Message(Format(texts::kErrorCode, 7), texts::kCaption, EMessageIcon::Error);
             return false;
         }
+
+        std::string archiveName;
+        std::string archiveInner;
+        if (SplitArchiveTarget(clientDir, record.path, archiveName, archiveInner)) {
+            const std::string inner =
+                archiveInner.empty() ? record.file : Join(archiveInner, record.file);
+            if (!ImportFileIntoArchive(clientDir, archiveName, inner, source, ui)) {
+                ui.Hide();
+                ui.Message(Format(texts::kErrorCode, 7), texts::kCaption, EMessageIcon::Error);
+                return false;
+            }
+            DWORD lastError = 0;
+            if (!DeleteWithRetries(source, hooks, lastError)) {
+                ui.Message(Format(texts::kReplaceFailed, source.c_str(),
+                                  static_cast<int>(lastError)),
+                           texts::kCaption, EMessageIcon::Error);
+                ui.Hide();
+                ui.Message(Format(texts::kErrorCode, 7), texts::kCaption, EMessageIcon::Error);
+                return false;
+            }
+            continue;
+        }
+
+        const std::string destination =
+            relative.empty() ? Join(clientDir, record.file)
+                             : Join(Join(clientDir, relative), record.file);
 
         if (FileExists(destination)) {
             if (!::DeleteFileA(destination.c_str())) {
@@ -190,6 +294,7 @@ bool ApplyReplacements(const std::string& clientDir, const SReplacePackage& pack
             }
         }
     }
+    PruneStagingTree(clientDir);
     return true;
 }
 

@@ -406,19 +406,25 @@ void CClientProcess::OnMsgServerIdentify(CMsg* msg, CMassiveMsg* massive) {
                     std::strncat(pf->fullDestPath, "\\", sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
                 }
             } else {
+                // Every non-packed payload is staged under TempPath, root and
+                // nested alike, and listed in Replace.pk. The helper imports
+                // archive-backed paths into the matching pk2 and moves the rest.
+                const bool helper = _stricmp(pf->fileName, "Replacer.exe") == 0 ||
+                                    _stricmp(pf->fileName, "SMCReplacer.exe") == 0;
                 if (!root.empty()) {
                     std::strncat(pf->fullDestPath, root.c_str(), sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
                 }
-                if (pf->dirPath[0] != '\0') {
-                    if (pf->fullDestPath[0] != '\0') {
-                        std::strncat(pf->fullDestPath, "\\", sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
-                    }
-                    std::strncat(pf->fullDestPath, pf->dirPath, sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
-                } else if (_stricmp(pf->fileName, "Replacer.exe") != 0 && _stricmp(pf->fileName, "SMCReplacer.exe") != 0) {
+                if (!helper) {
                     if (pf->fullDestPath[0] != '\0') {
                         std::strncat(pf->fullDestPath, "\\", sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
                     }
                     std::strncat(pf->fullDestPath, "TempPath", sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
+                }
+                if (pf->dirPath[0] != '\0' && std::strcmp(pf->dirPath, ".") != 0) {
+                    if (pf->fullDestPath[0] != '\0') {
+                        std::strncat(pf->fullDestPath, "\\", sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
+                    }
+                    std::strncat(pf->fullDestPath, pf->dirPath, sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
                 }
                 if (pf->fullDestPath[0] != '\0') {
                     std::strncat(pf->fullDestPath, "\\", sizeof(pf->fullDestPath) - std::strlen(pf->fullDestPath) - 1);
@@ -465,9 +471,9 @@ void CClientProcess::OnMsgPatchInfo(CMsg* msg, CMassiveMsg* massive) {
     DispatchReadBytes(msg, massive, &result, sizeof(result));
     CNetEngine* engine = m_pNetEngine ? m_pNetEngine : CNetEngine::Global();
     if (result == 1) {
-        if (m_shared->locale == 2) {
-            PostClientNotify(0x13F1u, 1, 0);
-        } else if (engine) {
+        // sub_40BB50 posts 0x13F1/1 after the article list when no patch was
+        // announced; the shard request goes out here either way.
+        if (engine) {
             if (CMsg* req = engine->AllocMsg(0)) {
                 req->SetMsgID(0x6104u);
                 req->WriteUInt8(m_shared->serviceType);
@@ -519,9 +525,7 @@ void CClientProcess::OnMsgPatchInfo(CMsg* msg, CMassiveMsg* massive) {
             DispatchReadBytes(msg, massive, &hasFile, sizeof(hasFile));
         }
         m_shared->fileMgrReady = true;
-        if (m_shared->locale == 2) {
-            PostClientNotify(0x13F1u, 2, 0);
-        } else if (engine) {
+        if (engine) {
             if (CMsg* req = engine->AllocMsg(0)) {
                 req->SetMsgID(0x6104u);
                 req->WriteUInt32(m_shared->serviceType);
@@ -706,6 +710,14 @@ void CClientProcess::OnMsgArticleList(CMsg* msg, CMassiveMsg* massive) {
         return;
     }
     PostClientNotify(0x13F4u, 0, 0);
+    // sub_40BB50: the article reply decides which client notification follows.
+    // A prepared patch session reports the download init with the target
+    // version; otherwise the launcher runs the DirectX gate that shows START.
+    if (m_shared->fileMgrReady) {
+        PostClientNotify(0x13F1u, 2, m_shared->patchTargetVersion);
+    } else {
+        PostClientNotify(0x13F1u, 1, 0);
+    }
 }
 
 // VA: 0x004CFA20

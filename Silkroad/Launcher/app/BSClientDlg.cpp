@@ -45,6 +45,11 @@ constexpr uint8_t kHeadlineCount = 4;
 // sub_44C6D0 / sub_444D40: row selection state (2 selected, 0 cleared).
 constexpr UINT kRowSelectMessage = 0x464;
 
+// sub_44C4A0 passes the row number as the control id, but the native dialog
+// proc does not translate WM_COMMAND ids. MFC does: id 1 is IDOK and id 2 is
+// IDCANCEL, so rows 1/2 used to end the dialog. Keep them out of that range.
+constexpr int kHeadlineRowIdBase = 0xE900;
+
 constexpr const char* kClientMutexName = "Silkroad Client";
 constexpr const char* kLauncherMutexName = "Silkroad Online Launcher";
 
@@ -58,6 +63,36 @@ void ShowLauncherText(const char* key, const char* title, UINT flags, ...) {
     std::vsnprintf(buffer, sizeof(buffer), text.c_str(), args);
     va_end(args);
     ::MessageBoxA(nullptr, buffer, title, flags);
+}
+
+// sub_434990 + sub_4338F0: the native gate accepts DirectX 9.0b or newer
+// (major 9, minor 0, letter >= 'b') or any DirectX 10+. sub_4331C0 asks the
+// DxDiag COM provider; the registry Version string ("4.09.00.0904") that
+// sub_4338F0 parses as its fallback carries the same information.
+bool DirectXVersionOk() {
+    char version[64]{};
+    DWORD size = sizeof(version);
+    LSTATUS status = ::RegGetValueA(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\DirectX",
+                                    "Version", RRF_RT_REG_SZ, nullptr, version, &size);
+    if (status != ERROR_SUCCESS) {
+        status = ::RegGetValueA(HKEY_LOCAL_MACHINE, "SOFTWARE\\WOW6432Node\\Microsoft\\DirectX",
+                                "Version", RRF_RT_REG_SZ, nullptr, version, &size);
+    }
+    if (status != ERROR_SUCCESS) {
+        return false;
+    }
+    unsigned major = 0, minor = 0, revision = 0, build = 0;
+    if (std::sscanf(version, "%u.%u.%u.%u", &major, &minor, &revision, &build) != 4) {
+        return false;
+    }
+    if (major > 4 || (major == 4 && minor >= 10)) {
+        return true;
+    }
+    if (major != 4 || minor != 9) {
+        return false;
+    }
+    const char letter = build >= 904 ? 'c' : build >= 902 ? 'b' : 'a';
+    return letter >= 'b';
 }
 
 } // namespace
@@ -120,6 +155,9 @@ BOOL CBSClientDlg::OnInitDialog() {
     // sub_455C04: the launcher window keeps the native caption.
     SetWindowTextA("Silkroad Online Launcher");
     CreateClientWindows();
+    // sub_4346C0 hides the start button while the UI is built; sub_437730 shows
+    // it only after the client reports its version is current.
+    m_startButton.ShowWindow(SW_HIDE);
 
     // sub_439E50: exactly one division connects directly; otherwise the
     // division window is shown and 0x7E8 starts the gateway handshake.
@@ -229,6 +267,9 @@ void CBSClientDlg::OnClose() {
 }
 
 void CBSClientDlg::OnStart() {
+    // sub_4351D0 hides the start button before spawning sro_client.exe; the
+    // button only returns with the next launcher process.
+    m_startButton.ShowWindow(SW_HIDE);
     uint32_t lastError = 0;
     if (LaunchClient(lastError)) {
         EndDialog(IDOK);
@@ -344,7 +385,8 @@ void CBSClientDlg::CreateHeadlineRows() {
         const CRect rect(kHeadlineLeft, top, kHeadlineLeft + kHeadlineWidth, top + kHeadlineHeight);
         // sub_444BF0: SS_NOTIFY makes the static answer WM_NCHITTEST with
         // HTCLIENT; without it the row is transparent and never sees a click.
-        if (!m_headlineRows[i].Create(nullptr, WS_CHILD | SS_LEFT | SS_NOTIFY, rect, this, i)) {
+        if (!m_headlineRows[i].Create(nullptr, WS_CHILD | SS_LEFT | SS_NOTIFY, rect, this,
+                                      kHeadlineRowIdBase + i)) {
             continue;
         }
         CDIB background;
@@ -479,10 +521,17 @@ LRESULT CBSClientDlg::OnGameMessage(WPARAM, LPARAM) {
 LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
     switch (wParam) {
         case 1:
-            ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_DIRECTX", "Silkroad Online", MB_ICONHAND);
+            // sub_437730: the version check passed without a patch. DirectX
+            // 9.0b+ shows the start button; anything older reports the error.
+            if (DirectXVersionOk()) {
+                m_startButton.ShowWindow(SW_SHOW);
+            } else {
+                ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_DIRECTX", "Silkroad Online", MB_ICONHAND);
+            }
             break;
         case 2: {
             ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
+            m_startButton.ShowWindow(SW_HIDE);
             if (m_downloadWindow == nullptr) {
                 m_downloadWindow = new CDownloadWindow(this);
                 if (!m_downloadWindow->Create(CDownloadWindow::IDD, this)) {
@@ -497,14 +546,14 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
                                     ? -1
                                     : m_downloadWindow->Begin(
                                           gateway != nullptr ? *gateway : std::string(), patchFiles);
-            if (started == 0) {
-                m_clientNet.RequestShardList();
-            } else {
+            if (started != 0) {
                 char text[128]{};
                 std::snprintf(text, sizeof(text),
                               "Download Manager Init Failed with [ error_code = (%d)]", started);
                 ::MessageBoxA(nullptr, text, "Silkroad Online", MB_ICONHAND);
             }
+            // No RequestShardList here: the internal 0x2F01 step destroys the
+            // gateway session, which would abort the patch that just started.
             break;
         }
         case 3:

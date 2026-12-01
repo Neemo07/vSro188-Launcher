@@ -315,8 +315,10 @@ int CheckFileTransferImport() {
 }
 
 // sub_43F9A0: the launcher leaves <clientRoot>\TempPath\Replace.pk behind for
-// the helper. Only unpacked files without a directory are listed, in list
-// order, as [2][pathLen=0][fileLen][file + NUL], framed by [1] and [3].
+// the helper. Every unpacked file is listed with its szPath (empty for the
+// client root), in list order, as [2][pathLen][path + NUL][fileLen][file + NUL],
+// framed by [1] and [3]. Packed files are written into the archive by the
+// launcher itself and are not listed.
 int CheckReplacePackage() {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -342,13 +344,16 @@ int CheckReplacePackage() {
     DownloadPatchFile nested{};
     setText(nested.fileName, "b.txt");
     setText(nested.dirPath, "data");
+    DownloadPatchFile dot{};
+    setText(dot.fileName, "d.txt");
+    setText(dot.dirPath, ".");
     DownloadPatchFile packed{};
     setText(packed.fileName, "c.txt");
     packed.packedFlag = 1;
     DownloadPatchFile helper{};
     setText(helper.fileName, "Replacer.exe");
 
-    std::list<DownloadPatchFile*> files{&loose, &nested, &packed, &helper};
+    std::list<DownloadPatchFile*> files{&loose, &nested, &dot, &packed, &helper};
     const fs::path packagePath = root / "TempPath" / "Replace.pk";
     if (!launcher::WriteReplacePackage(root.string(), files)) {
         fs::remove_all(root, ec);
@@ -359,6 +364,8 @@ int CheckReplacePackage() {
     const std::vector<uint8_t> expected{
         1,
         2, 0, 0, 0, 0, 5, 0, 0, 0, 'a', '.', 't', 'x', 't', 0,
+        2, 4, 0, 0, 0, 'd', 'a', 't', 'a', 0, 5, 0, 0, 0, 'b', '.', 't', 'x', 't', 0,
+        2, 0, 0, 0, 0, 5, 0, 0, 0, 'd', '.', 't', 'x', 't', 0,
         2, 0, 0, 0, 0, 12, 0, 0, 0, 'R', 'e', 'p', 'l', 'a', 'c', 'e', 'r', '.', 'e', 'x', 'e', 0,
         3};
     const std::vector<uint8_t> written = ReadAllBytes(packagePath);
@@ -387,7 +394,7 @@ int CheckReplacePackage() {
 
     fs::remove_all(root, ec);
     std::printf("replace package ok (%zu bytes, %zu records)\n", expected.size(),
-                files.size() - 2);
+                files.size() - 1);
     return 0;
 }
 

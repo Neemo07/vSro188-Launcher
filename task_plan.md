@@ -130,3 +130,10 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T25.2 Write the Replace.pk manifest and exit through the helper on 0x13F8 | accept: the `sub_4388A0`/`sub_437C00`/`sub_4375F0` disassembly is recorded and `verify_replacer_port.py` proves writer -> reader
 - [x] T25.3 Prove the final live patch tree and handoff | accept: `verify_patch_transfer.py --final` reports 55 checked, 0 missing, 0 mismatch and the live probe relaunches the launcher at SV.T 2
 - [x] T25.4 Refresh the docs and publish the state | accept: `findings.md` carries the timeline and hashes, `plan.py verify` is clean, the full verifier sweep passes and the tree is committed
+
+## Phase 26: row-id collision, START lifecycle, pk2 import, full Replacer listing
+- [x] T26.1 Fix the headline-row dialog exit | accept: rows carry ids from `kHeadlineRowIdBase = 0xE900` and `python tools\re\probe_article_click.py` exits 0 with `exit_after: null` for all four rows
+- [x] T26.2 Port the native START lifecycle and notification rule | accept: the live probe reports `start_during_patch=false` and `start_after_relaunch=true`, and `OnMsgArticleList` posts 0x13F1/1|2 per `sub_40BB50`
+- [x] T26.3 Import patched files into the pk2 archives | accept: `python tools\re\verify_replacer_port.py` proves the archive-import sandbox leg and `python tools\re\verify_patch_transfer.py --final` reports 55 checked, 0 missing, 0 mismatch with no loose payload trees
+- [x] T26.4 Decompile the whole vendor Replacer | accept: `Replacer.full.c` holds every function of `Replacer.exe.i64` (1880/1881, ExFilterRethrow documented) generated headlessly from the vendor database
+- [x] T26.5 Refresh docs, sweep the verifiers and publish | accept: findings/README/todo updated, `plan.py verify` clean, the verifier sweep passes and the tree is committed and pushed

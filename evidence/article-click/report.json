@@ -1,0 +1,70 @@
+{
+  "rows": [
+    {
+      "text": "11.29 Test 4",
+      "rect": [
+        350,
+        176,
+        332,
+        17
+      ]
+    },
+    {
+      "text": "11.29 Test 3",
+      "rect": [
+        350,
+        194,
+        332,
+        17
+      ]
+    },
+    {
+      "text": "11.29 Test 2",
+      "rect": [
+        350,
+        212,
+        332,
+        17
+      ]
+    },
+    {
+      "text": "11.29 Test 1",
+      "rect": [
+        350,
+        230,
+        332,
+        17
+      ]
+    }
+  ],
+  "clicks": [
+    {
+      "index": 0,
+      "caption": "11.29 Test 4",
+      "exit_before": null,
+      "exit_after": null,
+      "article": null
+    },
+    {
+      "index": 1,
+      "caption": "11.29 Test 3",
+      "exit_before": null,
+      "exit_after": null,
+      "article": null
+    },
+    {
+      "index": 2,
+      "caption": "11.29 Test 2",
+      "exit_before": null,
+      "exit_after": null,
+      "article": null
+    },
+    {
+      "index": 3,
+      "caption": "11.29 Test 1",
+      "exit_before": null,
+      "exit_after": null,
+      "article": null
+    }
+  ]
+}

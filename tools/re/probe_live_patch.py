@@ -29,7 +29,7 @@ from pk2io import Pk2, decode_svt, encode_svt  # noqa: E402
 
 CLIENT = Path(r"C:\Users\ImPro\Downloads\Client")
 SOURCE = Path(r"C:\Users\ImPro\Downloads\Compressed\Server Files\Patch_Internal")
-CAPTURE = ROOT / "evidence" / "live-patch-20261130"
+CAPTURE = ROOT / "evidence" / "live-patch-20261201"
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 WNDENUMPROC = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
@@ -103,6 +103,25 @@ def main_window(pid: int):
         return True
 
     user32.EnumWindows(WNDENUMPROC(cb), 0)
+    return found[0] if found else None
+
+
+def start_button_visible(pid: int):
+    """ID_LAUNCHER_START (1000) visibility: hidden while patching, shown once
+    the gateway accepts the client version."""
+    hwnd = main_window(pid)
+    if hwnd is None:
+        return None
+    found = []
+
+    def cb(child, _lp):
+        cls = ctypes.create_unicode_buffer(64)
+        user32.GetClassNameW(child, cls, 64)
+        if cls.value == "Button" and user32.GetDlgCtrlID(child) == 1000:
+            found.append(bool(user32.IsWindowVisible(child)))
+        return True
+
+    user32.EnumChildWindows(hwnd, WNDENUMPROC(cb), 0)
     return found[0] if found else None
 
 
@@ -196,8 +215,17 @@ def main() -> int:
         report["events"].append(f"{time.time() - started:7.2f} {text}")
         print(report["events"][-1], flush=True)
 
-    for pid in processes("Silkroad.exe"):
-        close_launchers([pid])
+    # Closing the launcher hands off to Replacer.exe, which relaunches it; wait
+    # until neither process is alive before touching Media.pk2.
+    settle_start = time.time()
+    while time.time() - settle_start < 3.0:
+        running = processes("Silkroad.exe") + processes("Replacer.exe")
+        if running:
+            close_launchers(processes("Silkroad.exe"))
+            for pid in processes("Replacer.exe"):
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True)
+            settle_start = time.time()
+        time.sleep(0.2)
     before = svt_version()
     event(f"SV.T before = {before}")
     if before != 2:
@@ -239,6 +267,8 @@ def main() -> int:
             seen_tmp.add(entry.name)
             report["temp_seen"] = sorted(seen_tmp)
             event(f"TempPath: {entry.name} ({entry.stat().st_size} bytes)")
+            if report.get("start_during_patch") is None:
+                report["start_during_patch"] = start_button_visible(first_pid)
 
     watcher_stop = threading.Event()
 
@@ -293,6 +323,8 @@ def main() -> int:
                     relaunched.append(pid)
                     report["relaunched"].append(pid)
                     event(f"relaunched launcher pid {pid}")
+                    time.sleep(1.0)
+                    report["start_after_relaunch"] = start_button_visible(pid)
 
         temp_dir = CLIENT / "TempPath"
         temp_empty = (not any(temp_dir.iterdir())) if temp_dir.is_dir() else True
@@ -326,16 +358,35 @@ def main() -> int:
 
     evidence = []
     for source, dest in final_targets:
+        relative = source.relative_to(SOURCE)
+        parts = relative.parts
+        archive = CLIENT / (parts[0] + ".pk2") if len(parts) > 1 else None
+        if archive is not None and archive.is_file():
+            entry = "\\".join(parts[1:])
+            with Pk2(archive, CLIENT / "GFXFileManager.dll") as pk2:
+                data = pk2.read(entry)
+            if data is None:
+                evidence.append({"source": relative.as_posix(), "dest": f"{archive}:{entry}",
+                                 "state": "missing"})
+            elif data != source.read_bytes():
+                evidence.append({"source": relative.as_posix(), "dest": f"{archive}:{entry}",
+                                 "state": "bytes", "size": len(data),
+                                 "expected": source.stat().st_size})
+            else:
+                evidence.append({"source": relative.as_posix(),
+                                 "dest": f"{archive}:{entry}", "state": "ok",
+                                 "sha": hashlib.sha256(data).hexdigest().upper()})
+            continue
         if not dest.exists():
-            evidence.append({"source": source.relative_to(SOURCE).as_posix(),
+            evidence.append({"source": relative.as_posix(),
                              "dest": str(dest), "state": "missing"})
         elif dest.stat().st_size != source.stat().st_size:
-            evidence.append({"source": source.relative_to(SOURCE).as_posix(),
+            evidence.append({"source": relative.as_posix(),
                              "dest": str(dest), "state": "size",
                              "size": dest.stat().st_size,
                              "expected": source.stat().st_size})
         else:
-            evidence.append({"source": source.relative_to(SOURCE).as_posix(),
+            evidence.append({"source": relative.as_posix(),
                              "dest": str(dest), "state": "ok",
                              "sha": sha256(dest)})
     report["targets"] = evidence
