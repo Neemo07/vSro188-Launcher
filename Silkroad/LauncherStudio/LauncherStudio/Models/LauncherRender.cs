@@ -7,173 +7,150 @@ public enum PreviewPage {
 }
 
 /// <summary>
-/// Pixel-true mock of the launcher window: a pure function from the asset
-/// bytes to a 700x419 BGRA canvas, painted in the same order and at the same
-/// rectangles as the reconstructed C++ launcher (background, button frames at
-/// the ButtonRect rects, the download strip with its two gauge cells and the
-/// patch plate, and the division window with its borrowed row slices).
-/// Captions are native text draws and are not part of the v1 render.
+/// Pixel-true mock of the launcher window, painted from a
+/// <see cref="LayoutDocument"/>: objects render in page order — backgrounds
+/// and images stretch their asset (or a cropped source region) into the rect,
+/// buttons draw frame 0 stretched into the rect, gauges paint a black cell
+/// with the gauge asset stretched to the filled percentage. A rect equal to
+/// the asset size makes every stretch an identity blit, which is what keeps
+/// the native template pixel-exact. Captions are native text draws and are
+/// not part of the render.
 /// </summary>
 public static class LauncherRenderer {
-    public const int CanvasWidth = 700;
-    public const int CanvasHeight = 419;
 
-    // CBSClientDlg::ButtonRect (BSClientDlg.cpp).
-    private static readonly (string Asset, int X, int Y)[] MainButtons = [
-        ("homepage", 540, 13),
-        ("option.dat", 35, 348),
-        ("guide.dat", 155, 348),
-        ("movie.dat", 284, 348),
-        ("exit.dat", 425, 348),
-        ("start.dat", 526, 345),
-    ];
-
-    // Dialogs.cpp: download window spec 2 with gauge cells spec 7/8 relative
-    // to it, and the patch plate at spec 3003 over the start button.
-    private const int DownloadY = 376;
-    private static readonly (int X, int Y, int Width, int Height)[] GaugeCells = [
-        (6, 6, 688, 13),
-        (6, 24, 688, 13),
-    ];
-    private const int PatchOverlayX = 526;
-    private const int PatchOverlayY = 345;
-
-    // CDivisionWindow: spec 9 window at (384,99); rows borrow bg slices
-    // (list x 3, y 50, stride 24; source step 21); select plate at (15,5).
-    private const int DivisionX = 384;
-    private const int DivisionY = 99;
-    private const int DivisionRows = 3;
-
+    /// <summary>Paints one page of the document onto a BGRA canvas.</summary>
     public static byte[] Render(IReadOnlyDictionary<string, byte[]> assets,
-                                int variant, PreviewPage page, int percent) {
-        var canvas = new byte[CanvasWidth * CanvasHeight * 4];
-        Blit(canvas, Required(assets, $"bg_{variant}.dat"), 0, 0);
-
-        foreach (var (asset, x, y) in MainButtons) {
-            var name = asset == "homepage" ? $"homepage_{variant}.dat" : asset;
-            if (page == PreviewPage.Download && asset == "start.dat") {
-                continue; // sub_4351D0 hides START while patching
+                                LayoutDocument document, string pageName,
+                                int variant, int percent) {
+        var canvas = new byte[document.CanvasWidth * document.CanvasHeight * 4];
+        foreach (var obj in document.Page(pageName)) {
+            if (obj.Visible && obj.Asset.Length > 0) {
+                Paint(canvas, assets, obj, variant, percent,
+                      document.CanvasWidth, document.CanvasHeight);
             }
-            BlitFrame(canvas, Required(assets, name), name, x, y);
         }
-
-        if (page == PreviewPage.Download) {
-            Blit(canvas, Required(assets, "bitmap_g.dat"), 0, DownloadY);
-            var gauge = Required(assets, "gauge.dat");
-            foreach (var (x, y, width, height) in GaugeCells) {
-                FillRect(canvas, x, DownloadY + y, width, height, 0, 0, 0);
-                int filled = width * Math.Clamp(percent, 0, 100) / 100;
-                if (filled > 0) {
-                    StretchBlit(canvas, gauge, x, DownloadY + y, filled, height);
-                }
-            }
-            Blit(canvas, Required(assets, "patch.dat"), PatchOverlayX, PatchOverlayY);
-        }
-
-        if (page == PreviewPage.Division) {
-            var background = Required(assets, $"bg_division_{variant}.dat");
-            Blit(canvas, background, DivisionX, DivisionY);
-            for (int row = 0; row < DivisionRows; row++) {
-                CopyRegion(canvas, background, DivisionX, DivisionY,
-                           3, 50 + 21 * row, 252, 24, 3, 50 + 24 * row);
-            }
-            Blit(canvas, Required(assets, "division_select.dat"),
-                 DivisionX + 15, DivisionY + 5);
-        }
-
         return canvas;
     }
 
-    private static byte[] Required(IReadOnlyDictionary<string, byte[]> assets,
-                                   string name) {
-        if (assets.TryGetValue(name, out var bytes) && bytes != null) {
-            return bytes;
+    /// <summary>Legacy page API: the native template arrangement.</summary>
+    public static byte[] Render(IReadOnlyDictionary<string, byte[]> assets,
+                                int variant, PreviewPage page, int percent) {
+        var pageName = page switch {
+            PreviewPage.Download => LayoutDocument.DownloadPage,
+            PreviewPage.Division => LayoutDocument.DivisionPage,
+            _ => LayoutDocument.MainPage,
+        };
+        return Render(assets, LayoutDocument.Native(), pageName, variant, percent);
+    }
+
+    private static void Paint(byte[] canvas, IReadOnlyDictionary<string, byte[]> assets,
+                              LayoutObject obj, int variant, int percent,
+                              int canvasWidth, int canvasHeight) {
+        var name = obj.Asset.Replace("{v}", variant.ToString());
+        if (!assets.TryGetValue(name, out var bytes) || bytes == null) {
+            throw new InvalidOperationException($"the render needs {name}");
         }
-        throw new InvalidOperationException($"the render needs {name}");
-    }
-
-    /// <summary>Draws frame 0 of an asset at its native rect position.</summary>
-    private static void BlitFrame(byte[] canvas, byte[] assetBytes, string name,
-                                  int x, int y) {
-        var image = BmpImage.Decode(assetBytes);
-        var (frames, direction) = FrameStrip.LayoutFor(name);
-        var frame = FrameStrip.Slice(image, 0, Math.Max(1, frames), direction);
-        BlitBgra(canvas, frame.DecodeToBgra(), frame.Width, frame.Height, x, y);
-    }
-
-    private static void Blit(byte[] canvas, byte[] assetBytes, int x, int y) {
-        var image = BmpImage.Decode(assetBytes);
-        BlitBgra(canvas, image.DecodeToBgra(), image.Width, image.Height, x, y);
-    }
-
-    private static void StretchBlit(byte[] canvas, byte[] assetBytes,
-                                    int x, int y, int width, int height) {
-        var image = BmpImage.Decode(assetBytes);
-        var pixels = image.DecodeToBgra();
-        var target = new byte[width * height * 4];
-        for (int row = 0; row < height; row++) {
-            int sourceY = Math.Min(image.Height - 1, row * image.Height / height);
-            for (int column = 0; column < width; column++) {
-                int sourceX = Math.Min(image.Width - 1, column * image.Width / width);
-                int source = (sourceY * image.Width + sourceX) * 4;
-                int targetPixel = (row * width + column) * 4;
-                target[targetPixel] = pixels[source];
-                target[targetPixel + 1] = pixels[source + 1];
-                target[targetPixel + 2] = pixels[source + 2];
-                target[targetPixel + 3] = pixels[source + 3];
+        var image = BmpImage.Decode(bytes);
+        switch (obj.Kind) {
+            case ObjectKind.Button: {
+                var frame = FrameStrip.Slice(image, 0, Math.Max(1, obj.Frames),
+                                             obj.Direction);
+                StretchBgra(canvas, frame.DecodeToBgra(), frame.Width, frame.Height,
+                            obj.X, obj.Y, obj.Width, obj.Height,
+                            canvasWidth, canvasHeight);
+                break;
             }
+            case ObjectKind.Gauge: {
+                FillRect(canvas, obj.X, obj.Y, obj.Width, obj.Height, 0, 0, 0,
+                         canvasWidth, canvasHeight);
+                int filled = obj.Width * Math.Clamp(percent, 0, 100) / 100;
+                if (filled > 0) {
+                    StretchBgra(canvas, image.DecodeToBgra(), image.Width, image.Height,
+                                obj.X, obj.Y, filled, obj.Height,
+                                canvasWidth, canvasHeight);
+                }
+                break;
+            }
+            case ObjectKind.Image when obj.HasSource:
+                StretchRegion(canvas, image, obj, canvasWidth, canvasHeight);
+                break;
+            default:
+                StretchBgra(canvas, image.DecodeToBgra(), image.Width, image.Height,
+                            obj.X, obj.Y, obj.Width, obj.Height,
+                            canvasWidth, canvasHeight);
+                break;
         }
-        BlitBgra(canvas, target, width, height, x, y);
     }
 
-    /// <summary>Copies a region the asset already painted elsewhere in the canvas
-    /// back onto itself (the division rows borrow background slices).</summary>
-    private static void CopyRegion(byte[] canvas, byte[] assetBytes,
-                                   int assetX, int assetY,
-                                   int sourceX, int sourceY, int width, int height,
-                                   int targetX, int targetY) {
-        var image = BmpImage.Decode(assetBytes);
-        var pixels = image.DecodeToBgra();
+    /// <summary>Nearest-neighbour stretch into the rect; identity when the
+    /// sizes match, which is the native-template case.</summary>
+    private static void StretchBgra(byte[] canvas, byte[] pixels,
+                                    int sourceWidth, int sourceHeight,
+                                    int x, int y, int width, int height,
+                                    int canvasWidth, int canvasHeight) {
+        width = Math.Max(1, width);
+        height = Math.Max(1, height);
         for (int row = 0; row < height; row++) {
-            int source = (sourceY + row) * image.Width + sourceX;
-            int target = ((assetY + targetY + row) * CanvasWidth +
-                          (assetX + targetX)) * 4;
+            int canvasY = y + row;
+            if (canvasY < 0 || canvasY >= canvasHeight) {
+                continue;
+            }
+            int sourceY = Math.Min(sourceHeight - 1, row * sourceHeight / height);
+            int target = (canvasY * canvasWidth + x) * 4;
             for (int column = 0; column < width; column++) {
-                int sourcePixel = (source + column) * 4;
-                canvas[target + column * 4] = pixels[sourcePixel];
-                canvas[target + column * 4 + 1] = pixels[sourcePixel + 1];
-                canvas[target + column * 4 + 2] = pixels[sourcePixel + 2];
+                int canvasX = x + column;
+                if (canvasX < 0 || canvasX >= canvasWidth) {
+                    continue;
+                }
+                int sourceX = Math.Min(sourceWidth - 1, column * sourceWidth / width);
+                int source = (sourceY * sourceWidth + sourceX) * 4;
+                canvas[target + column * 4] = pixels[source];
+                canvas[target + column * 4 + 1] = pixels[source + 1];
+                canvas[target + column * 4 + 2] = pixels[source + 2];
                 canvas[target + column * 4 + 3] = 255;
             }
         }
     }
 
-    private static void BlitBgra(byte[] canvas, byte[] pixels, int width, int height,
-                                 int x, int y) {
-        for (int row = 0; row < height; row++) {
-            int canvasY = y + row;
-            if (canvasY < 0 || canvasY >= CanvasHeight) {
-                continue;
-            }
-            int target = (canvasY * CanvasWidth + x) * 4;
-            int source = row * width * 4;
-            int copy = Math.Min(width * 4, canvas.Length - target);
-            if (copy > 0) {
-                Array.Copy(pixels, source, canvas, target, copy);
-            }
+    /// <summary>Crops the object's source rect out of the asset, then stretches
+    /// it into the rect (the division rows borrow background slices).</summary>
+    private static void StretchRegion(byte[] canvas, BmpImage image, LayoutObject obj,
+                                      int canvasWidth, int canvasHeight) {
+        int sx = Math.Max(0, obj.SourceX ?? 0);
+        int sy = Math.Max(0, obj.SourceY ?? 0);
+        int sw = Math.Min(obj.SourceWidth ?? 0, image.Width - sx);
+        int sh = Math.Min(obj.SourceHeight ?? 0, image.Height - sy);
+        if (sw <= 0 || sh <= 0) {
+            return;
         }
+        var pixels = image.DecodeToBgra();
+        var crop = new byte[sw * sh * 4];
+        for (int row = 0; row < sh; row++) {
+            int source = ((sy + row) * image.Width + sx) * 4;
+            Buffer.BlockCopy(pixels, source, crop, row * sw * 4, sw * 4);
+        }
+        StretchBgra(canvas, crop, sw, sh, obj.X, obj.Y, obj.Width, obj.Height,
+                    canvasWidth, canvasHeight);
     }
 
     private static void FillRect(byte[] canvas, int x, int y, int width, int height,
-                                 byte blue, byte green, byte red) {
+                                 byte blue, byte green, byte red,
+                                 int canvasWidth, int canvasHeight) {
         for (int row = 0; row < height; row++) {
-            int target = ((y + row) * CanvasWidth + x) * 4;
+            int canvasY = y + row;
+            if (canvasY < 0 || canvasY >= canvasHeight) {
+                continue;
+            }
+            int target = (canvasY * canvasWidth + x) * 4;
             for (int column = 0; column < width; column++) {
-                canvas[target] = blue;
-                canvas[target + 1] = green;
-                canvas[target + 2] = red;
-                canvas[target + 3] = 255;
-                target += 4;
+                int canvasX = x + column;
+                if (canvasX < 0 || canvasX >= canvasWidth) {
+                    continue;
+                }
+                canvas[target + column * 4] = blue;
+                canvas[target + column * 4 + 1] = green;
+                canvas[target + column * 4 + 2] = red;
+                canvas[target + column * 4 + 3] = 255;
             }
         }
     }

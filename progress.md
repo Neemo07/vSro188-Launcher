@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (135/136 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:54:57Z
+**Progress: [###################-] 98% proven** (143/145 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 2 pending) - 2026-12-02 21:16:17Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -43,6 +43,9 @@
 | Phase 36: Launcher Studio M3 — pixel-true preview | 4 | 4 | 100% |
 | Phase 37: Launcher Studio M4 — pack, backup, restore | 4 | 4 | 100% |
 | Phase 38: Launcher Studio M5 — publish | 3 | 3 | 100% |
+| Phase 39: Layout editor — model layer | 4 | 4 | 100% |
+| Phase 40: Layout editor — interactive canvas | 3 | 3 | 100% |
+| Phase 41: Layout editor — publish | 1 | 2 | 50% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -273,3 +276,12 @@
 - [2026-12-02 20:54:45Z] DONE T38.2 Prove pack and restore on a full-size archive copy | evidence: run
 - [2026-12-02 20:54:52Z] DONE T38.3 Refresh the docs and publish | evidence: run
 - [2026-12-02 20:54:57Z] HANDOFF written
+- [2026-12-02 21:14:49Z] DONE T39.1 LayoutDocument/LayoutObject data model with native templates | evidence: run
+- [2026-12-02 21:14:50Z] DONE T39.2 Data-driven renderer (background/button/image/gauge, source-rect crops, custom canvas) | evidence: run
+- [2026-12-02 21:14:51Z] DONE T39.3 refresources.txt read/save + import/export | evidence: run
+- [2026-12-02 21:14:53Z] DONE T39.4 Project schema v2 with canvas + pages | evidence: run
+- [2026-12-02 21:14:57Z] DONE T40.1 Canvas with select/move/resize by drag | evidence: run
+- [2026-12-02 21:15:01Z] DONE T40.2 Add/delete objects, custom sizes, spec import/export buttons | evidence: run
+- [2026-12-02 21:15:05Z] DONE T40.3 Colors and paddings polish | evidence: run
+- [2026-12-02 21:16:12Z] DONE T41.1 Refresh verifier and docs | evidence: run
+- [2026-12-02 21:16:17Z] HANDOFF written

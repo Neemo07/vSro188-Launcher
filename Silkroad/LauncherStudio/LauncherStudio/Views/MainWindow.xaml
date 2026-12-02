@@ -9,6 +9,18 @@
         AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <Style x:Key="HandleThumb" TargetType="Thumb">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Rectangle Fill="{StaticResource AccentBrush}"
+                                   Stroke="#FF1B1C20" StrokeThickness="1" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Grid Margin="16">
         <Grid.RowDefinitions>
@@ -41,9 +53,9 @@
             <Button Grid.Column="3" Command="{Binding SaveProject}"
                     VerticalAlignment="Center" Margin="6,0,0,0"
                     Content="Save project" />
-            <Button Grid.Column="4" Command="{Binding TogglePreview}"
+            <Button Grid.Column="4" Command="{Binding ToggleLayout}"
                     VerticalAlignment="Center" Margin="6,0,0,0"
-                    Content="Preview" />
+                    Content="Layout" />
         </Grid>
 
         <Grid Grid.Row="1">
@@ -52,8 +64,10 @@
                 <ColumnDefinition Width="380" />
             </Grid.ColumnDefinitions>
 
+            <!-- Asset browser (asset mode) -->
             <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
+                          HorizontalScrollBarVisibility="Disabled"
+                          Visibility="{Binding EditorVisible, Converter={StaticResource BoolToVis}}">
                 <ListBox ItemsSource="{Binding Assets}"
                          SelectedItem="{Binding Selected}"
                          Background="Transparent" BorderThickness="0">
@@ -100,107 +114,346 @@
                 </ListBox>
             </ScrollViewer>
 
+            <!-- Interactive layout canvas (layout mode) -->
+            <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto"
+                          Background="#FF0E0F12"
+                          Visibility="{Binding LayoutVisible, Converter={StaticResource BoolToVis}}">
+                <Grid x:Name="LayoutCanvas" Margin="8"
+                      Width="{Binding CanvasWidth, Mode=OneWay}"
+                      Height="{Binding CanvasHeight, Mode=OneWay}"
+                      HorizontalAlignment="Left" VerticalAlignment="Top"
+                      Background="#FF000000"
+                      MouseLeftButtonDown="OnCanvasMouseDown">
+                    <Image Source="{Binding CanvasImage, Mode=OneWay}"
+                           Stretch="Fill"
+                           RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                    <ItemsControl ItemsSource="{Binding Objects, Mode=OneWay}"
+                                  Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas IsItemsHost="True" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Width="{Binding Width}" Height="{Binding Height}"
+                                      Cursor="SizeAll"
+                                      MouseLeftButtonDown="OnObjectMouseDown"
+                                      MouseMove="OnObjectMouseMove"
+                                      MouseLeftButtonUp="OnObjectMouseUp">
+                                    <Border BorderThickness="1" CornerRadius="1"
+                                            Background="#14FFFFFF">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush"
+                                                        Value="#664F8CFF" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}"
+                                                                 Value="True">
+                                                        <Setter Property="BorderBrush"
+                                                                Value="#FF4F8CFF" />
+                                                        <Setter Property="BorderThickness"
+                                                                Value="2" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+                                    <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                               FontSize="9" Margin="3,1,3,0"
+                                               Foreground="#FFBFD4FF"
+                                               VerticalAlignment="Top"
+                                               HorizontalAlignment="Left"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="NW" VerticalAlignment="Top"
+                                           HorizontalAlignment="Left"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="N" VerticalAlignment="Top"
+                                           HorizontalAlignment="Center"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="NE" VerticalAlignment="Top"
+                                           HorizontalAlignment="Right"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="W" VerticalAlignment="Center"
+                                           HorizontalAlignment="Left"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="E" VerticalAlignment="Center"
+                                           HorizontalAlignment="Right"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="SW" VerticalAlignment="Bottom"
+                                           HorizontalAlignment="Left"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="S" VerticalAlignment="Bottom"
+                                           HorizontalAlignment="Center"
+                                           DragDelta="OnResizeDrag" />
+                                    <Thumb Style="{StaticResource HandleThumb}"
+                                           Tag="SE" VerticalAlignment="Bottom"
+                                           HorizontalAlignment="Right"
+                                           DragDelta="OnResizeDrag" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- Asset editor (asset mode) -->
             <Border Grid.Column="1" Margin="10,0,0,0"
                     Background="{StaticResource PanelBackground}"
                     BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
                     CornerRadius="8" Padding="14"
                     Visibility="{Binding EditorVisible, Converter={StaticResource BoolToVis}}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource TitleText}"
-                               Text="{Binding Selected.Name, Mode=OneWay, FallbackValue='Asset'}" />
-                    <TextBlock Style="{StaticResource MutedText}"
-                               Text="{Binding Selected.Role, Mode=OneWay, FallbackValue='Select an asset on the left.'}"
-                               TextWrapping="Wrap" />
-
-                    <Border Height="220" Margin="0,12,0,10"
-                            Background="#FF17181C" CornerRadius="6">
-                        <Image Source="{Binding Preview, Mode=OneWay}"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                    </Border>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <Button Command="{Binding PreviousFrame}" Width="42"
-                                Content="&lt;" />
-                        <TextBlock VerticalAlignment="Center" Margin="8,0"
-                                   Text="{Binding FrameIndex, Mode=OneWay}" />
-                        <Button Command="{Binding NextFrame}" Width="42"
-                                Content="&gt;" />
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TitleText}"
+                                   Text="{Binding Selected.Name, Mode=OneWay, FallbackValue='Asset'}" />
                         <TextBlock Style="{StaticResource MutedText}"
-                                   VerticalAlignment="Center" Margin="8,0,0,0"
-                                   Text="frame" />
+                                   Text="{Binding Selected.Role, Mode=OneWay, FallbackValue='Select an asset on the left.'}"
+                                   TextWrapping="Wrap" />
+
+                        <Border Height="220" Margin="0,12,0,10"
+                                Background="#FF17181C" CornerRadius="6">
+                            <Image Source="{Binding Preview, Mode=OneWay}"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Command="{Binding PreviousFrame}" Width="42"
+                                    Content="&lt;" />
+                            <TextBlock VerticalAlignment="Center" Margin="8,0"
+                                       Text="{Binding FrameIndex, Mode=OneWay}" />
+                            <Button Command="{Binding NextFrame}" Width="42"
+                                    Content="&gt;" />
+                            <TextBlock Style="{StaticResource MutedText}"
+                                       VerticalAlignment="Center" Margin="8,0,0,0"
+                                       Text="frame" />
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource MutedText}" Text="Fit mode" />
+                        <ComboBox Margin="0,4,0,10" SelectedIndex="{Binding FitIndex}">
+                            <ComboBoxItem Content="Scale (nearest neighbor)" />
+                            <ComboBoxItem Content="Crop to fill" />
+                            <ComboBoxItem Content="Letterbox" />
+                        </ComboBox>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding ReplaceImage}" Width="130"
+                                    Content="Replace image…" />
+                            <Button Command="{Binding RevertEdit}" Width="90" Margin="8,0,0,0"
+                                    Content="Revert" />
+                        </StackPanel>
+
+                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Foreground="#FFD08A5A"
+                                   Text="{Binding EditWarning, Mode=OneWay}" />
                     </StackPanel>
-
-                    <TextBlock Style="{StaticResource MutedText}" Text="Fit mode" />
-                    <ComboBox Margin="0,4,0,10" SelectedIndex="{Binding FitIndex}">
-                        <ComboBoxItem Content="Scale (nearest neighbor)" />
-                        <ComboBoxItem Content="Crop to fill" />
-                        <ComboBoxItem Content="Letterbox" />
-                    </ComboBox>
-
-                    <StackPanel Orientation="Horizontal">
-                        <Button Command="{Binding ReplaceImage}" Width="130"
-                                Content="Replace image…" />
-                        <Button Command="{Binding RevertEdit}" Width="90" Margin="8,0,0,0"
-                                Content="Revert" />
-                    </StackPanel>
-
-                    <TextBlock Margin="0,10,0,0" TextWrapping="Wrap"
-                               Foreground="#FFD08A5A"
-                               Text="{Binding EditWarning, Mode=OneWay}" />
-                </StackPanel>
+                </ScrollViewer>
             </Border>
 
+            <!-- Layout editor (layout mode) -->
             <Border Grid.Column="1" Margin="10,0,0,0"
                     Background="{StaticResource PanelBackground}"
                     BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
                     CornerRadius="8" Padding="14"
-                    Visibility="{Binding PreviewVisible, Converter={StaticResource BoolToVis}}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource TitleText}" Text="Launcher preview" />
-                    <TextBlock Style="{StaticResource MutedText}"
-                               Text="Painted from the current assets at the native spec rectangles. Captions are text draws and are not part of the mock."
-                               TextWrapping="Wrap" />
+                    Visibility="{Binding LayoutVisible, Converter={StaticResource BoolToVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource TitleText}" Text="Layout editor" />
+                        <TextBlock Style="{StaticResource MutedText}"
+                                   TextWrapping="Wrap"
+                                   Text="Drag objects to move them, drag the handles to resize. Captions are native text draws and are not part of the mock." />
 
-                    <Border Margin="0,12,0,10" Background="#FF0E0F12" CornerRadius="6">
-                        <Image Source="{Binding WindowPreview, Mode=OneWay}"
-                               Stretch="Uniform"
-                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                    </Border>
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,10,0,0"
+                                   Text="Page" />
+                        <ComboBox ItemsSource="{Binding PageNames, Mode=OneWay}"
+                                  SelectedItem="{Binding SelectedPage}" />
 
-                    <Grid Margin="0,4,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedText}"
-                                   Text="Page" VerticalAlignment="Center" />
-                        <ComboBox Grid.Row="0" Grid.Column="1" Margin="10,0,0,6"
-                                  SelectedIndex="{Binding PreviewPage}">
-                            <ComboBoxItem Content="Main" />
-                            <ComboBoxItem Content="Download" />
-                            <ComboBoxItem Content="Division window" />
-                        </ComboBox>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedText}"
-                                   Text="Variant" VerticalAlignment="Center" />
-                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="10,0,0,6"
-                                  SelectedIndex="{Binding PreviewVariant, Mode=TwoWay}">
-                            <ComboBoxItem Content="1" />
-                            <ComboBoxItem Content="2" />
-                            <ComboBoxItem Content="3" />
-                        </ComboBox>
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedText}"
-                                   Text="Progress" VerticalAlignment="Center" />
-                        <Slider Grid.Row="2" Grid.Column="1" Margin="10,0,0,0"
-                                Minimum="0" Maximum="100"
-                                Value="{Binding PreviewPercent, Mode=TwoWay}" />
-                    </Grid>
-                </StackPanel>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedText}"
+                                       Text="Variant" VerticalAlignment="Center" />
+                            <ComboBox Grid.Row="0" Grid.Column="1" Margin="10,0,0,6"
+                                      SelectedIndex="{Binding PreviewVariant, Mode=TwoWay}">
+                                <ComboBoxItem Content="1" />
+                                <ComboBoxItem Content="2" />
+                                <ComboBoxItem Content="3" />
+                            </ComboBox>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedText}"
+                                       Text="Progress" VerticalAlignment="Center" />
+                            <Slider Grid.Row="1" Grid.Column="1" Margin="10,0,0,6"
+                                    Minimum="0" Maximum="100"
+                                    Value="{Binding PreviewPercent, Mode=TwoWay}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedText}"
+                                       Text="Zoom" VerticalAlignment="Center" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="10,0,0,0"
+                                      SelectionChanged="OnZoomChanged" SelectedIndex="2">
+                                <ComboBoxItem Content="50%" Tag="0.5" />
+                                <ComboBoxItem Content="75%" Tag="0.75" />
+                                <ComboBoxItem Content="100%" Tag="1" />
+                                <ComboBoxItem Content="150%" Tag="1.5" />
+                                <ComboBoxItem Content="200%" Tag="2" />
+                            </ComboBox>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,10,0,0"
+                                   Text="Add object" />
+                        <ComboBox ItemsSource="{Binding TemplateNames, Mode=OneWay}"
+                                  SelectedIndex="{Binding AddTemplateIndex}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Command="{Binding AddObject}" Width="110"
+                                    Content="Add object" />
+                            <Button Command="{Binding AddSelectedAsset}" Width="150"
+                                    Margin="8,0,0,0"
+                                    Content="Add selected asset" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Command="{Binding DeleteObject}" Width="110"
+                                    Content="Delete object" />
+                            <Button Command="{Binding ResetLayout}" Width="110"
+                                    Margin="8,0,0,0"
+                                    Content="Reset layout" />
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,10,0,0"
+                                   Text="Canvas size" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <TextBlock Style="{StaticResource MutedText}"
+                                       Text="W" VerticalAlignment="Center" />
+                            <TextBox Width="64" Margin="6,0,0,0"
+                                     Text="{Binding CanvasWidth, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                            <TextBlock Style="{StaticResource MutedText}"
+                                       Text="H" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            <TextBox Width="64" Margin="6,0,0,0"
+                                     Text="{Binding CanvasHeight, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Command="{Binding ImportSpecs}" Width="120"
+                                    Content="Import specs…" />
+                            <Button Command="{Binding ExportSpecs}" Width="120"
+                                    Margin="8,0,0,0"
+                                    Content="Save specs…" />
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource MutedText}" Margin="0,12,0,4"
+                                   Text="Objects on this page" />
+                        <ListBox ItemsSource="{Binding Objects, Mode=OneWay}"
+                                 SelectedItem="{Binding SelectedObject}"
+                                 Height="130" Background="#FF17181C">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding ListTitle, Mode=OneWay}"
+                                               FontSize="11" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel Margin="0,10,0,0"
+                                    Visibility="{Binding SelectedObject, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource MutedText}" Text="Selected object" />
+                            <TextBlock Text="Name" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding SelectedObject.Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Asset" Margin="0,6,0,0" />
+                            <ComboBox IsEditable="True"
+                                      ItemsSource="{Binding AssetNames, Mode=OneWay}"
+                                      Text="{Binding SelectedObject.Asset, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="X" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Margin="8,2,0,2"
+                                         Text="{Binding SelectedObject.X, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Y" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Margin="8,2,0,2"
+                                         Text="{Binding SelectedObject.Y, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Width" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Margin="8,2,0,2"
+                                         Text="{Binding SelectedObject.Width, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="Height" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Margin="8,2,0,2"
+                                         Text="{Binding SelectedObject.Height, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Kind" />
+                                <ComboBox Grid.Column="1" Margin="8,0,0,0"
+                                          SelectedIndex="{Binding SelectedObject.KindIndex, Mode=TwoWay}">
+                                    <ComboBoxItem Content="Background" />
+                                    <ComboBoxItem Content="Button" />
+                                    <ComboBoxItem Content="Image" />
+                                    <ComboBoxItem Content="Gauge" />
+                                </ComboBox>
+                            </Grid>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Frames" />
+                                <TextBox Grid.Column="1" Margin="8,0,0,0"
+                                         Text="{Binding SelectedObject.Frames, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                            <CheckBox Margin="0,8,0,0"
+                                      Content="Visible"
+                                      IsChecked="{Binding SelectedObject.Visible, Mode=TwoWay}" />
+                            <CheckBox Margin="0,6,0,0"
+                                      Content="Crop source region"
+                                      IsChecked="{Binding SelectedObject.HasSource, Mode=TwoWay}" />
+                            <Grid Margin="0,4,0,0"
+                                  Visibility="{Binding SelectedObject.HasSource, Converter={StaticResource BoolToVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Source X" />
+                                <TextBox Grid.Row="0" Grid.Column="1" Margin="8,2,0,2"
+                                         Text="{Binding SelectedObject.SourceX, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Source Y" />
+                                <TextBox Grid.Row="1" Grid.Column="1" Margin="8,2,0,2"
+                                         Text="{Binding SelectedObject.SourceY, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 

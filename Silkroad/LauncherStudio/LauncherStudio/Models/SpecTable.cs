@@ -13,7 +13,7 @@ public sealed record SpecRect(int Id, int X, int Y, int Width, int Height, strin
 /// </summary>
 public static class SpecTable {
     private static readonly Regex Row = new(
-        @"^\{\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\}" +
+        @"^\{\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*([-\d]+)\s*,\s*([-\d]+)\s*\}" +
         @"\s*,?\s*//\s*(.*)$",
         RegexOptions.Compiled);
 

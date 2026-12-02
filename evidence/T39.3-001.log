@@ -1,0 +1,22 @@
+$ Silkroad\LauncherStudio\StudioSelftest\bin\Release\net8.0-windows\StudioSelftest.exe
+(exit 0)
+
+studio selftest
+ golden round-trip
+ malformed input
+ frame slicing
+ conversion
+ import conversion matrix
+ image files
+ project files
+ editor pipeline
+ render mock
+ layout editing
+ pack and restore
+ archive round-trip
+  locate dll
+  create container
+  write entries
+  import catalog
+  compare entries
+all ok

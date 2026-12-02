@@ -103,11 +103,40 @@ public sealed class BrowserViewModel : ObservableObject {
     private int _frameIndex;
     private ImageSource? _preview;
     private string _editWarning = string.Empty;
-    private bool _previewVisible;
-    private int _previewPage;
+    private bool _layoutVisible;
+    private string _selectedPage = LayoutDocument.MainPage;
     private int _previewVariant;
     private int _previewPercent = 60;
-    private ImageSource? _windowPreview;
+    private ImageSource? _canvasImage;
+    private LayoutObjectViewModel? _selectedObject;
+    private int _addTemplateIndex;
+
+    /// <summary>The editable layout; replaced on archive open, project load
+    /// and spec import, mutated by the canvas interactions.</summary>
+    public LayoutDocument Layout { get; private set; } = LayoutDocument.Native();
+
+    public IReadOnlyList<string> PageNames { get; } = [
+        LayoutDocument.MainPage,
+        LayoutDocument.DownloadPage,
+        LayoutDocument.DivisionPage,
+    ];
+
+    /// <summary>Named add-object templates: the launcher's own controls.</summary>
+    public static readonly (string Name, string Asset, ObjectKind Kind, int Frames,
+        StripDirection Direction, int Width, int Height)[] ObjectTemplates = [
+        ("Start Button", "start.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 168, 30),
+        ("Exit Button", "exit.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 91, 23),
+        ("Movie Button", "movie.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 115, 23),
+        ("Guide Button", "guide.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 115, 23),
+        ("Option Button", "option.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 103, 23),
+        ("Home Button", "homepage_{v}.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 148, 33),
+        ("Background", "bg_{v}.dat", ObjectKind.Background, 1, StripDirection.Single, 700, 419),
+        ("Gauge", "gauge.dat", ObjectKind.Gauge, 1, StripDirection.Single, 688, 13),
+        ("Patch Plate", "patch.dat", ObjectKind.Image, 1, StripDirection.Single, 168, 31),
+        ("Division Window", "bg_division_{v}.dat", ObjectKind.Image, 1, StripDirection.Single, 274, 121),
+        ("Scroll", "new_scroll_down.dat", ObjectKind.Image, 3, StripDirection.Vertical, 18, 60),
+        ("Empty Image", "", ObjectKind.Image, 1, StripDirection.Single, 100, 40),
+    ];
 
     public BrowserViewModel() {
         OpenArchive = new RelayCommand(_ => BrowseArchive());
@@ -121,7 +150,15 @@ public sealed class BrowserViewModel : ObservableObject {
             _ => MoveFrame(-1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
         NextFrame = new RelayCommand(
             _ => MoveFrame(1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
-        TogglePreview = new RelayCommand(_ => PreviewVisible = !PreviewVisible);
+        ToggleLayout = new RelayCommand(_ => LayoutVisible = !LayoutVisible);
+        AddObject = new RelayCommand(_ => AddTemplateObject());
+        AddSelectedAsset = new RelayCommand(
+            _ => AddAssetObject(), _ => Selected != null);
+        DeleteObject = new RelayCommand(
+            _ => DeleteSelectedObject(), _ => SelectedObject != null);
+        ImportSpecs = new RelayCommand(_ => ImportSpecFile());
+        ExportSpecs = new RelayCommand(_ => ExportSpecFile(), _ => Assets.Count > 0);
+        ResetLayout = new RelayCommand(_ => ResetToNativeLayout());
         Pack = new RelayCommand(_ => PackArchive(), _ => Assets.Count > 0);
         RestoreBackup = new RelayCommand(_ => RestoreArchive(), _ => Assets.Count > 0);
         ExportFolder = new RelayCommand(_ => ExportAssets(), _ => Assets.Count > 0);
@@ -200,30 +237,66 @@ public sealed class BrowserViewModel : ObservableObject {
     public RelayCommand OpenProject { get; }
     public RelayCommand PreviousFrame { get; }
     public RelayCommand NextFrame { get; }
-    public RelayCommand TogglePreview { get; }
+    public RelayCommand ToggleLayout { get; }
+    public RelayCommand AddObject { get; }
+    public RelayCommand AddSelectedAsset { get; }
+    public RelayCommand DeleteObject { get; }
+    public RelayCommand ImportSpecs { get; }
+    public RelayCommand ExportSpecs { get; }
+    public RelayCommand ResetLayout { get; }
     public RelayCommand Pack { get; }
     public RelayCommand RestoreBackup { get; }
     public RelayCommand ExportFolder { get; }
 
-    public bool PreviewVisible {
-        get => _previewVisible;
+    public ObservableCollection<LayoutObjectViewModel> Objects { get; } = [];
+    public ObservableCollection<string> AssetNames { get; } = [];
+
+    /// <summary>Add-object template display names for the combo.</summary>
+    public string[] TemplateNames { get; } =
+        ObjectTemplates.Select(template => template.Name).ToArray();
+
+    public bool LayoutVisible {
+        get => _layoutVisible;
         set {
-            if (Set(ref _previewVisible, value)) {
+            if (Set(ref _layoutVisible, value)) {
                 OnPropertyChanged(nameof(EditorVisible));
-                RefreshWindowPreview();
+                RenderPage();
             }
         }
     }
 
-    public bool EditorVisible => !PreviewVisible;
+    public bool EditorVisible => !LayoutVisible;
 
-    /// <summary>0 main, 1 download, 2 division.</summary>
-    public int PreviewPage {
-        get => _previewPage;
+    public string SelectedPage {
+        get => _selectedPage;
         set {
-            if (Set(ref _previewPage, value)) {
-                RefreshWindowPreview();
+            if (Set(ref _selectedPage, value)) {
+                RebuildObjects();
+                RenderPage();
             }
+        }
+    }
+
+    /// <summary>0-based combo index over the add-object templates.</summary>
+    public int AddTemplateIndex {
+        get => _addTemplateIndex;
+        set => Set(ref _addTemplateIndex, value);
+    }
+
+    public LayoutObjectViewModel? SelectedObject {
+        get => _selectedObject;
+        set {
+            if (_selectedObject == value) {
+                return;
+            }
+            if (_selectedObject != null) {
+                _selectedObject.IsSelected = false;
+            }
+            _selectedObject = value;
+            if (_selectedObject != null) {
+                _selectedObject.IsSelected = true;
+            }
+            OnPropertyChanged(nameof(SelectedObject));
         }
     }
 
@@ -232,7 +305,7 @@ public sealed class BrowserViewModel : ObservableObject {
         get => _previewVariant;
         set {
             if (Set(ref _previewVariant, Math.Clamp(value, 0, 2))) {
-                RefreshWindowPreview();
+                RenderPage();
             }
         }
     }
@@ -241,34 +314,205 @@ public sealed class BrowserViewModel : ObservableObject {
         get => _previewPercent;
         set {
             if (Set(ref _previewPercent, Math.Clamp(value, 0, 100))) {
-                RefreshWindowPreview();
+                RenderPage();
             }
         }
     }
 
-    public ImageSource? WindowPreview {
-        get => _windowPreview;
-        private set => Set(ref _windowPreview, value);
+    public int CanvasWidth {
+        get => Layout.CanvasWidth;
+        set {
+            Layout.CanvasWidth = Math.Clamp(value, 64, 4096);
+            OnPropertyChanged();
+            RenderPage();
+        }
     }
 
-    /// <summary>Renders the mock from the current asset set (edits included).</summary>
-    public void RefreshWindowPreview() {
-        if (!PreviewVisible) {
+    public int CanvasHeight {
+        get => Layout.CanvasHeight;
+        set {
+            Layout.CanvasHeight = Math.Clamp(value, 64, 4096);
+            OnPropertyChanged();
+            RenderPage();
+        }
+    }
+
+    public ImageSource? CanvasImage {
+        get => _canvasImage;
+        private set => Set(ref _canvasImage, value);
+    }
+
+    /// <summary>Renders the edited page from the current asset set.</summary>
+    public void RenderPage() {
+        if (!LayoutVisible) {
             return;
         }
         var assets = _entries.Values
             .Where(entry => entry.CurrentBytes != null)
             .ToDictionary(entry => entry.Info.Name, entry => entry.CurrentBytes!);
         try {
-            var canvas = LauncherRenderer.Render(assets, _previewVariant + 1,
-                                                 (PreviewPage)_previewPage,
-                                                 _previewPercent);
-            WindowPreview = MakeImage(
-                BmpImage.FromBgra(LauncherRenderer.CanvasWidth,
-                                  LauncherRenderer.CanvasHeight, 24, null, canvas)
-                    .Encode());
+            var canvas = LauncherRenderer.Render(assets, Layout, _selectedPage,
+                                                 _previewVariant + 1, _previewPercent);
+            CanvasImage = MakeImage(
+                BmpImage.FromBgra(Layout.CanvasWidth, Layout.CanvasHeight,
+                                  24, null, canvas).Encode());
         } catch (Exception exception) {
-            Status = "Cannot render the preview: " + exception.Message;
+            Status = "Cannot render the layout: " + exception.Message;
+        }
+    }
+
+    /// <summary>Rebuilds the object list for the selected page.</summary>
+    private void RebuildObjects() {
+        Objects.Clear();
+        foreach (var model in Layout.Page(_selectedPage)) {
+            Objects.Add(new LayoutObjectViewModel(model, RenderPage));
+        }
+    }
+
+    /// <summary>Live canvas drag: moves the object by whole canvas pixels.</summary>
+    public void MoveObject(LayoutObjectViewModel obj, double dx, double dy) {
+        obj.X = Math.Clamp(obj.X + (int)Math.Round(dx),
+                           -obj.Width + 8, Layout.CanvasWidth - 8);
+        obj.Y = Math.Clamp(obj.Y + (int)Math.Round(dy),
+                           -obj.Height + 8, Layout.CanvasHeight - 8);
+        RenderPage();
+    }
+
+    /// <summary>Live canvas drag: grows/shrinks the rect from the dragged edge.</summary>
+    public void ResizeObject(LayoutObjectViewModel obj, string handle,
+                             double dx, double dy) {
+        int ix = (int)Math.Round(dx);
+        int iy = (int)Math.Round(dy);
+        if (handle.Contains('W')) {
+            int left = Math.Min(obj.X + ix, obj.X + obj.Width - 8);
+            obj.Width += obj.X - left;
+            obj.X = left;
+        }
+        if (handle.Contains('E')) {
+            obj.Width = Math.Max(8, obj.Width + ix);
+        }
+        if (handle.Contains('N')) {
+            int top = Math.Min(obj.Y + iy, obj.Y + obj.Height - 8);
+            obj.Height += obj.Y - top;
+            obj.Y = top;
+        }
+        if (handle.Contains('S')) {
+            obj.Height = Math.Max(8, obj.Height + iy);
+        }
+        RenderPage();
+    }
+
+    private void AddTemplateObject() {
+        if (AddTemplateIndex < 0 || AddTemplateIndex >= ObjectTemplates.Length) {
+            return;
+        }
+        var (name, asset, kind, frames, direction, width, height) =
+            ObjectTemplates[AddTemplateIndex];
+        AddObjectModel(new LayoutObject {
+            Name = name,
+            Asset = asset,
+            Kind = kind,
+            Frames = frames,
+            Direction = direction,
+            Width = width,
+            Height = height,
+        });
+    }
+
+    private void AddAssetObject() {
+        var entry = Selected?.Entry;
+        if (entry == null) {
+            return;
+        }
+        AddObjectModel(new LayoutObject {
+            Name = Path.GetFileNameWithoutExtension(entry.Info.Name),
+            Asset = entry.Info.Name,
+            Kind = ObjectKind.Image,
+            Frames = entry.Info.Frames,
+            Direction = entry.Info.Direction,
+            Width = entry.Width > 0 ? entry.Width : 100,
+            Height = entry.Height > 0 ? entry.Height : 40,
+        });
+    }
+
+    private void AddObjectModel(LayoutObject model) {
+        model.Id = NextId();
+        model.X = 12;
+        model.Y = 12;
+        var page = Layout.Page(_selectedPage);
+        page.Add(model);
+        RebuildObjects();
+        SelectedObject = Objects.Last();
+        RenderPage();
+        Status = $"Added {model.Name} to the {_selectedPage} page.";
+    }
+
+    private int NextId() {
+        int id = 5000;
+        foreach (var objects in Layout.Pages.Values) {
+            foreach (var obj in objects) {
+                id = Math.Max(id, obj.Id + 1);
+            }
+        }
+        return id;
+    }
+
+    private void DeleteSelectedObject() {
+        var obj = SelectedObject?.Model;
+        if (obj == null) {
+            return;
+        }
+        Layout.Page(_selectedPage).Remove(obj);
+        SelectedObject = null;
+        RebuildObjects();
+        RenderPage();
+        Status = $"Deleted {obj.Name}.";
+    }
+
+    private void ResetToNativeLayout() {
+        Layout = LayoutDocument.Native();
+        CanvasWidth = Layout.CanvasWidth;
+        CanvasHeight = Layout.CanvasHeight;
+        RebuildObjects();
+        RenderPage();
+    }
+
+    private void ImportSpecFile() {
+        var dialog = new Microsoft.Win32.OpenFileDialog {
+            Title = "Import a refresources.txt",
+            Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog() != true) {
+            return;
+        }
+        try {
+            var imported = SpecDocument.ToLayout(SpecDocument.Load(dialog.FileName));
+            Layout = imported;
+            SelectedPage = LayoutDocument.MainPage;
+            CanvasWidth = Layout.CanvasWidth;
+            CanvasHeight = Layout.CanvasHeight;
+            RebuildObjects();
+            RenderPage();
+            Status = $"Imported {imported.Pages.Values.Sum(page => page.Count)} spec row(s).";
+        } catch (Exception exception) {
+            Status = "Cannot import the spec file: " + exception.Message;
+        }
+    }
+
+    private void ExportSpecFile() {
+        var dialog = new Microsoft.Win32.SaveFileDialog {
+            Title = "Save a refresources.txt",
+            Filter = "Text files (*.txt)|*.txt",
+            FileName = "refresources.txt",
+        };
+        if (dialog.ShowDialog() != true) {
+            return;
+        }
+        try {
+            SpecDocument.Save(dialog.FileName, SpecDocument.FromLayout(Layout));
+            Status = $"Saved {Path.GetFileName(dialog.FileName)}.";
+        } catch (Exception exception) {
+            Status = "Cannot save the spec file: " + exception.Message;
         }
     }
 
@@ -284,8 +528,13 @@ public sealed class BrowserViewModel : ObservableObject {
                 Assets.Add(new AssetTileViewModel(entry));
             }
             ArchivePath = catalog.ArchivePath;
+            AssetNames.Clear();
+            foreach (var name in _entries.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase)) {
+                AssetNames.Add(name);
+            }
             var missing = catalog.Entries.Count(entry => entry.Known && !entry.Present);
             var extra = catalog.Entries.Count(entry => !entry.Known);
+            ResetToNativeLayout();
             Status = $"{Path.GetFileName(catalog.ArchivePath)}: " +
                      $"{Assets.Count} asset(s), {missing} known missing, {extra} extra";
         } catch (Exception exception) {
@@ -315,12 +564,19 @@ public sealed class BrowserViewModel : ObservableObject {
 
     public void SaveProjectFile(string path) {
         try {
-            var project = new StudioProject { Archive = ArchivePath };
+            var project = new StudioProject {
+                Archive = ArchivePath,
+                CanvasWidth = Layout.CanvasWidth,
+                CanvasHeight = Layout.CanvasHeight,
+            };
             foreach (var tile in Assets.Where(tile => tile.Entry.HasEdit)) {
                 var relative = project.AdoptImage(path, tile.Entry.SourcePath!,
                                                   tile.Name);
                 project.Assets[tile.Name] =
                     new StudioProject.AssetEditRecord(relative, tile.Entry.Fit.ToString());
+            }
+            foreach (var (pageName, objects) in Layout.Pages) {
+                project.Pages[pageName] = objects.Select(obj => obj.Clone()).ToList();
             }
             project.Save(path);
             ProjectPath = path;
@@ -347,6 +603,20 @@ public sealed class BrowserViewModel : ObservableObject {
                 }
                 ApplyImageFile(name, source, fit);
             }
+            if (project.Pages.Count > 0) {
+                Layout = new LayoutDocument {
+                    CanvasWidth = project.CanvasWidth,
+                    CanvasHeight = project.CanvasHeight,
+                    Pages = project.Pages.ToDictionary(
+                        pair => pair.Key,
+                        pair => pair.Value.Select(obj => obj.Clone()).ToList()),
+                };
+                CanvasWidth = Layout.CanvasWidth;
+                CanvasHeight = Layout.CanvasHeight;
+                SelectedPage = LayoutDocument.MainPage;
+                RebuildObjects();
+                RenderPage();
+            }
             Status = $"Project loaded: {Path.GetFileName(path)} " +
                      $"({project.Assets.Count} edited asset(s))";
         } catch (Exception exception) {
@@ -364,7 +634,7 @@ public sealed class BrowserViewModel : ObservableObject {
             _frameIndex = 0;
             RefreshPreview();
         }
-        RefreshWindowPreview();
+        RenderPage();
     }
 
     private void ReapplySelected() {

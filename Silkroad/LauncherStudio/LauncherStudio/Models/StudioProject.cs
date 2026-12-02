@@ -12,10 +12,11 @@ public sealed class StudioProject {
     private static readonly JsonSerializerOptions Options = new() {
         WriteIndented = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
     [JsonPropertyName("version")]
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
 
     [JsonPropertyName("archive")]
     public string Archive { get; set; } = string.Empty;
@@ -27,6 +28,18 @@ public sealed class StudioProject {
     [JsonPropertyName("assets")]
     public Dictionary<string, AssetEditRecord> Assets { get; set; } = [];
 
+    /// <summary>The layout canvas the preview paints (version 2 projects).</summary>
+    [JsonPropertyName("canvasWidth")]
+    public int CanvasWidth { get; set; } = 700;
+
+    [JsonPropertyName("canvasHeight")]
+    public int CanvasHeight { get; set; } = 419;
+
+    /// <summary>Named pages of placed objects; empty in version 1 projects,
+    /// which fall back to the native template arrangement.</summary>
+    [JsonPropertyName("pages")]
+    public Dictionary<string, List<LayoutObject>> Pages { get; set; } = [];
+
     public sealed record AssetEditRecord(
         [property: JsonPropertyName("source")] string Source,
         [property: JsonPropertyName("fit")] string Fit);
@@ -35,8 +48,8 @@ public sealed class StudioProject {
         var project = JsonSerializer.Deserialize<StudioProject>(File.ReadAllText(path),
                                                                Options)
             ?? throw new InvalidDataException($"{path} holds no project");
-        if (project.Version != 1) {
-            throw new InvalidDataException($"project version {project.Version} is not 1");
+        if (project.Version is not (1 or 2)) {
+            throw new InvalidDataException($"project version {project.Version} is not 1 or 2");
         }
         return project;
     }

@@ -81,7 +81,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
 | `python tools\re\verify_pk2_editor.py` | the pk2 editors: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode, `PK2ipinput --dump` matches Python and `--restore` reads a Python backup |
 | `python tools\re\verify_pk2_gui.py` | `PK2ipinput` is a GUI-subsystem binary (PE subsystem 2, no console window) and its status line, numeric fields, division list and address list match the decoded archive |
-| `python tools\re\verify_launcher_studio.py` | the WPF studio: zero-warning build, `StudioSelftest` (golden BMP vectors, slicing, conversion, project, editor, render, pack), `--check` inventory, `--selfcheck`, `--packselfcheck`, `--render` pixel checks against the archive, the browser window smoke test, and a full-size copy pack + restore proof |
+| `python tools\re\verify_launcher_studio.py` | the WPF studio: zero-warning build, `StudioSelftest` (golden BMP vectors, slicing, conversion, project, editor, render, layout, pack), `--check` inventory, `--selfcheck`, `--packselfcheck`, `--render` pixel checks against the archive, the window smoke test, and a full-size copy pack + restore proof |
 | `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `PK2ipinput --restore` returns all three entries byte-for-byte |
 
 `verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
@@ -124,10 +124,14 @@ reports success. The archive must not be held by a running launcher.
 skins: it imports the `Launcher\*.dat` BMP assets from `Media.pk2`, lets you
 replace them with converted images, previews the result with the native spec
 geometry, and packs the changed entries back through the shipped
-`GFXFileManager.dll`. The Preview pane renders the 700x419 window from the
-current assets at the native spec rectangles (main, download and division
-pages, variant and progress selectable). `PRD.md` holds the requirements;
-phases and proofs land in `task_plan.md` as they are built.
+`GFXFileManager.dll`. The Layout mode is an interactive editor over the same
+render: drag objects to move them, drag the 8 handles to resize, add or delete
+objects (Start/Exit/Movie/Guide/Option/Home buttons, gauges, backgrounds, any
+archive asset), set a custom launcher canvas size, and import or save
+`refresources.txt` spec files. Projects (`.lstudio.json`, schema v2) store the
+canvas, pages and placed objects alongside the asset edits; version 1 projects
+load with the native layout. `PRD.md` holds the requirements; phases and
+proofs land in `task_plan.md` as they are built.
 `LauncherStudio.exe --check <archive>` prints the machine-readable asset
 inventory the verifiers use, `--selfcheck <archive>` proves the import pipeline
 headlessly (a synthetic edit to `start.dat` must keep the native size, bpp,

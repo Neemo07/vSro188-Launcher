@@ -210,3 +210,18 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T38.1 Apply a saved project headlessly | accept: `LauncherStudio.exe --apply <project> <archive>` packs a project with the backup/verify path and prints `verified: true`
 - [x] T38.2 Prove pack and restore on a full-size archive copy | accept: `python tools\re\verify_launcher_studio.py` copies the shipped `Media.pk2`, applies a project to the copy, requires the entry to change and the backup to exist, then `--restore` returns the shipped entry byte-identical
 - [x] T38.3 Refresh the docs and publish | accept: zero-warning build, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
+
+## Phase 39: Layout editor — model layer
+- [x] T39.1 LayoutDocument/LayoutObject data model with native templates | accept: the selftest `layout editing` section renders the native template data-driven and byte-matches the legacy page render on all three pages
+- [x] T39.2 Data-driven renderer (background/button/image/gauge, source-rect crops, custom canvas) | accept: the selftest proves a custom 800x500 canvas paints its background and a moved/resized start button follows its rect while the old position shows background
+- [x] T39.3 refresources.txt read/save + import/export | accept: the selftest round-trips the embedded 66-row fixture (including the `274-22` row), imports it into pages with the native offsets, and export->import reproduces the same geometry
+- [x] T39.4 Project schema v2 with canvas + pages | accept: the selftest project section still passes with version 2 projects and version 1 projects load with the native layout
+
+## Phase 40: Layout editor — interactive canvas
+- [x] T40.1 Canvas with select/move/resize by drag | accept: zero-warning build and the window smoke test passes with the layout mode wired (object rects, 8 resize handles, zoom)
+- [x] T40.2 Add/delete objects, custom sizes, spec import/export buttons | accept: the layout pane offers the named control templates plus any archive asset, deletes objects, sets custom canvas sizes, and imports/saves refresources.txt
+- [x] T40.3 Colors and paddings polish | accept: App.xaml dark styles for TextBox/ListBox/Buttons with a consistent spacing ramp, zero-warning build, window smoke test exits 0
+
+## Phase 41: Layout editor — publish
+- [x] T41.1 Refresh verifier and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 end to end and `python tools\re\verify_docs.py` exits 0
+- [ ] T41.2 Commit and push | accept: `plan.py verify` is clean and the tree is committed and pushed

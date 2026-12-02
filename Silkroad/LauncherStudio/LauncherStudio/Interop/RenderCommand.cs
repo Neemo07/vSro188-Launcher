@@ -6,8 +6,8 @@ namespace LauncherStudio.Interop;
 /// <summary>
 /// The headless render proof behind `LauncherStudio --render ARCHIVE OUT.bmp
 /// [main|download|division] [variant] [percent]`: paints the mock from the
-/// archive's own assets and writes a 700x419 BMP the verifiers can check
-/// pixel against pixel.
+/// archive's own assets over the native template layout and writes a BMP the
+/// verifiers can check pixel against pixel.
 /// </summary>
 internal static class RenderCommand {
     public static int Run(string? archive, string? output, string? pageName,
@@ -35,10 +35,10 @@ internal static class RenderCommand {
                 .ToDictionary(entry => entry.Info.Name, entry => entry.Bytes!);
 
             var canvas = LauncherRenderer.Render(assets, variant, page, percent);
+            var document = LayoutDocument.Native();
             File.WriteAllBytes(output,
-                BmpImage.FromBgra(LauncherRenderer.CanvasWidth,
-                                  LauncherRenderer.CanvasHeight, 24, null, canvas)
-                    .Encode());
+                BmpImage.FromBgra(document.CanvasWidth, document.CanvasHeight,
+                                  24, null, canvas).Encode());
             Console.Out.WriteLine(
                 $"rendered {page} variant {variant} percent {percent} -> {output}");
             return 0;

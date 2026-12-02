@@ -1,0 +1,13 @@
+$ dotnet build Silkroad\LauncherStudio -c Release -warnaserror
+(exit 0)
+
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  LauncherStudio -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\Silkroad\LauncherStudio\LauncherStudio\bin\Release\net8.0-windows\LauncherStudio.dll
+  StudioSelftest -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\Silkroad\LauncherStudio\StudioSelftest\bin\Release\net8.0-windows\StudioSelftest.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.82

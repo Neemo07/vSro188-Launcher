@@ -1770,3 +1770,37 @@ That completes the v1 milestones from `PRD.md`: M1 asset pipeline, M2 editor,
 M3 pixel-true preview, M4 pack, M5 publish. Remaining known deviations, all
 documented: captions are native text draws and not part of the preview render,
 and the preview does not model per-division row data.
+
+
+### Launcher Studio layout editor (phases 39-41)
+
+The studio grew from a fixed-preview into an interactive layout editor:
+
+- `Models/LayoutModel.cs`: `LayoutObject` (Id, Name, Asset with a `{v}`
+  variant placeholder, rect, Kind Background/Button/Image/Gauge, Frames,
+  Direction, Visible, optional source-rect crop) and `LayoutDocument`
+  (canvas size + named Main/Download/Division pages). `Native()` builds the
+  launcher's own arrangement from the ButtonRect rects and the spec rows.
+- `Models/LauncherRender.cs` is now data-driven: objects paint in page order,
+  backgrounds/images/buttons stretch their asset into the rect (identity when
+  sizes match, which keeps the native template pixel-exact), gauges paint the
+  black cell plus the percent fill, and source-rect crops reproduce the
+  division-row background borrowing. The legacy `Render(assets, variant, page,
+  percent)` API is a wrapper over the native template, so `--render` and the
+  pixel verifier keep working unchanged except the patch-plate sample, which
+  now accounts for the 167x30 -> 168x31 stretch.
+- `Models/SpecDocument.cs`: reads and writes `refresources.txt` row files
+  (`{ id, x, y, w, h },\t\t//name`), imports rows into pages by keyword rules
+  over the row comments (download gauges offset by the Download Page row,
+  division rows by the Division Select Window row), and exports back with the
+  inverse offsets. This surfaced a real parser bug: the regex could not
+  capture the native `274-22` width expression, so spec row 11 was silently
+  dropped - the selftest round-trip now pins all 66 rows.
+- Project schema v2: canvas size + pages of objects; v1 projects load with the
+  native layout.
+- UI: the Layout toggle swaps the browser for a zoomable canvas. Objects are
+  selectable overlays with 8 drag handles (move by dragging, resize by
+  handles), a property editor (name, asset, rect, kind, frames, visibility,
+  source crop), an object list, 12 add-object templates plus "add selected
+  asset", delete/reset, custom canvas W/H, and import/save spec buttons.
+  App.xaml got a consistent dark ramp with real TextBox/ListBox styles.

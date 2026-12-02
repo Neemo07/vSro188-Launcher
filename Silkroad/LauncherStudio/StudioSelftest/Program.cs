@@ -50,6 +50,8 @@ internal static class Program {
         TestEditorPipeline();
         Console.WriteLine(" render mock");
         TestRender();
+        Console.WriteLine(" layout editing");
+        TestLayout();
         Console.WriteLine(" pack and restore");
         TestPack();
         Console.WriteLine(" archive round-trip");
@@ -297,11 +299,20 @@ internal static class Program {
             var project = new StudioProject {
                 Archive = Path.Combine(directory, "Media.pk2"),
                 Variant = 2,
+                CanvasWidth = 800,
+                CanvasHeight = 500,
             };
             var imagePath = project.AdoptImage(projectPath, WriteFixturePng(directory),
                                                "start.dat");
             project.Assets["start.dat"] =
                 new StudioProject.AssetEditRecord(imagePath, "Scale");
+            project.Pages[LayoutDocument.MainPage] = [
+                new LayoutObject {
+                    Id = 1005, Name = "Start Button", Asset = "start.dat",
+                    X = 10, Y = 20, Width = 168, Height = 30, Kind = ObjectKind.Button,
+                    Frames = 3,
+                },
+            ];
             project.Save(projectPath);
 
             var loaded = StudioProject.Load(projectPath);
@@ -309,6 +320,22 @@ internal static class Program {
             Check(loaded.Assets["start.dat"].Fit == "Scale", "project fit did not survive");
             var resolved = loaded.ResolveImage(projectPath, loaded.Assets["start.dat"].Source);
             Check(File.Exists(resolved), "the adopted image is not beside the project");
+            Check(loaded.CanvasWidth == 800 && loaded.CanvasHeight == 500,
+                  "the project canvas size did not survive");
+            var savedObject = loaded.Pages[LayoutDocument.MainPage].Single();
+            Check(savedObject.Id == 1005 && savedObject.X == 10 && savedObject.Y == 20 &&
+                  savedObject.Kind == ObjectKind.Button && savedObject.Frames == 3,
+                  "the saved layout object did not survive the project round-trip");
+
+            // Version 1 projects still load; they carry no pages.
+            var legacy = new StudioProject {
+                Archive = Path.Combine(directory, "Media.pk2"),
+                Version = 1,
+            };
+            legacy.Save(projectPath);
+            var reloadedLegacy = StudioProject.Load(projectPath);
+            Check(reloadedLegacy.Version == 1 && reloadedLegacy.Pages.Count == 0,
+                  "a version 1 project did not load");
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -391,7 +418,136 @@ internal static class Program {
     }
 
     private static void TestRender() {
-        var assets = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase) {
+        var assets = LayoutAssets();
+
+        var main = LauncherRenderer.Render(assets, 1, PreviewPage.Main, 0);
+        Check(Pixel(main, 700, 5, 5) == (10, 20, 30), "main page lost the background");
+        Check(Pixel(main, 700, 40, 350) == (0, 0, 110), "option button frame is wrong");
+        Check(Pixel(main, 700, 530, 350) == (0, 0, 150), "start button frame is wrong");
+
+        var download = LauncherRenderer.Render(assets, 1, PreviewPage.Download, 50);
+        Check(Pixel(download, 700, 5, 380) == (1, 2, 3),
+              "the download strip is not on the download page");
+        Check(Pixel(download, 700, 16, 388) == (0, 255, 0),
+              "the filled half of the gauge is missing");
+        Check(Pixel(download, 700, 410, 388) == (0, 0, 0),
+              "the empty half of the gauge is not black");
+        Check(Pixel(download, 700, 531, 350) == (0, 0, 255),
+              "the patch plate is not over the start button");
+
+        var division = LauncherRenderer.Render(assets, 1, PreviewPage.Division, 0);
+        Check(Pixel(division, 700, 389, 104) == (40, 40, 40),
+              "division window background is missing");
+        Check(Pixel(division, 700, 401, 106) == (200, 200, 0),
+              "division select plate is missing");
+
+        var withoutGauge = new Dictionary<string, byte[]>(assets, StringComparer.OrdinalIgnoreCase);
+        withoutGauge.Remove("gauge.dat");
+        try {
+            LauncherRenderer.Render(withoutGauge, 1, PreviewPage.Download, 50);
+            Check(false, "the render accepted a missing gauge");
+        } catch (InvalidOperationException) {
+            // expected
+        }
+    }
+
+    private static void TestLayout() {
+        var assets = LayoutAssets();
+
+        // The data-driven path must paint the native template identically.
+        var document = LayoutDocument.Native();
+        foreach (var (page, pageName) in new (PreviewPage, string)[] {
+            (PreviewPage.Main, LayoutDocument.MainPage),
+            (PreviewPage.Download, LayoutDocument.DownloadPage),
+            (PreviewPage.Division, LayoutDocument.DivisionPage),
+        }) {
+            var legacy = LauncherRenderer.Render(assets, 1, page, 50);
+            var driven = LauncherRenderer.Render(assets, document, pageName, 1, 50);
+            Check(legacy.SequenceEqual(driven), $"{pageName} render differs from the legacy path");
+        }
+
+        // A custom canvas paints its own background size.
+        var custom = new LayoutDocument { CanvasWidth = 800, CanvasHeight = 500 };
+        custom.Page(LayoutDocument.MainPage).Add(new LayoutObject {
+            Id = 1, Name = "MainWindow", Asset = "bg_1.dat",
+            X = 0, Y = 0, Width = 800, Height = 500, Kind = ObjectKind.Background,
+        });
+        var customCanvas = LauncherRenderer.Render(assets, custom,
+                                                   LayoutDocument.MainPage, 1, 0);
+        Check(Pixel(customCanvas, 800, 799, 499) == (10, 20, 30),
+              "the custom canvas did not stretch the background");
+
+        // Moving and resizing an object moves and resizes its pixels.
+        var moved = LayoutDocument.Native();
+        var start = moved.Page(LayoutDocument.MainPage)
+            .Single(obj => obj.Name == "Start Button");
+        start.X = 10;
+        start.Y = 10;
+        start.Width = 100;
+        start.Height = 20;
+        var movedCanvas = LauncherRenderer.Render(assets, moved,
+                                                  LayoutDocument.MainPage, 1, 0);
+        Check(Pixel(movedCanvas, 700, 15, 15) == (0, 0, 150),
+              "the moved start button did not follow its rect");
+        Check(Pixel(movedCanvas, 700, 530, 350) == (10, 20, 30),
+              "the old start button position is still painted");
+
+        // refresources.txt round-trip and import.
+        var rows = SpecTable.Load().Values.ToList();
+        var specPath = Path.Combine(Path.GetTempPath(),
+                                    "studio_spec_" + Guid.NewGuid().ToString("N") + ".txt");
+        try {
+            SpecDocument.Save(specPath, rows);
+            var reloaded = SpecDocument.Load(specPath);
+            Check(reloaded.Count == rows.Count,
+                  $"the spec round-trip kept {reloaded.Count} of {rows.Count} rows");
+            Check(reloaded.Single(row => row.Id == 11).Width == 252,
+                  "the spec round-trip lost the 274-22 expression");
+            Check(reloaded.Single(row => row.Id == 1005).Name == "Start Button",
+                  "the spec round-trip lost a control name");
+
+            var imported = SpecDocument.ToLayout(reloaded);
+            var importedStart = imported.Page(LayoutDocument.MainPage)
+                .Single(obj => obj.Id == 1005);
+            Check(importedStart.Asset == "start.dat" && importedStart.Kind == ObjectKind.Button &&
+                  importedStart.X == 526 && importedStart.Y == 345 &&
+                  importedStart.Width == 168 && importedStart.Height == 30,
+                  "the start button did not import at its spec rect");
+            var gauge = imported.Page(LayoutDocument.DownloadPage)
+                .Single(obj => obj.Id == 7);
+            Check(gauge.Asset == "gauge.dat" && gauge.X == 6 && gauge.Y == 382,
+                  "the download gauge did not offset by the download page");
+            var divisionRow = imported.Page(LayoutDocument.DivisionPage)
+                .Single(obj => obj.Id == 11);
+            Check(divisionRow.X == 387 && divisionRow.Y == 149 && divisionRow.Width == 252,
+                  "the division list did not offset by the division window");
+
+            // Export -> import must reproduce the same geometry.
+            var reimported = SpecDocument.ToLayout(SpecDocument.FromLayout(imported));
+            var roundStart = reimported.Page(LayoutDocument.MainPage)
+                .Single(obj => obj.Id == 1005);
+            Check(roundStart.X == importedStart.X && roundStart.Y == importedStart.Y &&
+                  roundStart.Width == importedStart.Width &&
+                  roundStart.Height == importedStart.Height,
+                  "the spec export/import round-trip moved the start button");
+            var roundGauge = reimported.Page(LayoutDocument.DownloadPage)
+                .Single(obj => obj.Id == 7);
+            Check(roundGauge.X == gauge.X && roundGauge.Y == gauge.Y,
+                  $"the spec round-trip moved the download gauge " +
+                  $"({roundGauge.X},{roundGauge.Y} vs {gauge.X},{gauge.Y})");
+            var roundRow = reimported.Page(LayoutDocument.DivisionPage)
+                .Single(obj => obj.Id == 11);
+            Check(roundRow.X == divisionRow.X && roundRow.Y == divisionRow.Y,
+                  $"the spec round-trip moved the division row " +
+                  $"({roundRow.X},{roundRow.Y} vs {divisionRow.X},{divisionRow.Y})");
+        } finally {
+            File.Delete(specPath);
+        }
+    }
+
+    /// <summary>The synthetic asset set shared by the render and layout tests.</summary>
+    private static Dictionary<string, byte[]> LayoutAssets() {
+        return new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase) {
             ["bg_1.dat"] = Solid(700, 419, 24, 10, 20, 30),
             ["bg_2.dat"] = Solid(700, 419, 24, 11, 21, 31),
             ["homepage_1.dat"] = Strip(444, 33, 3, 100),
@@ -406,40 +562,10 @@ internal static class Program {
             ["bg_division_1.dat"] = Solid(274, 121, 24, 40, 40, 40),
             ["division_select.dat"] = Solid(15, 15, 24, 200, 200, 0),
         };
-
-        var main = LauncherRenderer.Render(assets, 1, PreviewPage.Main, 0);
-        Check(Pixel(main, 5, 5) == (10, 20, 30), "main page lost the background");
-        Check(Pixel(main, 40, 350) == (0, 0, 110), "option button frame is wrong");
-        Check(Pixel(main, 530, 350) == (0, 0, 150), "start button frame is wrong");
-
-        var download = LauncherRenderer.Render(assets, 1, PreviewPage.Download, 50);
-        Check(Pixel(download, 5, 380) == (1, 2, 3),
-              "the download strip is not on the download page");
-        Check(Pixel(download, 16, 388) == (0, 255, 0),
-              "the filled half of the gauge is missing");
-        Check(Pixel(download, 410, 388) == (0, 0, 0),
-              "the empty half of the gauge is not black");
-        Check(Pixel(download, 531, 350) == (0, 0, 255),
-              "the patch plate is not over the start button");
-
-        var division = LauncherRenderer.Render(assets, 1, PreviewPage.Division, 0);
-        Check(Pixel(division, 389, 104) == (40, 40, 40),
-              "division window background is missing");
-        Check(Pixel(division, 401, 106) == (200, 200, 0),
-              "division select plate is missing");
-
-        var withoutGauge = new Dictionary<string, byte[]>(assets, StringComparer.OrdinalIgnoreCase);
-        withoutGauge.Remove("gauge.dat");
-        try {
-            LauncherRenderer.Render(withoutGauge, 1, PreviewPage.Download, 50);
-            Check(false, "the render accepted a missing gauge");
-        } catch (InvalidOperationException) {
-            // expected
-        }
     }
 
-    private static (byte, byte, byte) Pixel(byte[] canvas, int x, int y) {
-        int offset = (y * LauncherRenderer.CanvasWidth + x) * 4;
+    private static (byte, byte, byte) Pixel(byte[] canvas, int width, int x, int y) {
+        int offset = (y * width + x) * 4;
         return (canvas[offset], canvas[offset + 1], canvas[offset + 2]);
     }
 

@@ -200,7 +200,10 @@ def check_render() -> list[str]:
                      "OPTION button frame", failures)
 
         download_image = pages["download"]
-        expect_pixel(download_image, 531, 350, patch.pixel(5, 5),
+        # patch.dat (167x30) stretches into the 168x31 plate, so canvas (531,350)
+        # samples the stretched source pixel.
+        expect_pixel(download_image, 531, 350,
+                     patch.pixel(5 * 167 // 168, 5 * 30 // 31),
                      "patch plate", failures)
         # Gauge cell spec 7 sits at (6, 376+6); at 100% the fill stretches
         # gauge.dat (684x9) over 688x13, so canvas (16,388) samples (9,4).
