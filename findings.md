@@ -1836,3 +1836,13 @@ Select List, MainDlgExit Button -> Exit Button, tool bar buttons -> Tool Bar
 Buttons. The add-object template "Empty Image" is now just "Image", and the
 import keyword rule for the home button matches the cleaned name. Pinned by
 selftest checks on rows 1000, 11 and 1004.
+
+
+### XAML text encoding fix
+
+The button labels showed mojibake ("Open archiveâ€¦") because an earlier
+PowerShell round-trip read the BOM-less UTF-8 XAML as ANSI and wrote the
+ellipsis back as double-encoded bytes. MainWindow.xaml is now pure ASCII
+("..." instead of the ellipsis glyph), rewritten as UTF-8 without BOM, and
+verified through UI Automation on the running window: all button names read
+back clean. Rule for the future: keep .xaml text ASCII-only.
