@@ -1,0 +1,18 @@
+$ python -X utf8 tools\re\verify_launcher_studio.py
+(exit 0)
+
+studio selftest
+ golden round-trip
+ malformed input
+ frame slicing
+ conversion
+ archive round-trip
+  locate dll
+  create container
+  write entries
+  import catalog
+  compare entries
+all ok
+inventory: 61 assets, 25 extra: ['com_mid_button_cancel.dat', 'com_mid_button_ok.dat', 'config_box_02.dat', 'gauge_back.dat', 'left.dat', 'ok.dat', 'right.dat', 'scroll_back_02.dat', 'scroll_back_03.dat', 'sf_language_big_img04.dat', 'sf_language_big_img06.dat', 'sf_language_big_img07.dat', 'sf_language_big_img10.dat', 'sf_language_big_img11.dat', 'sf_language_big_no_img.dat', 'sf_language_button.dat', 'sf_language_select_frame_bottom.dat', 'sf_language_select_frame_mid.dat', 'sf_language_select_frame_top.dat', 'sf_language_small_img04.dat', 'sf_language_small_img06.dat', 'sf_language_small_img07.dat', 'sf_language_small_img10.dat', 'sf_language_small_img11.dat', 'sf_radiobutton.dat']
+window: the asset browser opens and closes cleanly
+Launcher Studio asset pipeline verified

@@ -1354,6 +1354,50 @@
       "exit": 0,
       "log": "evidence/T33.5-001.log",
       "out_sha": "1d9b99fddaab0095"
+    },
+    {
+      "task": "T34.1",
+      "n": 1,
+      "ts": "2026-12-02 20:37:03Z",
+      "git": "64e6ae9",
+      "kind": "run",
+      "cmd": "dotnet build Silkroad\\LauncherStudio -c Release -warnaserror",
+      "exit": 0,
+      "log": "evidence/T34.1-001.log",
+      "out_sha": "0309141ebf842ad1"
+    },
+    {
+      "task": "T34.2",
+      "n": 1,
+      "ts": "2026-12-02 20:37:07Z",
+      "git": "64e6ae9",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe",
+      "exit": 0,
+      "log": "evidence/T34.2-001.log",
+      "out_sha": "0a4fb6df7643f0c0"
+    },
+    {
+      "task": "T34.3",
+      "n": 1,
+      "ts": "2026-12-02 20:37:11Z",
+      "git": "64e6ae9",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe",
+      "exit": 0,
+      "log": "evidence/T34.3-001.log",
+      "out_sha": "0a4fb6df7643f0c0"
+    },
+    {
+      "task": "T34.4",
+      "n": 1,
+      "ts": "2026-12-02 20:37:18Z",
+      "git": "64e6ae9",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T34.4-001.log",
+      "out_sha": "bb5c7c2cbf782351"
     }
   ],
   "blocked": {}

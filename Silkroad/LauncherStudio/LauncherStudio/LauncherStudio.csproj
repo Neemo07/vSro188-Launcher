@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>LauncherStudio</RootNamespace>
+    <AssemblyName>LauncherStudio</AssemblyName>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- The shipped interface, built by the C++ tree. Copied next to the app so
+         archives outside a client folder still open. -->
+    <GfxDllPath>$(MSBuildThisFileDirectory)..\..\..\build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll</GfxDllPath>
+  </PropertyGroup>
+
+  <Target Name="CopyGfxDll" AfterTargets="Build">
+    <Copy SourceFiles="$(GfxDllPath)" DestinationFolder="$(OutDir)"
+          Condition="Exists('$(GfxDllPath)')" />
+  </Target>
+
+</Project>

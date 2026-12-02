@@ -1615,3 +1615,48 @@ session only read the archive (`--dump`, `verify_pk2_gui.py`,
 `verify_pk2_editor.py`, and the real-copy proof works on its own copy), so the
 change was not made here. T31.5 should be re-read against this state before any
 further transfer is attempted.
+
+
+### Launcher Studio M1 (phase 34)
+
+`Silkroad/LauncherStudio` starts the C# side of the repo: a .NET 8 WPF skin
+studio specified by `PRD.md`, with the project conventions in
+`Silkroad/LauncherStudio/AGENTS.md` (zero external NuGet packages, hand-rolled
+MVVM, `dotnet build Silkroad\LauncherStudio -c Release -warnaserror` as the
+gate). M1 delivers the asset pipeline:
+
+- `Models/BmpImage` decodes and encodes the launcher's `.dat` BMPs. The shipped
+  payloads are 8bpp palettised or 24bpp, bottom-up, BI_RGB, and every one of
+  them carries a 2-byte trailer behind the pixels that the launcher ignores but
+  byte-exact round-trips must keep; the codec preserves it and emits a 2-byte
+  zero trailer for synthesized images. Four golden vectors extracted from the
+  shipped archive (`division_select`, `scroll_move`, `soundbox`, `window_close`)
+  are embedded in `StudioSelftest/GoldenAssets.cs` and must decode/encode
+  byte-exactly.
+- `Models/FrameStrip.Slice` mirrors `CDIB::LoadFrameFromMemory` /
+  `LoadVerticalFrameFromMemory`; `AssetTable` records the frame layout the C++
+  launcher uses per asset (3-frame horizontal button strips, 3-frame vertical
+  `new_scroll_down`, 2-frame `soundbox`, single images otherwise). Crop got the
+  bottom-up memory order right on the second attempt: the source row for a
+  bottom-up crop is `Height - y - height + row`, and the destination must use
+  the crop's own stride.
+- `Interop/GfxFileManager` loads the shipped DLL and calls the vtable slots
+  with the object pointer as the explicit first argument - the C# delegate
+  marshaling does not add `this`, and missing it corrupted memory (the Python
+  ctypes lane passes the object explicitly for the same reason). Enumeration
+  uses `SetDirectory("Launcher")` (slot 27) because the DLL glob is relative to
+  the current container directory, then restores the root (slot 26).
+- `LauncherStudio --check <archive>` prints the JSON inventory the verifiers
+  parse: the shipped `Media.pk2` holds 61 `Launcher\*.dat` entries, 36 known to
+  the studio and 25 extras (the `sf_language_*` set, `gauge_back.dat`,
+  `com_mid_button_*`, `ok/left/right`, `config_box_02`, `scroll_back_02/03`)
+  listed as not-editable.
+- The WPF browser opens the archive read-only and shows thumbnail cards. One
+  XAML lesson is now pinned: `Run.Text` and read-only source properties default
+  to TwoWay bindings and kill the process with a fail-fast
+  (0xC000013D/0xE0434352 in the event log); every one-way binding carries an
+  explicit `Mode=OneWay`.
+
+`tools/re/verify_launcher_studio.py` proves all of it: the zero-warning build,
+the selftest, the inventory against pinned asset facts (sizes, dimensions, bpp,
+frame layouts) and the browser window smoke test.

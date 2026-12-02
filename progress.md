@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (116/117 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 19:39:41Z
+**Progress: [###################-] 99% proven** (120/121 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:37:22Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -38,6 +38,7 @@
 | Phase 31: reported progress gauges, the closed matching lane and the spec audit | 5 | 6 | 83% |
 | Phase 32: native pk2 launcher-entry editor (C++20) | 5 | 5 | 100% |
 | Phase 33: GUI-subsystem editor named PK2ipinput | 5 | 5 | 100% |
+| Phase 34: Launcher Studio M1 — asset pipeline (C#/.NET 8 WPF) | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -244,3 +245,8 @@
 - [2026-12-02 19:32:08Z] DONE T33.5 Refresh the docs and publish | evidence: run
 - [2026-12-02 19:33:00Z] HANDOFF written
 - [2026-12-02 19:37:48Z] HANDOFF written
+- [2026-12-02 20:37:03Z] DONE T34.1 Create the .NET 8 WPF solution skeleton with the zero-warning gate | evidence: run
+- [2026-12-02 20:37:07Z] DONE T34.2 Write the BMP codec and frame slicing | evidence: run
+- [2026-12-02 20:37:11Z] DONE T34.3 Import launcher assets through the shipped DLL | evidence: run
+- [2026-12-02 20:37:18Z] DONE T34.4 Build the asset browser and the `--check` inventory | evidence: run
+- [2026-12-02 20:37:22Z] HANDOFF written

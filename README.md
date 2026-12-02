@@ -17,6 +17,7 @@ the original binary can be replaced by this build.
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
 | `Silkroad/Pk2Tool` | x64 editor for the three launcher entries (Win32 window, `--dump`, `--restore`), port of `tools/pk2/pk2_editor.py` |
+| `Silkroad/LauncherStudio` | .NET 8 WPF skin studio for the launcher assets (see `PRD.md`); build with `dotnet build Silkroad\LauncherStudio -c Release -warnaserror` |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
 | `native_match` | byte-exact native layouts and handlers for the shipped 32-bit binary (MSVC 8.0 lane) |
 | `tools/re` | verifiers and one-off evidence tools |
@@ -80,6 +81,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
 | `python tools\re\verify_pk2_editor.py` | the pk2 editors: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode, `PK2ipinput --dump` matches Python and `--restore` reads a Python backup |
 | `python tools\re\verify_pk2_gui.py` | `PK2ipinput` is a GUI-subsystem binary (PE subsystem 2, no console window) and its status line, numeric fields, division list and address list match the decoded archive |
+| `python tools\re\verify_launcher_studio.py` | the WPF studio's asset pipeline: zero-warning build, `StudioSelftest` golden BMP vectors and archive round-trip, `--check` inventory of the shipped `Media.pk2` against pinned asset facts, and the browser window smoke test |
 | `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `PK2ipinput --restore` returns all three entries byte-for-byte |
 
 `verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
@@ -115,6 +117,16 @@ Save backs the previous bytes up to `<archive>.launcher_entries.json` (the JSON
 native 1024-byte entry, an 8-byte `GATEPORT.TXT` and the exact
 `DIVISIONINFO.TXT`, and decodes everything back through a fresh handle before it
 reports success. The archive must not be held by a running launcher.
+
+## Launcher Studio (WPF skin designer)
+
+`Silkroad/LauncherStudio` is a .NET 8 WPF application for designing launcher
+skins: it imports the `Launcher\*.dat` BMP assets from `Media.pk2`, lets you
+replace them with converted images, previews the result with the native spec
+geometry, and packs the changed entries back through the shipped
+`GFXFileManager.dll`. `PRD.md` holds the requirements; phases and proofs land
+in `task_plan.md` as they are built. `LauncherStudio.exe --check <archive>`
+prints the machine-readable asset inventory the verifiers use.
 
 ## Replacer helper
 

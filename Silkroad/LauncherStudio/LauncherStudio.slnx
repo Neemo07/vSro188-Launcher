@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="LauncherStudio/LauncherStudio.csproj" />
+  <Project Path="StudioSelftest/StudioSelftest.csproj" />
+</Solution>

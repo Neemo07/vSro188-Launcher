@@ -181,3 +181,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T33.3 Keep dump/restore parity under the new name | accept: `python tools\re\verify_pk2_editor.py` exits 0 with `failures=0` and `PK2ipinput --restore` consumes a Python-written backup
 - [x] T33.4 Re-prove save/restore on a full-size archive copy | accept: `python tools\re\verify_pk2_real_copy.py` prints `PASS` and `PK2ipinput --restore` returns the pre-edit entries
 - [x] T33.5 Refresh the docs and publish | accept: zero-warning build, `ctest --preset x64-release` 4/4, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
+
+## Phase 34: Launcher Studio M1 — asset pipeline (C#/.NET 8 WPF)
+- [x] T34.1 Create the .NET 8 WPF solution skeleton with the zero-warning gate | accept: `dotnet build Silkroad\LauncherStudio\LauncherStudio.sln -c Release -warnaserror` exits 0 with the `LauncherStudio` app and `StudioSelftest` console projects, no external NuGet packages
+- [x] T34.2 Write the BMP codec and frame slicing | accept: `StudioSelftest` decodes and re-encodes golden BMP vectors extracted from the shipped archive byte-exactly, slices horizontal and vertical strips like `CDIB::LoadFrameFromMemory`, and rejects malformed headers and truncated pixels
+- [x] T34.3 Import launcher assets through the shipped DLL | accept: `StudioSelftest` seeds a throwaway archive via `GFXDllCreateObject`, imports `Launcher\*.dat` entries through the real interface, decodes them back byte-exact, and refuses entry names outside `Launcher\`
+- [x] T34.4 Build the asset browser and the `--check` inventory | accept: `LauncherStudio.exe --check <archive>` prints the JSON inventory of every `Launcher\*.dat` entry with its size and frame layout, the 24 `kLauncherAssets` names are all reported present for the shipped `Media.pk2`, and `python tools\re\verify_launcher_studio.py` exits 0
