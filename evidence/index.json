@@ -1299,6 +1299,61 @@
       "exit": 0,
       "log": "evidence/T32.5-001.log",
       "out_sha": "65b5c168b32560e6"
+    },
+    {
+      "task": "T33.1",
+      "n": 1,
+      "ts": "2026-12-02 19:30:29Z",
+      "git": "79d7af2",
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release --target PK2ipinput",
+      "exit": 0,
+      "log": "evidence/T33.1-001.log",
+      "out_sha": "04f5d87ffc038784"
+    },
+    {
+      "task": "T33.2",
+      "n": 1,
+      "ts": "2026-12-02 19:30:44Z",
+      "git": "79d7af2",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_gui.py",
+      "exit": 0,
+      "log": "evidence/T33.2-001.log",
+      "out_sha": "90011e62b2a7fdec"
+    },
+    {
+      "task": "T33.3",
+      "n": 1,
+      "ts": "2026-12-02 19:31:01Z",
+      "git": "79d7af2",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_editor.py",
+      "exit": 0,
+      "log": "evidence/T33.3-001.log",
+      "out_sha": "8b3e708e5768bf97"
+    },
+    {
+      "task": "T33.4",
+      "n": 1,
+      "ts": "2026-12-02 19:31:29Z",
+      "git": "79d7af2",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_real_copy.py",
+      "exit": 0,
+      "log": "evidence/T33.4-001.log",
+      "out_sha": "f22e905540f7c34a"
+    },
+    {
+      "task": "T33.5",
+      "n": 1,
+      "ts": "2026-12-02 19:32:08Z",
+      "git": "79d7af2",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T33.5-001.log",
+      "out_sha": "1d9b99fddaab0095"
     }
   ],
   "blocked": {}

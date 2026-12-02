@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (111/112 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 18:26:15Z
+**Progress: [###################-] 99% proven** (116/117 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 19:39:41Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -37,6 +37,7 @@
 | Phase 30: call-target validation and the rest of the message map | 3 | 3 | 100% |
 | Phase 31: reported progress gauges, the closed matching lane and the spec audit | 5 | 6 | 83% |
 | Phase 32: native pk2 launcher-entry editor (C++20) | 5 | 5 | 100% |
+| Phase 33: GUI-subsystem editor named PK2ipinput | 5 | 5 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -236,3 +237,10 @@
 - [2026-12-02 18:22:37Z] DONE T32.4 Prove save and restore on a full-size archive copy | evidence: run
 - [2026-12-02 18:23:37Z] DONE T32.5 Refresh the docs, rebuild and publish | evidence: run
 - [2026-12-02 18:26:15Z] HANDOFF written
+- [2026-12-02 19:30:29Z] DONE T33.1 Rename the editor to `PK2ipinput` and link it without a console | evidence: run
+- [2026-12-02 19:30:44Z] DONE T33.2 Prove the window and the GUI subsystem field | evidence: run
+- [2026-12-02 19:31:01Z] DONE T33.3 Keep dump/restore parity under the new name | evidence: run
+- [2026-12-02 19:31:30Z] DONE T33.4 Re-prove save/restore on a full-size archive copy | evidence: run
+- [2026-12-02 19:32:08Z] DONE T33.5 Refresh the docs and publish | evidence: run
+- [2026-12-02 19:33:00Z] HANDOFF written
+- [2026-12-02 19:37:48Z] HANDOFF written

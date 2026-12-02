@@ -1,0 +1,10 @@
+$ python -X utf8 tools\re\verify_pk2_real_copy.py
+(exit 0)
+
+copy: 1108296436 bytes
+changed: version=321 divisions=[('DIVCOPY', ['127.0.0.1', '192.168.1.120'])]
+PK2ipinput --dump matches the edited state
+restored: version=3 port=15779 content=22 divisions=[('DIV01', ['192.168.1.120'])]
+archive size: 1108296436 -> 1108297566 bytes (Create appends new entry bytes; the values were restored)
+PASS: save and restore work on a full-size Media.pk2 copy
+cleanup: proof copy removed

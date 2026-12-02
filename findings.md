@@ -1552,7 +1552,7 @@ that unpainted surface and was not a gauge measurement.
 ### Native pk2 editor (phase 32)
 
 `tools/pk2/pk2_editor.py` stayed the reference; `Silkroad/Pk2Tool` is the same
-editor in C++20: a static core (`sro_pk2tool_core`), `Pk2Editor.exe` and the
+editor in C++20: a static core (`sro_pk2tool_core`), `PK2ipinput.exe` and the
 `pk2tool_selftest` unit test wired after `Silkroad/Replacer` in the top-level
 CMake. The window is built from Win32 calls (no `.rc`) and the executable keeps
 the console subsystem so `--dump` and `--restore` print directly.
@@ -1560,7 +1560,7 @@ the console subsystem so `--dump` and `--restore` print directly.
 Archive access goes through the shipped `GFXFileManager.dll` (interface
 `0x1007`, password `169841`), loaded at run time instead of linked: beside the
 archive first, then beside the executable. The post-build copy keeps the
-interface next to `Pk2Editor.exe`, which is what the throwaway-archive
+interface next to `PK2ipinput.exe`, which is what the throwaway-archive
 verifiers rely on. `CBlowFish` comes from `sro_launcher_clientnet`; the GFX
 import library is not linked. One convention cost a build cycle:
 `GFXDllCreateObject` returns **0** on success and sets the out pointer, so the
@@ -1585,8 +1585,33 @@ prompts, ASCII limits, duplicate division check and confirmation text.
 Evidence: `pk2tool_selftest` proves the golden vectors and the
 create/save/backup/restore round-trip on a 4 KB container; `verify_pk2_gui.py`
 reads the live window's status line, numeric fields, division and address lists;
-`verify_pk2_editor.py` requires `Pk2Editor --dump` to equal the Python state and
+`verify_pk2_editor.py` requires `PK2ipinput --dump` to equal the Python state and
 `--restore` to consume a Python backup; `verify_pk2_real_copy.py` repeats the
 proof on a full-size 1.08 GB copy and cleans it up. `--dump` on the shipped
 `Media.pk2` reports version 2, port 15779, content 22 and `DIV01` at
 `192.168.1.120`, identical to the Python output.
+
+The executable is `PK2ipinput.exe` and is linked as `/SUBSYSTEM:WINDOWS` with
+`/ENTRY:mainCRTStartup`, so double-clicking it opens only the editor window.
+`main` still parses the command line: when a shell launched it there is no
+console handle, so the process attaches to the parent console and reopens
+`CONOUT$`; when a script passes a pipe, that handle is already valid and is used
+as is. With neither (launched from Explorer with arguments) the report appears in
+a message box instead of being lost. `verify_pk2_gui.py` reads the PE subsystem
+field and requires 2, which is the mechanical proof that no console window is
+created.
+
+### Live client at version 3 (observed after the rename)
+
+Between the phase-32 publish and this rename the live client changed outside this
+session: `C:\Users\ImPro\Downloads\Client\Media.pk2` was rewritten at 21:10:36,
+the other archives and `sro_client.exe` at 21:10:33-36, and a
+`Media.pk2.launcher_entries.json` backup dated 21:10:28 sits beside it. The
+archive now holds a 1024-byte `SV.T` decoding to version 3, port 15779, content
+22 and `DIV01` at `192.168.1.120`; the backup holds the same 1024-byte v3 entry
+as its pre-save state, so the padding came from the C++ writer or the patch
+importer, not from the Python tool. Every editor and verifier command in this
+session only read the archive (`--dump`, `verify_pk2_gui.py`,
+`verify_pk2_editor.py`, and the real-copy proof works on its own copy), so the
+change was not made here. T31.5 should be re-read against this state before any
+further transfer is attempted.

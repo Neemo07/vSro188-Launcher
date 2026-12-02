@@ -26,7 +26,7 @@ SOURCE = CLIENT / "Media.pk2"
 WORK = CLIENT / "pk2_editor_proof"
 COPY = WORK / "Media.pk2"
 CPP_EDITOR = (ROOT / "build" / "x64-release" / "Silkroad" / "Pk2Tool" / "app" /
-              "Release" / "Pk2Editor.exe")
+              "Release" / "PK2ipinput.exe")
 NAMES = ("SV.T", "GATEPORT.TXT", "DIVISIONINFO.TXT")
 
 
@@ -41,14 +41,14 @@ def expect(condition: bool, message: str) -> None:
 
 def cpp_dump(archive: Path) -> dict:
     if not CPP_EDITOR.is_file():
-        raise SystemExit(f"FAIL: Pk2Editor is not built: {CPP_EDITOR}")
+        raise SystemExit(f"FAIL: PK2ipinput is not built: {CPP_EDITOR}")
     result = subprocess.run([str(CPP_EDITOR), "--dump", str(archive)],
                             capture_output=True, text=True, encoding="utf-8")
-    expect(result.returncode == 0, f"Pk2Editor --dump failed: {result.stdout.strip()}")
+    expect(result.returncode == 0, f"PK2ipinput --dump failed: {result.stdout.strip()}")
     try:
         return json.loads(result.stdout)
     except json.JSONDecodeError as exc:
-        raise SystemExit(f"FAIL: Pk2Editor --dump did not print JSON: {exc}")
+        raise SystemExit(f"FAIL: PK2ipinput --dump did not print JSON: {exc}")
 
 
 def main() -> int:
@@ -93,13 +93,13 @@ def main() -> int:
                           for name, addresses in changed["divisions"]],
         }
         expect(report == expected,
-               f"Pk2Editor --dump does not match: {report} != {expected}")
-        print("Pk2Editor --dump matches the edited state")
+               f"PK2ipinput --dump does not match: {report} != {expected}")
+        print("PK2ipinput --dump matches the edited state")
 
         restore = subprocess.run([str(CPP_EDITOR), "--restore", str(COPY)],
                                  capture_output=True, text=True, encoding="utf-8")
         expect(restore.returncode == 0 and "restored" in restore.stdout,
-               f"Pk2Editor --restore failed: {restore.stdout.strip()} "
+               f"PK2ipinput --restore failed: {restore.stdout.strip()} "
                f"{restore.stderr.strip()}")
         restored = pk2_editor.load_all(COPY)
         for name in NAMES:

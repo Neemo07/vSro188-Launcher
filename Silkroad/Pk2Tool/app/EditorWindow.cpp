@@ -17,8 +17,8 @@ namespace pk2tool {
 namespace {
 
 constexpr char kTitle[] = "Silkroad PK2 Editor";
-constexpr char kWindowClass[] = "SilkroadPk2EditorWindow";
-constexpr char kPromptClass[] = "SilkroadPk2EditorPrompt";
+constexpr char kWindowClass[] = "SilkroadPK2ipinputWindow";
+constexpr char kPromptClass[] = "SilkroadPK2ipinputPrompt";
 
 constexpr int kIdPath = 100;
 constexpr int kIdBrowse = 101;

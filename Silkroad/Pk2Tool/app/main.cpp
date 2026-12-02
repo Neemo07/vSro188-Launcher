@@ -1,6 +1,8 @@
 #include "EditorWindow.h"
 #include "LauncherEntries.h"
 
+#include <windows.h>
+
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -9,8 +11,59 @@
 
 namespace {
 
+constexpr char kTitle[] = "PK2ipinput";
+
 std::string NumberOrNull(const auto& value) {
     return value ? std::to_string(*value) : std::string("null");
+}
+
+bool StdoutUsable() {
+    const HANDLE handle = ::GetStdHandle(STD_OUTPUT_HANDLE);
+    return handle != nullptr && handle != INVALID_HANDLE_VALUE;
+}
+
+// This is a GUI binary: double-clicking it must not open a console window.  A
+// shell started with --dump/--restore gives the process no console, so attach to
+// the parent one; scripts and pipes already pass a valid stdout handle.
+void PrepareOutput() {
+    if (StdoutUsable()) {
+        return;
+    }
+    if (::AttachConsole(ATTACH_PARENT_PROCESS) == FALSE) {
+        return;
+    }
+    FILE* stream = nullptr;
+    freopen_s(&stream, "CONOUT$", "w", stdout);
+    freopen_s(&stream, "CONOUT$", "w", stderr);
+}
+
+// Writes to the console or pipe when there is one, otherwise shows the text in
+// a message box (started from Explorer, where nothing is connected).
+void Emit(const std::string& text, bool isError = false) {
+    if (StdoutUsable()) {
+        std::fwrite(text.data(), 1, text.size(), stdout);
+        std::fflush(stdout);
+        return;
+    }
+    std::string message = text;
+    while (!message.empty() && (message.back() == '\n' || message.back() == '\r')) {
+        message.pop_back();
+    }
+    ::MessageBoxA(nullptr, message.c_str(), kTitle,
+                  MB_OK | (isError ? MB_ICONERROR : MB_ICONINFORMATION));
+}
+
+std::string UsageText() {
+    return
+        "usage: PK2ipinput [-h] [--pk2 PK2] [--dump ARCHIVE] [--restore ARCHIVE]\n"
+        "\n"
+        "Edit the launcher entries inside Media.pk2.\n"
+        "\n"
+        "options:\n"
+        "  -h, --help            show this help message and exit\n"
+        "  --pk2 PK2             archive to open in the window\n"
+        "  --dump ARCHIVE        print the entries as JSON\n"
+        "  --restore ARCHIVE     restore the last backup\n";
 }
 
 int Dump(const std::filesystem::path& archive) {
@@ -18,11 +71,11 @@ int Dump(const std::filesystem::path& archive) {
     std::string error;
     try {
         if (!pk2tool::LoadEntries(archive, entries, error)) {
-            std::printf("FAIL: %s\n", error.c_str());
+            Emit("FAIL: " + error + "\n", true);
             return 1;
         }
     } catch (const std::exception& exc) {
-        std::printf("FAIL: %s\n", exc.what());
+        Emit("FAIL: " + std::string(exc.what()) + "\n", true);
         return 1;
     }
 
@@ -64,43 +117,33 @@ int Dump(const std::filesystem::path& archive) {
         json += "  ]\n";
     }
     json += "}\n";
-    std::fputs(json.c_str(), stdout);
+    Emit(json);
     return 0;
 }
 
-void PrintUsage() {
-    std::fputs(
-        "usage: Pk2Editor [-h] [--pk2 PK2] [--dump ARCHIVE] [--restore ARCHIVE]\n"
-        "\n"
-        "Edit the launcher entries inside Media.pk2.\n"
-        "\n"
-        "options:\n"
-        "  -h, --help            show this help message and exit\n"
-        "  --pk2 PK2             archive to open in the window\n"
-        "  --dump ARCHIVE        print the entries as JSON\n"
-        "  --restore ARCHIVE     restore the last backup\n",
-        stdout);
-}
+enum class Take {
+    No,
+    Yes,
+    Error,
+};
 
-// Matches --name=value as well as --name value; returns true when consumed.
-bool TakeValue(std::string_view argument, std::string_view name, int argc, char** argv,
-               int& index, std::string& out, bool& seen) {
+// Matches --name=value as well as --name value.
+Take TakeValue(std::string_view argument, std::string_view name, int argc, char** argv,
+               int& index, std::string& out) {
     if (argument == name) {
         if (index + 1 >= argc) {
-            std::printf("FAIL: %s expects a value\n", std::string(name).c_str());
-            return false;
+            Emit("FAIL: " + std::string(name) + " expects a value\n", true);
+            return Take::Error;
         }
         out = argv[++index];
-        seen = true;
-        return true;
+        return Take::Yes;
     }
     const std::string prefix = std::string(name) + "=";
     if (argument.size() > prefix.size() && argument.substr(0, prefix.size()) == prefix) {
         out = std::string(argument.substr(prefix.size()));
-        seen = true;
-        return true;
+        return Take::Yes;
     }
-    return false;
+    return Take::No;
 }
 
 } // namespace
@@ -113,19 +156,33 @@ int main(int argc, char** argv) {
     bool haveDump = false;
     bool haveRestore = false;
 
+    PrepareOutput();
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument = argv[index];
         if (argument == "-h" || argument == "--help") {
-            PrintUsage();
+            Emit(UsageText());
             return 0;
         }
-        if (TakeValue(argument, "--pk2", argc, argv, index, pk2, havePk2) ||
-            TakeValue(argument, "--dump", argc, argv, index, dump, haveDump) ||
-            TakeValue(argument, "--restore", argc, argv, index, restore, haveRestore)) {
+        const Take pk2Take = TakeValue(argument, "--pk2", argc, argv, index, pk2);
+        const Take dumpTake = TakeValue(argument, "--dump", argc, argv, index, dump);
+        const Take restoreTake = TakeValue(argument, "--restore", argc, argv, index, restore);
+        if (pk2Take == Take::Error || dumpTake == Take::Error || restoreTake == Take::Error) {
+            return 2;
+        }
+        if (pk2Take == Take::Yes) {
+            havePk2 = true;
             continue;
         }
-        std::printf("FAIL: unrecognized argument: %s\n", std::string(argument).c_str());
-        PrintUsage();
+        if (dumpTake == Take::Yes) {
+            haveDump = true;
+            continue;
+        }
+        if (restoreTake == Take::Yes) {
+            haveRestore = true;
+            continue;
+        }
+        Emit("FAIL: unrecognized argument: " + std::string(argument) + "\n" + UsageText(),
+             true);
         return 2;
     }
 
@@ -136,14 +193,14 @@ int main(int argc, char** argv) {
         try {
             std::string error;
             if (!pk2tool::RestoreEntries(std::filesystem::path(restore), error)) {
-                std::printf("FAIL: %s\n", error.c_str());
+                Emit("FAIL: " + error + "\n", true);
                 return 1;
             }
         } catch (const std::exception& exc) {
-            std::printf("FAIL: %s\n", exc.what());
+            Emit("FAIL: " + std::string(exc.what()) + "\n", true);
             return 1;
         }
-        std::printf("restored\n");
+        Emit("restored\n");
         return 0;
     }
 

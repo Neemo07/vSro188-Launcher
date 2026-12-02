@@ -174,3 +174,10 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T32.3 Keep `--dump`/`--restore` compatible with the Python tool | accept: `python tools\re\verify_pk2_editor.py` exits 0 with `failures=0`, `Pk2Editor --dump` equals the Python state and `--restore` consumes a Python-written backup
 - [x] T32.4 Prove save and restore on a full-size archive copy | accept: `python tools\re\verify_pk2_real_copy.py` prints `PASS` after the C++ dump matches the edit and `Pk2Editor --restore` returns the shipped entries
 - [x] T32.5 Refresh the docs, rebuild and publish | accept: zero-warning `x64-release` build, `ctest --preset x64-release` 4/4, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
+
+## Phase 33: GUI-subsystem editor named PK2ipinput
+- [x] T33.1 Rename the editor to `PK2ipinput` and link it without a console | accept: `cmake --build --preset x64-release --target PK2ipinput` produces `build\x64-release\Silkroad\Pk2Tool\app\Release\PK2ipinput.exe` and no console window can open because the PE subsystem is 2
+- [x] T33.2 Prove the window and the GUI subsystem field | accept: `python tools\re\verify_pk2_gui.py` exits 0, reports `PE subsystem=2`, and the window fields and lists match the archive
+- [x] T33.3 Keep dump/restore parity under the new name | accept: `python tools\re\verify_pk2_editor.py` exits 0 with `failures=0` and `PK2ipinput --restore` consumes a Python-written backup
+- [x] T33.4 Re-prove save/restore on a full-size archive copy | accept: `python tools\re\verify_pk2_real_copy.py` prints `PASS` and `PK2ipinput --restore` returns the pre-edit entries
+- [x] T33.5 Refresh the docs and publish | accept: zero-warning build, `ctest --preset x64-release` 4/4, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed

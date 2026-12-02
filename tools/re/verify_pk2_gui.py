@@ -1,4 +1,4 @@
-"""Prove the Pk2Editor window shows the archive it opened.
+"""Prove the PK2ipinput editor window shows the archive it opened.
 
 Starts the built editor against the shipped Media.pk2, reads the status line,
 the division and address lists and the three numeric fields through Win32
@@ -24,9 +24,9 @@ import pk2_editor  # noqa: E402
 CLIENT = Path(r"C:\Users\ImPro\Downloads\Client")
 ARCHIVE = CLIENT / "Media.pk2"
 EDITOR = (ROOT / "build" / "x64-release" / "Silkroad" / "Pk2Tool" / "app" /
-          "Release" / "Pk2Editor.exe")
+          "Release" / "PK2ipinput.exe")
 
-WINDOW_CLASS = b"SilkroadPk2EditorWindow"
+WINDOW_CLASS = b"SilkroadPK2ipinputWindow"
 WM_GETTEXT = 0x000D
 WM_CLOSE = 0x0010
 LB_GETCOUNT = 0x018B
@@ -75,6 +75,18 @@ def list_items(window: int, control_id: int) -> list[str]:
     return items
 
 
+def pe_subsystem(path: Path) -> int:
+    """IMAGE_OPTIONAL_HEADER.Subsystem: 2 is Windows GUI (no console window)."""
+    data = path.read_bytes()
+    if data[:2] != b"MZ" or len(data) < 0x40:
+        return -1
+    pe = int.from_bytes(data[0x3C:0x40], "little")
+    if data[pe:pe + 4] != b"PE\0\0":
+        return -1
+    optional = pe + 24
+    return int.from_bytes(data[optional + 0x44:optional + 0x46], "little")
+
+
 def wait_for_window(process: subprocess.Popen, timeout: float) -> int:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -90,9 +102,13 @@ def wait_for_window(process: subprocess.Popen, timeout: float) -> int:
 def main() -> int:
     failures: list[str] = []
     if not EDITOR.is_file():
-        return fail([f"Pk2Editor is not built: {EDITOR}"])
+        return fail([f"PK2ipinput is not built: {EDITOR}"])
     if not ARCHIVE.is_file():
         return fail([f"client archive missing: {ARCHIVE}"])
+    subsystem = pe_subsystem(EDITOR)
+    if subsystem != 2:
+        failures.append(f"PE subsystem is {subsystem}, expected 2 (Windows GUI: "
+                        f"double-clicking must not open a console)")
 
     state = pk2_editor.load_all(ARCHIVE)
     version = state["version"]
@@ -143,7 +159,8 @@ def main() -> int:
         return fail(failures)
     print(f"window: {status}")
     print(f"divisions={names} addresses={addresses}")
-    print("Pk2Editor window matches the archive")
+    print("PE subsystem=2: launching PK2ipinput opens no console window")
+    print("PK2ipinput window matches the archive")
     return 0
 
 

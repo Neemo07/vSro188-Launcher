@@ -34,7 +34,7 @@ CLIENT = Path(r"C:\Users\ImPro\Downloads\Client")
 DLL = CLIENT / "GFXFileManager.dll"
 BUILT_DLL = ROOT / "build" / "x64-release" / "GFXFileManager_x64" / "Release" / "GFXFileManager.dll"
 CPP_EDITOR = (ROOT / "build" / "x64-release" / "Silkroad" / "Pk2Tool" / "app" /
-              "Release" / "Pk2Editor.exe")
+              "Release" / "PK2ipinput.exe")
 ENTRY_NAMES = ("SV.T", "GATEPORT.TXT", "DIVISIONINFO.TXT")
 
 
@@ -198,17 +198,17 @@ def check_cpp_editor(archive: Path) -> list[str]:
     """The C++ port: --dump must match Python, --restore must read its backup."""
     failures: list[str] = []
     if not CPP_EDITOR.is_file():
-        return [f"Pk2Editor is not built: {CPP_EDITOR}"]
+        return [f"PK2ipinput is not built: {CPP_EDITOR}"]
     import pk2_editor
 
     dump = subprocess.run([str(CPP_EDITOR), "--dump", str(archive)],
                           capture_output=True, text=True, encoding="utf-8")
     if dump.returncode != 0:
-        return [f"Pk2Editor --dump exited {dump.returncode}: {dump.stdout.strip()}"]
+        return [f"PK2ipinput --dump exited {dump.returncode}: {dump.stdout.strip()}"]
     try:
         report = json.loads(dump.stdout)
     except json.JSONDecodeError as exc:
-        return [f"Pk2Editor --dump did not print JSON: {exc}"]
+        return [f"PK2ipinput --dump did not print JSON: {exc}"]
 
     state = pk2_editor.load_all(archive)
     expected = {
@@ -221,7 +221,7 @@ def check_cpp_editor(archive: Path) -> list[str]:
                       for name, addresses in state["divisions"]],
     }
     if report != expected:
-        failures.append(f"Pk2Editor --dump does not match: {report} != {expected}")
+        failures.append(f"PK2ipinput --dump does not match: {report} != {expected}")
 
     # Leave a Python-written backup holding state 77, then restore with C++.
     first = [("DIV01", ["127.0.0.1"]), ("DIV02", ["gateway.test"])]
@@ -230,14 +230,14 @@ def check_cpp_editor(archive: Path) -> list[str]:
     restore = subprocess.run([str(CPP_EDITOR), "--restore", str(archive)],
                              capture_output=True, text=True, encoding="utf-8")
     if restore.returncode != 0 or "restored" not in restore.stdout:
-        failures.append(f"Pk2Editor --restore failed: {restore.stdout.strip()} "
+        failures.append(f"PK2ipinput --restore failed: {restore.stdout.strip()} "
                         f"{restore.stderr.strip()}")
     else:
         restored = pk2_editor.load_all(archive)
         got = (restored["version"], restored["port"], restored["content_id"],
                restored["divisions"])
         if got != (77, 15880, 22, first):
-            failures.append(f"Pk2Editor --restore gave {got}")
+            failures.append(f"PK2ipinput --restore gave {got}")
     return failures
 
 
@@ -247,7 +247,7 @@ def check_cpp_restore_without_backup(dll: Path, directory: Path) -> list[str]:
     result = subprocess.run([str(CPP_EDITOR), "--restore", str(archive)],
                             capture_output=True, text=True, encoding="utf-8")
     if result.returncode == 0 or "FAIL" not in result.stdout:
-        return [f"Pk2Editor --restore accepted an archive without a backup: "
+        return [f"PK2ipinput --restore accepted an archive without a backup: "
                 f"{result.stdout.strip()}"]
     return []
 
