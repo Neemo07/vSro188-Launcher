@@ -224,4 +224,4 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 
 ## Phase 41: Layout editor — publish
 - [x] T41.1 Refresh verifier and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 end to end and `python tools\re\verify_docs.py` exits 0
-- [ ] T41.2 Commit and push | accept: `plan.py verify` is clean and the tree is committed and pushed
+- [x] T41.2 Commit and push | accept: `plan.py verify` is clean and the tree is committed and pushed

@@ -1,0 +1,4 @@
+$ git log --oneline -1
+(exit 0)
+
+b69b166 Add the Launcher Studio interactive layout editor

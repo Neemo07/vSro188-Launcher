@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 98% proven** (143/145 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 2 pending) - 2026-12-02 21:16:17Z
+**Progress: [###################-] 99% proven** (144/145 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 21:24:24Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -45,7 +45,7 @@
 | Phase 38: Launcher Studio M5 — publish | 3 | 3 | 100% |
 | Phase 39: Layout editor — model layer | 4 | 4 | 100% |
 | Phase 40: Layout editor — interactive canvas | 3 | 3 | 100% |
-| Phase 41: Layout editor — publish | 1 | 2 | 50% |
+| Phase 41: Layout editor — publish | 2 | 2 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -285,3 +285,5 @@
 - [2026-12-02 21:15:05Z] DONE T40.3 Colors and paddings polish | evidence: run
 - [2026-12-02 21:16:12Z] DONE T41.1 Refresh verifier and docs | evidence: run
 - [2026-12-02 21:16:17Z] HANDOFF written
+- [2026-12-02 21:16:28Z] DONE T41.2 Commit and push | evidence: run
+- [2026-12-02 21:24:24Z] DONE T40.3 Colors and paddings polish | evidence: run

@@ -150,7 +150,8 @@ public sealed class BrowserViewModel : ObservableObject {
             _ => MoveFrame(-1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
         NextFrame = new RelayCommand(
             _ => MoveFrame(1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
-        ToggleLayout = new RelayCommand(_ => LayoutVisible = !LayoutVisible);
+        ToggleLayout = new RelayCommand(
+            _ => LayoutVisible = !LayoutVisible, _ => Assets.Count > 0);
         AddObject = new RelayCommand(_ => AddTemplateObject());
         AddSelectedAsset = new RelayCommand(
             _ => AddAssetObject(), _ => Selected != null);

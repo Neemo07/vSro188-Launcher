@@ -1651,6 +1651,28 @@
       "exit": 0,
       "log": "evidence/T41.1-001.log",
       "out_sha": "5af1fdb36f3a7fe3"
+    },
+    {
+      "task": "T41.2",
+      "n": 1,
+      "ts": "2026-12-02 21:16:27Z",
+      "git": "b69b166",
+      "kind": "run",
+      "cmd": "git log --oneline -1",
+      "exit": 0,
+      "log": "evidence/T41.2-001.log",
+      "out_sha": "0d61569fcf41d6a5"
+    },
+    {
+      "task": "T40.3",
+      "n": 2,
+      "ts": "2026-12-02 21:24:24Z",
+      "git": "b69b166",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T40.3-002.log",
+      "out_sha": "5af1fdb36f3a7fe3"
     }
   ],
   "blocked": {}
