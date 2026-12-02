@@ -81,7 +81,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
 | `python tools\re\verify_pk2_editor.py` | the pk2 editors: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode, `PK2ipinput --dump` matches Python and `--restore` reads a Python backup |
 | `python tools\re\verify_pk2_gui.py` | `PK2ipinput` is a GUI-subsystem binary (PE subsystem 2, no console window) and its status line, numeric fields, division list and address list match the decoded archive |
-| `python tools\re\verify_launcher_studio.py` | the WPF studio's asset pipeline: zero-warning build, `StudioSelftest` golden BMP vectors and archive round-trip, `--check` inventory of the shipped `Media.pk2` against pinned asset facts, and the browser window smoke test |
+| `python tools\re\verify_launcher_studio.py` | the WPF studio: zero-warning build, `StudioSelftest` (golden BMP vectors, slicing, conversion, project, editor, render, pack), `--check` inventory, `--selfcheck`, `--packselfcheck`, `--render` pixel checks against the archive, the browser window smoke test, and a full-size copy pack + restore proof |
 | `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `PK2ipinput --restore` returns all three entries byte-for-byte |
 
 `verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
@@ -134,8 +134,10 @@ headlessly (a synthetic edit to `start.dat` must keep the native size, bpp,
 palette and frame layout), `--packselfcheck` proves the pack path end to end
 (backup, write, fresh-handle verify, restore), and
 `--render <archive> out.bmp [main|download|division] [variant] [percent]`
-writes the mock as a BMP for pixel checks. The window packs edited assets with
-a backup, restores the backup and exports the asset folder.
+writes the mock as a BMP for pixel checks, and `--apply <project> <archive>` /
+`--restore <archive>` pack a saved project into an archive headlessly (with the
+same backup and verify path) and put the backup back. The window packs edited
+assets with a backup, restores the backup and exports the asset folder.
 
 ## Replacer helper
 

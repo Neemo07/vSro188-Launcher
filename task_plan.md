@@ -205,3 +205,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T37.2 Restore and export | accept: the selftest restores the backup byte-exact after a second pack overwrote it, exports the asset folder, and refuses a backup naming entries outside `Launcher\*.dat`
 - [x] T37.3 Prove the pack end to end through the app | accept: `LauncherStudio.exe --packselfcheck` reports `verified: true` and `restored_byte_exact: true` on a throwaway archive
 - [x] T37.4 Wire the pack buttons and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 with the packselfcheck section and `python tools\re\verify_docs.py` exits 0
+
+## Phase 38: Launcher Studio M5 — publish
+- [x] T38.1 Apply a saved project headlessly | accept: `LauncherStudio.exe --apply <project> <archive>` packs a project with the backup/verify path and prints `verified: true`
+- [x] T38.2 Prove pack and restore on a full-size archive copy | accept: `python tools\re\verify_launcher_studio.py` copies the shipped `Media.pk2`, applies a project to the copy, requires the entry to change and the backup to exist, then `--restore` returns the shipped entry byte-identical
+- [x] T38.3 Refresh the docs and publish | accept: zero-warning build, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed

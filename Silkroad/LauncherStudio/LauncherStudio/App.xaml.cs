@@ -34,6 +34,14 @@ public partial class App : Application {
                 ConsoleHost.Attach();
                 Shutdown(PackSelfCheckCommand.Run());
                 return;
+            } else if (e.Args[index] == "--apply" && index + 2 < e.Args.Length) {
+                ConsoleHost.Attach();
+                Shutdown(ApplyCommand.Run(e.Args[++index], e.Args[++index]));
+                return;
+            } else if (e.Args[index] == "--restore" && index + 1 < e.Args.Length) {
+                ConsoleHost.Attach();
+                Shutdown(ApplyCommand.RunRestore(e.Args[++index]));
+                return;
             } else if (e.Args[index] == "--pk2" && index + 1 < e.Args.Length) {
                 archive = e.Args[++index];
             }

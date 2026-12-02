@@ -10,6 +10,7 @@ against pinned asset facts, and a window smoke test of the asset browser.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,7 @@ STUDIO = ROOT / "Silkroad" / "LauncherStudio"
 APP = STUDIO / "LauncherStudio" / "bin" / "Release" / "net8.0-windows" / "LauncherStudio.exe"
 SELFTEST = STUDIO / "StudioSelftest" / "bin" / "Release" / "net8.0-windows" / "StudioSelftest.exe"
 ARCHIVE = Path(r"C:\Users\ImPro\Downloads\Client\Media.pk2")
+CLIENT = ARCHIVE.parent
 sys.path.insert(0, str(ROOT / "tools" / "pk2"))
 
 # Pinned facts for representative assets, read from the shipped archive:
@@ -91,6 +93,7 @@ def main() -> int:
         failures += check_packselfcheck()
         failures += check_render()
         failures += check_window()
+        failures += check_real_pack()
 
     for failure in failures:
         print(f"FAIL: {failure}")
@@ -258,6 +261,84 @@ def read_bmp_bytes(data: bytes) -> BmpImage:
         entries = struct.unpack_from("<I", data, 46)[0] or (1 << bpp)
         palette = [tuple(data[54 + i * 4:54 + i * 4 + 3]) for i in range(entries)]
     return BmpImage(width, abs(height), bpp, data, offset, palette)
+
+
+def check_real_pack() -> list[str]:
+    """Pack a project into a full-size copy of Media.pk2, then restore it."""
+    import pk2io
+
+    free_gb = shutil.disk_usage(CLIENT).free / 1024 ** 3
+    if free_gb < 1.6:
+        print(f"SKIP: real-pack proof needs ~1.2 GB free, only {free_gb:.1f} GB")
+        return []
+    failures: list[str] = []
+    work = CLIENT / "launcher_studio_proof"
+    copy = work / "Media.pk2"
+    project_path = work / "proof.lstudio.json"
+    try:
+        work.mkdir(exist_ok=True)
+        print(f"copy: {shutil.copy2(ARCHIVE, copy)}")
+        with pk2io.Pk2(copy) as pk2:
+            original = pk2.read("Launcher\\start.dat")
+
+        project = {"version": 1, "archive": str(copy), "variant": 1,
+                   "assets": {"start.dat": {"source": "start.bmp", "fit": "scale"}}}
+        project_path.write_text(json.dumps(project, indent=2), encoding="utf-8")
+        write_gradient_bmp(work / "start.bmp", 501, 30)
+
+        apply_result = run([str(APP), "--apply", str(project_path), str(copy)])
+        if apply_result.returncode != 0:
+            return [f"--apply failed: {apply_result.stderr.strip()}"]
+        report = json.loads(apply_result.stdout)
+        if not report.get("verified"):
+            return [f"--apply did not verify: {report}"]
+        print(f"apply: {report['applied']} -> verified ({report['written']})")
+
+        with pk2io.Pk2(copy) as pk2:
+            changed = pk2.read("Launcher\\start.dat")
+        if changed == original:
+            failures.append("the packed entry is unchanged")
+        if not (work / "Media.pk2.launcher_assets.json").is_file():
+            failures.append("the pack left no backup beside the copy")
+
+        restore = run([str(APP), "--restore", str(copy)])
+        if restore.returncode != 0:
+            failures.append(f"--restore failed: {restore.stderr.strip()}")
+        else:
+            with pk2io.Pk2(copy) as pk2:
+                back = pk2.read("Launcher\\start.dat")
+            if back != original:
+                failures.append("the restore did not return the original bytes")
+            else:
+                print("restore: start.dat is byte-identical to the shipped entry")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        print("cleanup: proof copy removed")
+    return failures
+
+
+def write_gradient_bmp(path: Path, width: int, height: int) -> None:
+    """A 24bpp gradient BMP as the project's source image."""
+    import struct
+
+    stride = (width * 3 + 3) // 4 * 4
+    pixels = bytearray(stride * height)
+    for y in range(height):
+        for x in range(width):
+            base = y * stride + x * 3
+            pixels[base] = (x * 255 // max(1, width - 1)) & 0xFF
+            pixels[base + 1] = (y * 255 // max(1, height - 1)) & 0xFF
+            pixels[base + 2] = 128
+    header = bytearray(54)
+    header[0:2] = b"BM"
+    struct.pack_into("<I", header, 2, 54 + len(pixels))
+    struct.pack_into("<I", header, 10, 54)
+    struct.pack_into("<I", header, 14, 40)
+    struct.pack_into("<i", header, 18, width)
+    struct.pack_into("<i", header, 22, height)
+    struct.pack_into("<H", header, 26, 1)
+    struct.pack_into("<H", header, 28, 24)
+    path.write_bytes(bytes(header) + bytes(pixels))
 
 
 def check_window() -> list[str]:

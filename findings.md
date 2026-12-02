@@ -1748,3 +1748,25 @@ with the first edit), restore, and a byte-exact comparison against the backed-up
 edit. The window grew Pack / Restore backup / Export folder buttons with
 confirmation dialogs; `verify_launcher_studio.py` gained the packselfcheck
 section.
+
+
+### Launcher Studio M5 publish (phase 38)
+
+`--apply <project> <archive>` closes the loop for headless use: it loads a
+saved `.lstudio.json`, converts every recorded edit through `AssetEditor`, and
+packs into the given archive with the backup/verify path; `--restore
+<archive>` puts the backup back. Both print JSON reports. The read-only
+catalog handle is closed before the writable open - the same share rule the
+selftest hit in M4.
+
+The full-size proof lives in `verify_launcher_studio.py` (`check_real_pack`,
+skipped below 1.6 GB free): it copies the shipped 1.1 GB `Media.pk2`, writes a
+gradient-BMP project for `start.dat`, runs `--apply` (report `verified`),
+requires the packed entry to differ from the shipped bytes and the backup to
+exist, then runs `--restore` and requires `Launcher\start.dat` to be
+byte-identical to the shipped entry. The proof copy is always removed.
+
+That completes the v1 milestones from `PRD.md`: M1 asset pipeline, M2 editor,
+M3 pixel-true preview, M4 pack, M5 publish. Remaining known deviations, all
+documented: captions are native text draws and not part of the preview render,
+and the preview does not model per-division row data.

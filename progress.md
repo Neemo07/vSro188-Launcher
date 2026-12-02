@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (132/133 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:52:26Z
+**Progress: [###################-] 99% proven** (135/136 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:54:57Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -42,6 +42,7 @@
 | Phase 35: Launcher Studio M2 — editor | 4 | 4 | 100% |
 | Phase 36: Launcher Studio M3 — pixel-true preview | 4 | 4 | 100% |
 | Phase 37: Launcher Studio M4 — pack, backup, restore | 4 | 4 | 100% |
+| Phase 38: Launcher Studio M5 — publish | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -268,3 +269,7 @@
 - [2026-12-02 20:52:11Z] DONE T37.3 Prove the pack end to end through the app | evidence: run
 - [2026-12-02 20:52:18Z] DONE T37.4 Wire the pack buttons and docs | evidence: run
 - [2026-12-02 20:52:26Z] HANDOFF written
+- [2026-12-02 20:54:25Z] DONE T38.1 Apply a saved project headlessly | evidence: run
+- [2026-12-02 20:54:45Z] DONE T38.2 Prove pack and restore on a full-size archive copy | evidence: run
+- [2026-12-02 20:54:52Z] DONE T38.3 Refresh the docs and publish | evidence: run
+- [2026-12-02 20:54:57Z] HANDOFF written

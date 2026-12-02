@@ -1,0 +1,5 @@
+$ python -X utf8 tools\re\verify_docs.py
+(exit 0)
+
+verifiers=26 todo done=31 open=0
+docs consistent

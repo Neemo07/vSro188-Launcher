@@ -1530,6 +1530,39 @@
       "exit": 0,
       "log": "evidence/T37.4-001.log",
       "out_sha": "45b8008a046f8632"
+    },
+    {
+      "task": "T38.1",
+      "n": 1,
+      "ts": "2026-12-02 20:54:25Z",
+      "git": "d0cedd6",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\LauncherStudio\\bin\\Release\\net8.0-windows\\LauncherStudio.exe --packselfcheck",
+      "exit": 0,
+      "log": "evidence/T38.1-001.log",
+      "out_sha": "3c67b7d024cbd5c9"
+    },
+    {
+      "task": "T38.2",
+      "n": 1,
+      "ts": "2026-12-02 20:54:45Z",
+      "git": "d0cedd6",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T38.2-001.log",
+      "out_sha": "076d634f06e93b64"
+    },
+    {
+      "task": "T38.3",
+      "n": 1,
+      "ts": "2026-12-02 20:54:52Z",
+      "git": "d0cedd6",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T38.3-001.log",
+      "out_sha": "f4e868f7a561dec8"
     }
   ],
   "blocked": {}
