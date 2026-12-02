@@ -57,3 +57,8 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Replacer/CMakeLists.txt")
     add_subdirectory(Silkroad/Replacer)
 endif()
+
+# PK2 launcher-entry editor (native port of tools/pk2/pk2_editor.py)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Pk2Tool/CMakeLists.txt")
+    add_subdirectory(Silkroad/Pk2Tool)
+endif()

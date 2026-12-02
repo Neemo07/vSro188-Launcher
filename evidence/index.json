@@ -1244,6 +1244,61 @@
       "exit": 0,
       "log": "evidence/T31.6-001.log",
       "out_sha": "6fbd34beb88a01c8"
+    },
+    {
+      "task": "T32.1",
+      "n": 1,
+      "ts": "2026-12-02 18:21:40Z",
+      "git": "e251b87",
+      "kind": "run",
+      "cmd": "build\\x64-release\\Silkroad\\Pk2Tool\\tests\\Release\\pk2tool_selftest.exe",
+      "exit": 0,
+      "log": "evidence/T32.1-001.log",
+      "out_sha": "71572e05d91dd2e9"
+    },
+    {
+      "task": "T32.2",
+      "n": 1,
+      "ts": "2026-12-02 18:21:55Z",
+      "git": "e251b87",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_gui.py",
+      "exit": 0,
+      "log": "evidence/T32.2-001.log",
+      "out_sha": "29986e345d7220b5"
+    },
+    {
+      "task": "T32.3",
+      "n": 1,
+      "ts": "2026-12-02 18:22:05Z",
+      "git": "e251b87",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_editor.py",
+      "exit": 0,
+      "log": "evidence/T32.3-001.log",
+      "out_sha": "61d80f54f8416659"
+    },
+    {
+      "task": "T32.4",
+      "n": 1,
+      "ts": "2026-12-02 18:22:37Z",
+      "git": "e251b87",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_pk2_real_copy.py",
+      "exit": 0,
+      "log": "evidence/T32.4-001.log",
+      "out_sha": "227a1ade4f8b0344"
+    },
+    {
+      "task": "T32.5",
+      "n": 1,
+      "ts": "2026-12-02 18:23:37Z",
+      "git": "e251b87",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T32.5-001.log",
+      "out_sha": "65b5c168b32560e6"
     }
   ],
   "blocked": {}

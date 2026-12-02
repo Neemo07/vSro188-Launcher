@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (106/107 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 02:14:47Z
+**Progress: [###################-] 99% proven** (111/112 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 18:26:15Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -36,6 +36,7 @@
 | Phase 29: byte-exact native matching lane (MSVC 8.0) | 3 | 3 | 100% |
 | Phase 30: call-target validation and the rest of the message map | 3 | 3 | 100% |
 | Phase 31: reported progress gauges, the closed matching lane and the spec audit | 5 | 6 | 83% |
+| Phase 32: native pk2 launcher-entry editor (C++20) | 5 | 5 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -229,3 +230,9 @@
 - [2026-12-02 01:42:55Z] START T31.6 Restore the homepage button and feed the patch strip from the startup cache
 - [2026-12-02 02:12:05Z] DONE T31.6 Restore the homepage button and feed the patch strip from the startup cache | evidence: run
 - [2026-12-02 02:14:47Z] HANDOFF written
+- [2026-12-02 18:21:40Z] DONE T32.1 Port the entry codecs and archive access to C++20 | evidence: run
+- [2026-12-02 18:21:55Z] DONE T32.2 Build the Win32 editor window with the Python validation rules | evidence: run
+- [2026-12-02 18:22:05Z] DONE T32.3 Keep `--dump`/`--restore` compatible with the Python tool | evidence: run
+- [2026-12-02 18:22:37Z] DONE T32.4 Prove save and restore on a full-size archive copy | evidence: run
+- [2026-12-02 18:23:37Z] DONE T32.5 Refresh the docs, rebuild and publish | evidence: run
+- [2026-12-02 18:26:15Z] HANDOFF written

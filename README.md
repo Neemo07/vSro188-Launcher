@@ -16,10 +16,11 @@ the original binary can be replaced by this build.
 | `Silkroad/Replacer/tests` | `replacer_selftest` and the relaunch stub used by the sandbox verifier |
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
+| `Silkroad/Pk2Tool` | x64 editor for the three launcher entries (Win32 window, `--dump`, `--restore`), port of `tools/pk2/pk2_editor.py` |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
 | `native_match` | byte-exact native layouts and handlers for the shipped 32-bit binary (MSVC 8.0 lane) |
 | `tools/re` | verifiers and one-off evidence tools |
-| `tools/pk2` | `pk2_editor.py` (window for the three launcher entries) and `pk2io.py` (archive access, SV.T / DIVISIONINFO.TXT / GATEPORT.TXT codecs) |
+| `tools/pk2` | Python reference editor (`pk2_editor.py`) and archive codecs (`pk2io.py`); the shipped editor is `Silkroad/Pk2Tool` |
 | `task_plan.md`, `findings.md`, `HANDOFF.md`, `.todo.md` | plan with mechanical proofs, evidence notes, session handoff, open work |
 
 ## Build and test
@@ -31,6 +32,9 @@ ctest --preset x64-release              # launcher selftest
 
 Output: `build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe`
 (and `GFXFileManager.dll`, copied next to the test binary by the test target).
+The launcher-entry editor builds to
+`build\x64-release\Silkroad\Pk2Tool\app\Release\Pk2Editor.exe` with the shipped
+interface copied beside it.
 
 The unit test also generates version files for the patch pipeline:
 
@@ -74,14 +78,36 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\probe_progress.py` | injects synthetic `0x13F6` / `0x13F8` frames into a live launcher and measures both gauges and the file caption |
 | `python tools\re\verify_divisioninfo.py` | `divisioninfo.txt` parsing |
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
-| `python tools\re\verify_pk2_editor.py` | the pk2 editor: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode |
-| `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `--restore` returns all three entries byte-for-byte |
+| `python tools\re\verify_pk2_editor.py` | the pk2 editors: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode, `Pk2Editor --dump` matches Python and `--restore` reads a Python backup |
+| `python tools\re\verify_pk2_gui.py` | `Pk2Editor` opens `Media.pk2` read-only and its status line, numeric fields, division list and address list match the decoded archive |
+| `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `Pk2Editor --restore` returns all three entries byte-for-byte |
 
 `verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
 copy even when a check fails.
 
 `verify_pages.py` / `verify_article.py` need a client that is not mid-patch; when
 one is, they print `SKIP: client is mid-patch ...` and exit `2`.
+
+## PK2 launcher-entry editor
+
+`Silkroad/Pk2Tool` ports `tools/pk2/pk2_editor.py` to C++20. It edits only the
+three entries that decide what the launcher shows and where it connects: `SV.T`
+(Blowfish client version), `GATEPORT.TXT` and `DIVISIONINFO.TXT` (service byte,
+divisions, gateway addresses). Every read and write goes through the shipped
+`GFXFileManager.dll` (interface `0x1007`, password `169841`), loaded beside the
+archive first and beside the executable second.
+
+```powershell
+Pk2Editor.exe --pk2 C:\path\to\Media.pk2      # window
+Pk2Editor.exe --dump C:\path\to\Media.pk2     # JSON, same shape as the Python tool
+Pk2Editor.exe --restore C:\path\to\Media.pk2  # put back the last backup
+```
+
+Save backs the previous bytes up to `<archive>.launcher_entries.json` (the JSON
+`--restore` and the Python tool read), then writes `SV.T` zero padded to the
+native 1024-byte entry, an 8-byte `GATEPORT.TXT` and the exact
+`DIVISIONINFO.TXT`, and decodes everything back through a fresh handle before it
+reports success. The archive must not be held by a running launcher.
 
 ## Replacer helper
 

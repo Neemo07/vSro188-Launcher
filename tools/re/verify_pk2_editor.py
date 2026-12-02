@@ -10,6 +10,8 @@ Media.pk2 when disk space is tight.
 """
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -31,6 +33,8 @@ from pk2io import (  # noqa: E402
 CLIENT = Path(r"C:\Users\ImPro\Downloads\Client")
 DLL = CLIENT / "GFXFileManager.dll"
 BUILT_DLL = ROOT / "build" / "x64-release" / "GFXFileManager_x64" / "Release" / "GFXFileManager.dll"
+CPP_EDITOR = (ROOT / "build" / "x64-release" / "Silkroad" / "Pk2Tool" / "app" /
+              "Release" / "Pk2Editor.exe")
 ENTRY_NAMES = ("SV.T", "GATEPORT.TXT", "DIVISIONINFO.TXT")
 
 
@@ -190,6 +194,64 @@ def check_editor_roundtrip(archive: Path) -> list[str]:
     return failures
 
 
+def check_cpp_editor(archive: Path) -> list[str]:
+    """The C++ port: --dump must match Python, --restore must read its backup."""
+    failures: list[str] = []
+    if not CPP_EDITOR.is_file():
+        return [f"Pk2Editor is not built: {CPP_EDITOR}"]
+    import pk2_editor
+
+    dump = subprocess.run([str(CPP_EDITOR), "--dump", str(archive)],
+                          capture_output=True, text=True, encoding="utf-8")
+    if dump.returncode != 0:
+        return [f"Pk2Editor --dump exited {dump.returncode}: {dump.stdout.strip()}"]
+    try:
+        report = json.loads(dump.stdout)
+    except json.JSONDecodeError as exc:
+        return [f"Pk2Editor --dump did not print JSON: {exc}"]
+
+    state = pk2_editor.load_all(archive)
+    expected = {
+        "archive": str(archive),
+        "present": state["present"],
+        "version": state["version"],
+        "port": state["port"],
+        "content_id": state["content_id"],
+        "divisions": [{"name": name, "addresses": addresses}
+                      for name, addresses in state["divisions"]],
+    }
+    if report != expected:
+        failures.append(f"Pk2Editor --dump does not match: {report} != {expected}")
+
+    # Leave a Python-written backup holding state 77, then restore with C++.
+    first = [("DIV01", ["127.0.0.1"]), ("DIV02", ["gateway.test"])]
+    pk2_editor.save_all(archive, 77, 15880, 22, first)
+    pk2_editor.save_all(archive, 55, 1, 0, [("NEXT", ["10.0.0.2"])])
+    restore = subprocess.run([str(CPP_EDITOR), "--restore", str(archive)],
+                             capture_output=True, text=True, encoding="utf-8")
+    if restore.returncode != 0 or "restored" not in restore.stdout:
+        failures.append(f"Pk2Editor --restore failed: {restore.stdout.strip()} "
+                        f"{restore.stderr.strip()}")
+    else:
+        restored = pk2_editor.load_all(archive)
+        got = (restored["version"], restored["port"], restored["content_id"],
+               restored["divisions"])
+        if got != (77, 15880, 22, first):
+            failures.append(f"Pk2Editor --restore gave {got}")
+    return failures
+
+
+def check_cpp_restore_without_backup(dll: Path, directory: Path) -> list[str]:
+    archive = directory / "NoBackup.pk2"
+    make_archive(archive, dll)
+    result = subprocess.run([str(CPP_EDITOR), "--restore", str(archive)],
+                            capture_output=True, text=True, encoding="utf-8")
+    if result.returncode == 0 or "FAIL" not in result.stdout:
+        return [f"Pk2Editor --restore accepted an archive without a backup: "
+                f"{result.stdout.strip()}"]
+    return []
+
+
 def main() -> int:
     dll = pick_dll()
     print(f"dll={dll}")
@@ -204,6 +266,8 @@ def main() -> int:
         make_archive(archive, dll)
         failures += check_roundtrip(archive, dll, shipped)
         failures += check_editor_roundtrip(archive)
+        failures += check_cpp_editor(archive)
+        failures += check_cpp_restore_without_backup(dll, Path(temp))
         size = archive.stat().st_size
         print(f"throwaway archive: {size} bytes")
         if size <= 0:

@@ -1547,3 +1547,46 @@ to black. The first frames after the `#32770` strip window appears still show
 the parent scene before the strip paints; an early capture read 497/483 from
 that unpainted surface and was not a gauge measurement.
 
+
+
+### Native pk2 editor (phase 32)
+
+`tools/pk2/pk2_editor.py` stayed the reference; `Silkroad/Pk2Tool` is the same
+editor in C++20: a static core (`sro_pk2tool_core`), `Pk2Editor.exe` and the
+`pk2tool_selftest` unit test wired after `Silkroad/Replacer` in the top-level
+CMake. The window is built from Win32 calls (no `.rc`) and the executable keeps
+the console subsystem so `--dump` and `--restore` print directly.
+
+Archive access goes through the shipped `GFXFileManager.dll` (interface
+`0x1007`, password `169841`), loaded at run time instead of linked: beside the
+archive first, then beside the executable. The post-build copy keeps the
+interface next to `Pk2Editor.exe`, which is what the throwaway-archive
+verifiers rely on. `CBlowFish` comes from `sro_launcher_clientnet`; the GFX
+import library is not linked. One convention cost a build cycle:
+`GFXDllCreateObject` returns **0** on success and sets the out pointer, so the
+loader treats `!= 0 || !object` as failure.
+
+The codecs are byte-for-byte ports of `pk2io.py`, with one deliberate
+difference: `encode_svt` in Python emits only the 12 bytes it needs, while the
+shipped `SV.T` entry is 1024 bytes and the client ships it zero padded, so the
+C++ writer pads to `kSvtEntryBytes = 1024`. `GATEPORT.TXT` stays 8 bytes (digits,
+NUL padded) and `DIVISIONINFO.TXT` is written at its exact length. The `SV.T`
+header remains the decimal digit count, matching the live archive.
+
+Save backs the previous bytes up to `<archive>.launcher_entries.json` in the
+Python document (`archive` plus base64 `entries`, missing entries as `null`),
+writes the three entries, then reads everything back through a fresh handle and
+compares the values before reporting success. The backup reader accepts only the
+three known entry names, so a backup written by the Python tool restores in
+C++, and vice versa. Port 0, more than 255 divisions, and a division without an
+address are rejected with the Python message text; the window keeps the same
+prompts, ASCII limits, duplicate division check and confirmation text.
+
+Evidence: `pk2tool_selftest` proves the golden vectors and the
+create/save/backup/restore round-trip on a 4 KB container; `verify_pk2_gui.py`
+reads the live window's status line, numeric fields, division and address lists;
+`verify_pk2_editor.py` requires `Pk2Editor --dump` to equal the Python state and
+`--restore` to consume a Python backup; `verify_pk2_real_copy.py` repeats the
+proof on a full-size 1.08 GB copy and cleans it up. `--dump` on the shipped
+`Media.pk2` reports version 2, port 15779, content 22 and `DIV01` at
+`192.168.1.120`, identical to the Python output.
