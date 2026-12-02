@@ -1804,3 +1804,22 @@ The studio grew from a fixed-preview into an interactive layout editor:
   source crop), an object list, 12 add-object templates plus "add selected
   asset", delete/reset, custom canvas W/H, and import/save spec buttons.
   App.xaml got a consistent dark ramp with real TextBox/ListBox styles.
+
+
+### Layout editor interaction pass (undo/redo, cursors, aspect lock)
+
+- Resize handles now carry directional cursors: SizeWE on the E/W edges,
+  SizeNS on N/S, SizeNWSE on NW/SE and SizeNESW on NE/SW; the object body
+  stays SizeAll for moving.
+- Undo/redo lives in `Models/LayoutHistory` (selftest-covered): snapshot
+  stack capped at 100, with gesture-scoped commits - a drag opens a pending
+  snapshot on mouse-down and only commits it when a pixel actually moves, so
+  plain clicks do not pollute the stack. Property-editor edits coalesce by
+  `objectId:field` tag within 800 ms, so typing "145" in the X field is one
+  undo entry. Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y are window KeyBindings; undoing
+  restores the page and re-selects the same object id when it still exists.
+  Add, delete, reset, spec import and canvas-size changes all checkpoint.
+- Corner (diagonal) resize now locks the aspect ratio the drag started with:
+  the scale factor is the larger of the two axes' relative change, applied to
+  the gesture-start rect, with the W/N handles compensating X/Y so the
+  grabbed corner stays under the cursor. Edge handles stay free.

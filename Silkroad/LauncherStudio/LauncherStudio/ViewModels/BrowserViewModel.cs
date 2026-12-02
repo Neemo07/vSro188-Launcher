@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using LauncherStudio.Imaging;
@@ -110,6 +111,9 @@ public sealed class BrowserViewModel : ObservableObject {
     private ImageSource? _canvasImage;
     private LayoutObjectViewModel? _selectedObject;
     private int _addTemplateIndex;
+    private readonly LayoutHistory _history = new();
+    private LayoutDocument? _pendingGesture;
+    private (int Width, int Height)? _resizeStart;
 
     /// <summary>The editable layout; replaced on archive open, project load
     /// and spec import, mutated by the canvas interactions.</summary>
@@ -160,6 +164,8 @@ public sealed class BrowserViewModel : ObservableObject {
         ImportSpecs = new RelayCommand(_ => ImportSpecFile());
         ExportSpecs = new RelayCommand(_ => ExportSpecFile(), _ => Assets.Count > 0);
         ResetLayout = new RelayCommand(_ => ResetToNativeLayout());
+        Undo = new RelayCommand(_ => UndoLast(), _ => _history.CanUndo);
+        Redo = new RelayCommand(_ => RedoLast(), _ => _history.CanRedo);
         Pack = new RelayCommand(_ => PackArchive(), _ => Assets.Count > 0);
         RestoreBackup = new RelayCommand(_ => RestoreArchive(), _ => Assets.Count > 0);
         ExportFolder = new RelayCommand(_ => ExportAssets(), _ => Assets.Count > 0);
@@ -245,6 +251,8 @@ public sealed class BrowserViewModel : ObservableObject {
     public RelayCommand ImportSpecs { get; }
     public RelayCommand ExportSpecs { get; }
     public RelayCommand ResetLayout { get; }
+    public RelayCommand Undo { get; }
+    public RelayCommand Redo { get; }
     public RelayCommand Pack { get; }
     public RelayCommand RestoreBackup { get; }
     public RelayCommand ExportFolder { get; }
@@ -323,6 +331,7 @@ public sealed class BrowserViewModel : ObservableObject {
     public int CanvasWidth {
         get => Layout.CanvasWidth;
         set {
+            BeginUndo("canvasWidth");
             Layout.CanvasWidth = Math.Clamp(value, 64, 4096);
             OnPropertyChanged();
             RenderPage();
@@ -332,6 +341,7 @@ public sealed class BrowserViewModel : ObservableObject {
     public int CanvasHeight {
         get => Layout.CanvasHeight;
         set {
+            BeginUndo("canvasHeight");
             Layout.CanvasHeight = Math.Clamp(value, 64, 4096);
             OnPropertyChanged();
             RenderPage();
@@ -366,24 +376,108 @@ public sealed class BrowserViewModel : ObservableObject {
     private void RebuildObjects() {
         Objects.Clear();
         foreach (var model in Layout.Page(_selectedPage)) {
-            Objects.Add(new LayoutObjectViewModel(model, RenderPage));
+            Objects.Add(new LayoutObjectViewModel(model, RenderPage, BeginUndo));
         }
+    }
+
+    /// <summary>Opens a drag gesture: the first pixel that actually moves
+    /// commits this snapshot as one undo entry.</summary>
+    public void BeginGesture() {
+        _pendingGesture = Layout.Clone();
+    }
+
+    /// <summary>Records an undo checkpoint (property edits coalesce by tag).</summary>
+    public void BeginUndo(string tag) {
+        _history.Checkpoint(Layout, tag, coalesce: true);
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>Records the rect a corner resize scales from.</summary>
+    public void BeginResize(LayoutObjectViewModel obj) {
+        _resizeStart = (obj.Width, obj.Height);
+    }
+
+    private void CommitPendingGesture() {
+        if (_pendingGesture != null) {
+            _history.Commit(_pendingGesture);
+            _pendingGesture = null;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private void UndoLast() {
+        var state = _history.Undo(Layout);
+        if (state != null) {
+            RestoreLayout(state);
+        }
+    }
+
+    private void RedoLast() {
+        var state = _history.Redo(Layout);
+        if (state != null) {
+            RestoreLayout(state);
+        }
+    }
+
+    /// <summary>Swaps in a historical document, keeping the page and the
+    /// selected object when they still exist.</summary>
+    private void RestoreLayout(LayoutDocument document) {
+        int? selectedId = SelectedObject?.Id;
+        Layout = document;
+        Layout.CanvasWidth = document.CanvasWidth;
+        Layout.CanvasHeight = document.CanvasHeight;
+        OnPropertyChanged(nameof(CanvasWidth));
+        OnPropertyChanged(nameof(CanvasHeight));
+        if (!PageNames.Contains(_selectedPage)) {
+            _selectedPage = LayoutDocument.MainPage;
+            OnPropertyChanged(nameof(SelectedPage));
+        }
+        RebuildObjects();
+        SelectedObject = selectedId == null
+            ? null
+            : Objects.FirstOrDefault(obj => obj.Id == selectedId);
+        RenderPage();
+        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>Live canvas drag: moves the object by whole canvas pixels.</summary>
     public void MoveObject(LayoutObjectViewModel obj, double dx, double dy) {
+        int oldX = obj.X, oldY = obj.Y;
         obj.X = Math.Clamp(obj.X + (int)Math.Round(dx),
                            -obj.Width + 8, Layout.CanvasWidth - 8);
         obj.Y = Math.Clamp(obj.Y + (int)Math.Round(dy),
                            -obj.Height + 8, Layout.CanvasHeight - 8);
+        if (obj.X != oldX || obj.Y != oldY) {
+            CommitPendingGesture();
+        }
         RenderPage();
     }
 
-    /// <summary>Live canvas drag: grows/shrinks the rect from the dragged edge.</summary>
+    /// <summary>Live canvas drag: grows/shrinks the rect from the dragged
+    /// edge; corner handles keep the aspect ratio the drag started with.</summary>
     public void ResizeObject(LayoutObjectViewModel obj, string handle,
                              double dx, double dy) {
         int ix = (int)Math.Round(dx);
         int iy = (int)Math.Round(dy);
+        if (handle.Length == 2 && _resizeStart is (int startW, int startH) &&
+            startW > 0 && startH > 0) {
+            double scaleW = (startW + (handle.Contains('E') ? ix : -ix)) / (double)startW;
+            double scaleH = (startH + (handle.Contains('S') ? iy : -iy)) / (double)startH;
+            double scale = Math.Max(0.05, Math.Max(scaleW, scaleH));
+            int newWidth = Math.Max(8, (int)Math.Round(startW * scale));
+            int newHeight = Math.Max(8, (int)Math.Round(startH * scale));
+            if (handle.Contains('W')) {
+                obj.X += obj.Width - newWidth;
+            }
+            if (handle.Contains('N')) {
+                obj.Y += obj.Height - newHeight;
+            }
+            obj.Width = newWidth;
+            obj.Height = newHeight;
+            CommitPendingGesture();
+            RenderPage();
+            return;
+        }
         if (handle.Contains('W')) {
             int left = Math.Min(obj.X + ix, obj.X + obj.Width - 8);
             obj.Width += obj.X - left;
@@ -400,6 +494,7 @@ public sealed class BrowserViewModel : ObservableObject {
         if (handle.Contains('S')) {
             obj.Height = Math.Max(8, obj.Height + iy);
         }
+        CommitPendingGesture();
         RenderPage();
     }
 
@@ -437,6 +532,7 @@ public sealed class BrowserViewModel : ObservableObject {
     }
 
     private void AddObjectModel(LayoutObject model) {
+        BeginUndo("addObject");
         model.Id = NextId();
         model.X = 12;
         model.Y = 12;
@@ -463,6 +559,7 @@ public sealed class BrowserViewModel : ObservableObject {
         if (obj == null) {
             return;
         }
+        BeginUndo("deleteObject");
         Layout.Page(_selectedPage).Remove(obj);
         SelectedObject = null;
         RebuildObjects();
@@ -471,9 +568,10 @@ public sealed class BrowserViewModel : ObservableObject {
     }
 
     private void ResetToNativeLayout() {
+        BeginUndo("resetLayout");
         Layout = LayoutDocument.Native();
-        CanvasWidth = Layout.CanvasWidth;
-        CanvasHeight = Layout.CanvasHeight;
+        OnPropertyChanged(nameof(CanvasWidth));
+        OnPropertyChanged(nameof(CanvasHeight));
         RebuildObjects();
         RenderPage();
     }
@@ -487,11 +585,12 @@ public sealed class BrowserViewModel : ObservableObject {
             return;
         }
         try {
+            BeginUndo("importSpecs");
             var imported = SpecDocument.ToLayout(SpecDocument.Load(dialog.FileName));
             Layout = imported;
             SelectedPage = LayoutDocument.MainPage;
-            CanvasWidth = Layout.CanvasWidth;
-            CanvasHeight = Layout.CanvasHeight;
+            OnPropertyChanged(nameof(CanvasWidth));
+            OnPropertyChanged(nameof(CanvasHeight));
             RebuildObjects();
             RenderPage();
             Status = $"Imported {imported.Pages.Values.Sum(page => page.Count)} spec row(s).";

@@ -1,4 +1,4 @@
-using LauncherStudio.Models;
+﻿using LauncherStudio.Models;
 
 namespace LauncherStudio.ViewModels;
 
@@ -10,17 +10,24 @@ namespace LauncherStudio.ViewModels;
 public sealed class LayoutObjectViewModel : ObservableObject {
     public LayoutObject Model { get; }
     private readonly Action _changed;
+    private readonly Action<string>? _beginUndo;
 
-    public LayoutObjectViewModel(LayoutObject model, Action changed) {
+    public LayoutObjectViewModel(LayoutObject model, Action changed,
+                                 Action<string>? beginUndo = null) {
         Model = model;
         _changed = changed;
+        _beginUndo = beginUndo;
     }
+
+    /// <summary>Snapshots the pre-edit state (property edits coalesce by tag).</summary>
+    private void Checkpoint(string field) => _beginUndo?.Invoke($"{Model.Id}:{field}");
 
     public int Id => Model.Id;
 
     public string Name {
         get => Model.Name;
         set {
+            Checkpoint(nameof(Name));
             Model.Name = value;
             _changed();
             OnPropertyChanged();
@@ -31,6 +38,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public string Asset {
         get => Model.Asset;
         set {
+            Checkpoint(nameof(Asset));
             Model.Asset = value;
             _changed();
             OnPropertyChanged();
@@ -40,6 +48,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int X {
         get => Model.X;
         set {
+            Checkpoint(nameof(X));
             Model.X = value;
             _changed();
             OnPropertyChanged();
@@ -50,6 +59,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int Y {
         get => Model.Y;
         set {
+            Checkpoint(nameof(Y));
             Model.Y = value;
             _changed();
             OnPropertyChanged();
@@ -60,6 +70,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int Width {
         get => Model.Width;
         set {
+            Checkpoint(nameof(Width));
             Model.Width = Math.Max(1, value);
             _changed();
             OnPropertyChanged();
@@ -70,6 +81,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int Height {
         get => Model.Height;
         set {
+            Checkpoint(nameof(Height));
             Model.Height = Math.Max(1, value);
             _changed();
             OnPropertyChanged();
@@ -80,6 +92,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int Frames {
         get => Model.Frames;
         set {
+            Checkpoint(nameof(Frames));
             Model.Frames = Math.Max(1, value);
             _changed();
             OnPropertyChanged();
@@ -89,6 +102,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public bool Visible {
         get => Model.Visible;
         set {
+            Checkpoint(nameof(Visible));
             Model.Visible = value;
             _changed();
             OnPropertyChanged();
@@ -99,6 +113,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int KindIndex {
         get => (int)Model.Kind;
         set {
+            Checkpoint(nameof(KindIndex));
             Model.Kind = (ObjectKind)value;
             _changed();
             OnPropertyChanged();
@@ -108,6 +123,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int? SourceX {
         get => Model.SourceX;
         set {
+            Checkpoint(nameof(SourceX));
             Model.SourceX = value;
             _changed();
             OnPropertyChanged();
@@ -117,6 +133,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int? SourceY {
         get => Model.SourceY;
         set {
+            Checkpoint(nameof(SourceY));
             Model.SourceY = value;
             _changed();
             OnPropertyChanged();
@@ -126,6 +143,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int? SourceWidth {
         get => Model.SourceWidth;
         set {
+            Checkpoint(nameof(SourceWidth));
             Model.SourceWidth = value;
             _changed();
             OnPropertyChanged();
@@ -135,6 +153,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public int? SourceHeight {
         get => Model.SourceHeight;
         set {
+            Checkpoint(nameof(SourceHeight));
             Model.SourceHeight = value;
             _changed();
             OnPropertyChanged();
@@ -144,6 +163,7 @@ public sealed class LayoutObjectViewModel : ObservableObject {
     public bool HasSource {
         get => Model.HasSource;
         set {
+            Checkpoint(nameof(HasSource));
             if (value) {
                 Model.SourceX ??= 0;
                 Model.SourceY ??= 0;

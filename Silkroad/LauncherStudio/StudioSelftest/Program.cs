@@ -543,6 +543,40 @@ internal static class Program {
         } finally {
             File.Delete(specPath);
         }
+
+        // Undo/redo history: gestures push one entry, property tags coalesce.
+        var history = new LayoutHistory();
+        var document2 = LayoutDocument.Native();
+        var startButton = document2.Page(LayoutDocument.MainPage)
+            .Single(obj => obj.Name == "Start Button");
+        int nativeX = startButton.X;
+        history.Checkpoint(document2, "move", coalesce: false);
+        startButton.X = 123;
+        history.Checkpoint(document2, "move", coalesce: false);
+        startButton.X = 200;
+        var once = history.Undo(document2);
+        Check(once != null && once.Page(LayoutDocument.MainPage)
+                  .Single(obj => obj.Name == "Start Button").X == 123,
+              "undo did not restore the previous gesture");
+        var twice = history.Undo(once!);
+        Check(twice != null && twice.Page(LayoutDocument.MainPage)
+                  .Single(obj => obj.Name == "Start Button").X == nativeX,
+              "the second undo did not restore the native rect");
+        var redone = history.Redo(twice!);
+        Check(redone != null && redone.Page(LayoutDocument.MainPage)
+                  .Single(obj => obj.Name == "Start Button").X == 123,
+              "redo did not reapply the undone gesture");
+        Check(history.CanUndo, "redo consumed the undo entry");
+
+        var coalesced = new LayoutHistory();
+        coalesced.Checkpoint(document2, "field", coalesce: true);
+        coalesced.Checkpoint(document2, "field", coalesce: true);
+        coalesced.Checkpoint(document2, "other", coalesce: true);
+        var back = coalesced.Undo(document2);
+        Check(back != null && back.Page(LayoutDocument.MainPage)
+                  .Single(obj => obj.Name == "Start Button").X == 200,
+              "the coalesced undo returned the wrong state");
+        Check(coalesced.CanUndo, "coalescing did not keep the earlier entry");
     }
 
     /// <summary>The synthetic asset set shared by the render and layout tests.</summary>

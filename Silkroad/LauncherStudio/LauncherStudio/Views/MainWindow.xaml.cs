@@ -57,6 +57,7 @@ public partial class MainWindow : Window {
     private void OnObjectMouseDown(object sender, MouseButtonEventArgs e) {
         if (sender is FrameworkElement { DataContext: LayoutObjectViewModel obj }) {
             ViewModel.SelectedObject = obj;
+            ViewModel.BeginGesture();
             _dragObject = obj;
             _lastDragPoint = e.GetPosition(LayoutCanvas);
             ((UIElement)sender).CaptureMouse();
@@ -80,6 +81,15 @@ public partial class MainWindow : Window {
         if (_dragObject != null && sender is UIElement element) {
             _dragObject = null;
             element.ReleaseMouseCapture();
+            e.Handled = true;
+        }
+    }
+
+    private void OnResizeStarted(object sender, DragStartedEventArgs e) {
+        if (sender is Thumb { DataContext: LayoutObjectViewModel obj }) {
+            ViewModel.SelectedObject = obj;
+            ViewModel.BeginGesture();
+            ViewModel.BeginResize(obj);
             e.Handled = true;
         }
     }
