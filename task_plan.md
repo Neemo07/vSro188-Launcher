@@ -193,3 +193,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T35.2 Save and re-apply `.lstudio.json` projects | accept: the selftest `project files` section round-trips a project with an adopted image beside it and resolves the source path
 - [x] T35.3 Apply edits through the editor pipeline | accept: the selftest `editor pipeline` section packs an 8bpp edit with the original palette preserved and reverts byte-exact, and `LauncherStudio.exe --selfcheck <archive>` reports `size_bpp_palette_kept: true` for `start.dat`
 - [x] T35.4 Refresh the verifier and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 with the selfcheck and window sections, and `python tools\re\verify_docs.py` exits 0
+
+## Phase 36: Launcher Studio M3 — pixel-true preview
+- [x] T36.1 Parse the native spec table | accept: the selftest render section runs with the embedded `refresources.txt` copy, including the `274-22` row expression
+- [x] T36.2 Render the launcher mock from the assets | accept: the selftest `render mock` section proves the background, button frames at the ButtonRect rects, START hidden with the patch plate on the download page, the gauge fill boundary at 50%, and the division window rows and select plate
+- [x] T36.3 Prove the render against the shipped archive | accept: `LauncherStudio.exe --render <archive> out.bmp` output matches `bg_1`/`homepage_1`/`option`/`patch`/`gauge` pixels at the native rectangles, checked by `python tools\re\verify_launcher_studio.py`
+- [x] T36.4 Wire the preview into the window and docs | accept: the Preview pane toggles in the browser window (window smoke test still exits 0) and `python tools\re\verify_docs.py` exits 0

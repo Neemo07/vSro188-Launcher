@@ -1689,3 +1689,34 @@ The editor slice lands on top of M1's pipeline:
 Evidence: `evidence/launcher-studio-m2/editor.png` captures the browser and
 editor pane on the shipped archive; `verify_launcher_studio.py` gained a
 `--selfcheck` section.
+
+
+### Launcher Studio M3 preview (phase 36)
+
+The Preview pane renders the 700x419 launcher window from the current asset
+set (edits included) as a pure function `LauncherRenderer.Render(assets,
+variant, page, percent) -> BGRA`, painted in the launcher's own order:
+
+- main page: `bg_N` plus the six button strips at the `ButtonRect` rects
+  (frame 0), with the `homepage_N` variant paired to the background variant
+  exactly like `byte_4BAF66` does natively;
+- download page: same but START hidden (`sub_4351D0`), `bitmap_g.dat` over the
+  spec-2 strip, two black gauge cells at spec 7/8 relative to the page with
+  `gauge.dat` nearest-stretched to the filled percentage (`sub_445A00`), and
+  `patch.dat` over the start button at spec 3003;
+- division page: `bg_division_N` at spec 9, three rows borrowing the
+  background slices (list x 3, y 50, stride 24, source step 21) and
+  `division_select.dat` at (15,5).
+
+Geometry comes from an embedded copy of `tools/re/fixtures/refresources.txt`
+(`SpecTable`, including the native `274-22` row expression). Native captions
+are text draws and stay out of the v1 render - the pane says so.
+
+Proofs: the selftest render section paints synthetic assets and pins pixels
+(background corner, button frames, gauge fill boundary at 50%, patch plate,
+division rows). `LauncherStudio --render <archive> out.bmp [page] [variant]
+[percent]` writes the mock as a BMP, and `verify_launcher_studio.py` compares
+it pixel-against-archive: `bg_1` at (5,5), `homepage_1` frame 0 at the HOME
+rect, `option` frame 0, `patch` over the start rect and the stretched `gauge`
+sample inside the spec-7 cell. Evidence renders:
+`evidence/launcher-studio-m3/{main,download,division}.bmp`.

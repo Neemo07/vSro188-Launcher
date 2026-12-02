@@ -9,8 +9,13 @@ public partial class App : Application {
         base.OnStartup(e);
 
         string? archive = null;
+        string? output = null;
+        string? page = null;
+        string? variant = null;
+        string? percent = null;
         bool check = false;
         bool selfCheck = false;
+        bool render = false;
         for (int index = 0; index < e.Args.Length; index++) {
             if (e.Args[index] == "--check" && index + 1 < e.Args.Length) {
                 check = true;
@@ -18,6 +23,13 @@ public partial class App : Application {
             } else if (e.Args[index] == "--selfcheck" && index + 1 < e.Args.Length) {
                 selfCheck = true;
                 archive = e.Args[++index];
+            } else if (e.Args[index] == "--render" && index + 4 < e.Args.Length) {
+                render = true;
+                archive = e.Args[++index];
+                output = e.Args[++index];
+                page = e.Args[++index];
+                variant = e.Args[++index];
+                percent = e.Args[++index];
             } else if (e.Args[index] == "--pk2" && index + 1 < e.Args.Length) {
                 archive = e.Args[++index];
             }
@@ -32,6 +44,12 @@ public partial class App : Application {
         if (selfCheck) {
             ConsoleHost.Attach();
             Shutdown(SelfCheckCommand.Run(archive));
+            return;
+        }
+
+        if (render) {
+            ConsoleHost.Attach();
+            Shutdown(RenderCommand.Run(archive, output, page, variant, percent));
             return;
         }
 

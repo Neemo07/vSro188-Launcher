@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -20,6 +21,7 @@ STUDIO = ROOT / "Silkroad" / "LauncherStudio"
 APP = STUDIO / "LauncherStudio" / "bin" / "Release" / "net8.0-windows" / "LauncherStudio.exe"
 SELFTEST = STUDIO / "StudioSelftest" / "bin" / "Release" / "net8.0-windows" / "StudioSelftest.exe"
 ARCHIVE = Path(r"C:\Users\ImPro\Downloads\Client\Media.pk2")
+sys.path.insert(0, str(ROOT / "tools" / "pk2"))
 
 # Pinned facts for representative assets, read from the shipped archive:
 # name -> (bytes, width, height, bpp, frames, direction)
@@ -86,6 +88,7 @@ def main() -> int:
 
     if APP.is_file():
         failures += check_selfcheck()
+        failures += check_render()
         failures += check_window()
 
     for failure in failures:
@@ -136,6 +139,107 @@ def check_selfcheck() -> list[str]:
     print(f"selfcheck: {report['asset']} {report['native']} -> "
           f"{report['edited_bytes']} bytes, layout kept")
     return []
+
+
+def check_render() -> list[str]:
+    """The mock paints the archive's own assets at the native rectangles."""
+    import pk2io
+
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory() as directory:
+        renders = {
+            "main": ("main", 1, 100),
+            "download": ("download", 1, 100),
+        }
+        pages = {}
+        for name, (page, variant, percent) in renders.items():
+            output = Path(directory) / f"{name}.bmp"
+            result = run([str(APP), "--render", str(ARCHIVE), str(output),
+                          page, str(variant), str(percent)])
+            if result.returncode != 0:
+                failures.append(f"--render {page} failed: {result.stderr.strip()}")
+                continue
+            pages[name] = read_bmp(output)
+
+        if len(pages) != len(renders):
+            return failures
+
+        with pk2io.Pk2(ARCHIVE) as pk2:
+            bg = read_bmp_bytes(pk2.read("Launcher\\bg_1.dat"))
+            homepage = read_bmp_bytes(pk2.read("Launcher\\homepage_1.dat"))
+            option = read_bmp_bytes(pk2.read("Launcher\\option.dat"))
+            patch = read_bmp_bytes(pk2.read("Launcher\\patch.dat"))
+            gauge = read_bmp_bytes(pk2.read("Launcher\\gauge.dat"))
+
+        main_image = pages["main"]
+        expect_pixel(main_image, 5, 5, bg.pixel(5, 5), "main background", failures)
+        expect_pixel(main_image, 545, 18, homepage.pixel(5, 5),
+                     "HOME button frame", failures)
+        expect_pixel(main_image, 40, 350, option.pixel(5, 2),
+                     "OPTION button frame", failures)
+
+        download_image = pages["download"]
+        expect_pixel(download_image, 531, 350, patch.pixel(5, 5),
+                     "patch plate", failures)
+        # Gauge cell spec 7 sits at (6, 376+6); at 100% the fill stretches
+        # gauge.dat (684x9) over 688x13, so canvas (16,388) samples (9,4).
+        expect_pixel(download_image, 16, 388, gauge.pixel(10 * 684 // 688, 6 * 9 // 13),
+                     "gauge fill", failures)
+    if not failures:
+        print("render: main and download pages match the archive pixels")
+    return failures
+
+
+def expect_pixel(image, x, y, expected, what, failures: list[str]) -> None:
+    got = image.pixel(x, y)
+    if got != expected:
+        failures.append(f"{what} at ({x},{y}) is {got}, expected {expected}")
+
+
+class BmpImage:
+    """Minimal BMP reader for the pixel assertions (8/24/32bpp, BI_RGB)."""
+
+    def __init__(self, width: int, height: int, bpp: int, data: bytes,
+                 offset: int, palette: list[tuple[int, int, int]]):
+        self.width = width
+        self.height = height
+        self.bpp = bpp
+        self.data = data
+        self.offset = offset
+        self.palette = palette
+        self.stride = (width * bpp + 31) // 32 * 4
+
+    def pixel(self, x: int, y: int) -> tuple[int, int, int]:
+        row = self.height - 1 - y  # bottom-up
+        base = self.offset + row * self.stride
+        if self.bpp == 8:
+            index = self.data[base + x]
+            entry = self.palette[index]
+            return (entry[0], entry[1], entry[2])
+        if self.bpp == 24:
+            return (self.data[base + x * 3], self.data[base + x * 3 + 1],
+                    self.data[base + x * 3 + 2])
+        return (self.data[base + x * 4], self.data[base + x * 4 + 1],
+                self.data[base + x * 4 + 2])
+
+
+def read_bmp(path: Path) -> BmpImage:
+    return read_bmp_bytes(path.read_bytes())
+
+
+def read_bmp_bytes(data: bytes) -> BmpImage:
+    import struct
+
+    if data[:2] != b"BM":
+        raise ValueError("not a BMP")
+    offset = struct.unpack_from("<I", data, 10)[0]
+    width, height = struct.unpack_from("<ii", data, 18)
+    bpp = struct.unpack_from("<H", data, 28)[0]
+    palette: list[tuple[int, int, int]] = []
+    if bpp <= 8:
+        entries = struct.unpack_from("<I", data, 46)[0] or (1 << bpp)
+        palette = [tuple(data[54 + i * 4:54 + i * 4 + 3]) for i in range(entries)]
+    return BmpImage(width, abs(height), bpp, data, offset, palette)
 
 
 def check_window() -> list[str]:

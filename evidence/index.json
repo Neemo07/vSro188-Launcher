@@ -1442,6 +1442,50 @@
       "exit": 0,
       "log": "evidence/T35.4-001.log",
       "out_sha": "8894686d945fa636"
+    },
+    {
+      "task": "T36.1",
+      "n": 1,
+      "ts": "2026-12-02 20:48:36Z",
+      "git": "3378936",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe",
+      "exit": 0,
+      "log": "evidence/T36.1-001.log",
+      "out_sha": "8d0776d09361d8dd"
+    },
+    {
+      "task": "T36.2",
+      "n": 1,
+      "ts": "2026-12-02 20:48:36Z",
+      "git": "3378936",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe",
+      "exit": 0,
+      "log": "evidence/T36.2-001.log",
+      "out_sha": "8d0776d09361d8dd"
+    },
+    {
+      "task": "T36.3",
+      "n": 1,
+      "ts": "2026-12-02 20:48:43Z",
+      "git": "3378936",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T36.3-001.log",
+      "out_sha": "d2e028698385d7e1"
+    },
+    {
+      "task": "T36.4",
+      "n": 1,
+      "ts": "2026-12-02 20:48:54Z",
+      "git": "3378936",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T36.4-001.log",
+      "out_sha": "d2e028698385d7e1"
     }
   ],
   "blocked": {}

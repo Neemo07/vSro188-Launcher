@@ -48,6 +48,8 @@ internal static class Program {
         TestProject();
         Console.WriteLine(" editor pipeline");
         TestEditorPipeline();
+        Console.WriteLine(" render mock");
+        TestRender();
         Console.WriteLine(" archive round-trip");
         TestArchive();
         if (_failures != 0) {
@@ -384,6 +386,87 @@ internal static class Program {
             bgra[pixel * 4 + 3] = 255;
         }
         return bgra;
+    }
+
+    private static void TestRender() {
+        var assets = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase) {
+            ["bg_1.dat"] = Solid(700, 419, 24, 10, 20, 30),
+            ["bg_2.dat"] = Solid(700, 419, 24, 11, 21, 31),
+            ["homepage_1.dat"] = Strip(444, 33, 3, 100),
+            ["option.dat"] = Strip(321, 23, 3, 110),
+            ["guide.dat"] = Strip(345, 23, 3, 120),
+            ["movie.dat"] = Strip(345, 23, 3, 130),
+            ["exit.dat"] = Strip(273, 23, 3, 140),
+            ["start.dat"] = Strip(501, 30, 3, 150),
+            ["bitmap_g.dat"] = Solid(700, 43, 24, 1, 2, 3),
+            ["gauge.dat"] = Solid(684, 9, 24, 0, 255, 0),
+            ["patch.dat"] = Solid(167, 30, 24, 0, 0, 255),
+            ["bg_division_1.dat"] = Solid(274, 121, 24, 40, 40, 40),
+            ["division_select.dat"] = Solid(15, 15, 24, 200, 200, 0),
+        };
+
+        var main = LauncherRenderer.Render(assets, 1, PreviewPage.Main, 0);
+        Check(Pixel(main, 5, 5) == (10, 20, 30), "main page lost the background");
+        Check(Pixel(main, 40, 350) == (0, 0, 110), "option button frame is wrong");
+        Check(Pixel(main, 530, 350) == (0, 0, 150), "start button frame is wrong");
+
+        var download = LauncherRenderer.Render(assets, 1, PreviewPage.Download, 50);
+        Check(Pixel(download, 5, 380) == (1, 2, 3),
+              "the download strip is not on the download page");
+        Check(Pixel(download, 16, 388) == (0, 255, 0),
+              "the filled half of the gauge is missing");
+        Check(Pixel(download, 410, 388) == (0, 0, 0),
+              "the empty half of the gauge is not black");
+        Check(Pixel(download, 531, 350) == (0, 0, 255),
+              "the patch plate is not over the start button");
+
+        var division = LauncherRenderer.Render(assets, 1, PreviewPage.Division, 0);
+        Check(Pixel(division, 389, 104) == (40, 40, 40),
+              "division window background is missing");
+        Check(Pixel(division, 401, 106) == (200, 200, 0),
+              "division select plate is missing");
+
+        var withoutGauge = new Dictionary<string, byte[]>(assets, StringComparer.OrdinalIgnoreCase);
+        withoutGauge.Remove("gauge.dat");
+        try {
+            LauncherRenderer.Render(withoutGauge, 1, PreviewPage.Download, 50);
+            Check(false, "the render accepted a missing gauge");
+        } catch (InvalidOperationException) {
+            // expected
+        }
+    }
+
+    private static (byte, byte, byte) Pixel(byte[] canvas, int x, int y) {
+        int offset = (y * LauncherRenderer.CanvasWidth + x) * 4;
+        return (canvas[offset], canvas[offset + 1], canvas[offset + 2]);
+    }
+
+    private static byte[] Solid(int width, int height, int bpp, byte blue, byte green,
+                                byte red) {
+        var bgra = new byte[width * height * 4];
+        for (int pixel = 0; pixel < width * height; pixel++) {
+            bgra[pixel * 4] = blue;
+            bgra[pixel * 4 + 1] = green;
+            bgra[pixel * 4 + 2] = red;
+            bgra[pixel * 4 + 3] = 255;
+        }
+        return BmpImage.FromBgra(width, height, bpp, null, bgra).Encode();
+    }
+
+    /// <summary>A horizontal strip whose frames carry distinct red levels.</summary>
+    private static byte[] Strip(int width, int height, int frames, byte firstRed) {
+        var bgra = new byte[width * height * 4];
+        int frameWidth = width / frames;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int offset = (y * width + x) * 4;
+                bgra[offset] = 0;
+                bgra[offset + 1] = 0;
+                bgra[offset + 2] = (byte)(firstRed + x / frameWidth);
+                bgra[offset + 3] = 255;
+            }
+        }
+        return BmpImage.FromBgra(width, height, 24, null, bgra).Encode();
     }
 
     private static void TestArchive() {

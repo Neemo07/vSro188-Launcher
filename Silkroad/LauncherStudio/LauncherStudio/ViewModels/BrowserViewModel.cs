@@ -102,6 +102,11 @@ public sealed class BrowserViewModel : ObservableObject {
     private int _frameIndex;
     private ImageSource? _preview;
     private string _editWarning = string.Empty;
+    private bool _previewVisible;
+    private int _previewPage;
+    private int _previewVariant;
+    private int _previewPercent = 60;
+    private ImageSource? _windowPreview;
 
     public BrowserViewModel() {
         OpenArchive = new RelayCommand(_ => BrowseArchive());
@@ -115,6 +120,7 @@ public sealed class BrowserViewModel : ObservableObject {
             _ => MoveFrame(-1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
         NextFrame = new RelayCommand(
             _ => MoveFrame(1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
+        TogglePreview = new RelayCommand(_ => PreviewVisible = !PreviewVisible);
     }
 
     public string ArchivePath {
@@ -190,6 +196,74 @@ public sealed class BrowserViewModel : ObservableObject {
     public RelayCommand OpenProject { get; }
     public RelayCommand PreviousFrame { get; }
     public RelayCommand NextFrame { get; }
+    public RelayCommand TogglePreview { get; }
+
+    public bool PreviewVisible {
+        get => _previewVisible;
+        set {
+            if (Set(ref _previewVisible, value)) {
+                OnPropertyChanged(nameof(EditorVisible));
+                RefreshWindowPreview();
+            }
+        }
+    }
+
+    public bool EditorVisible => !PreviewVisible;
+
+    /// <summary>0 main, 1 download, 2 division.</summary>
+    public int PreviewPage {
+        get => _previewPage;
+        set {
+            if (Set(ref _previewPage, value)) {
+                RefreshWindowPreview();
+            }
+        }
+    }
+
+    /// <summary>0-based combo index; the renderer uses the 1-based variant.</summary>
+    public int PreviewVariant {
+        get => _previewVariant;
+        set {
+            if (Set(ref _previewVariant, Math.Clamp(value, 0, 2))) {
+                RefreshWindowPreview();
+            }
+        }
+    }
+
+    public int PreviewPercent {
+        get => _previewPercent;
+        set {
+            if (Set(ref _previewPercent, Math.Clamp(value, 0, 100))) {
+                RefreshWindowPreview();
+            }
+        }
+    }
+
+    public ImageSource? WindowPreview {
+        get => _windowPreview;
+        private set => Set(ref _windowPreview, value);
+    }
+
+    /// <summary>Renders the mock from the current asset set (edits included).</summary>
+    public void RefreshWindowPreview() {
+        if (!PreviewVisible) {
+            return;
+        }
+        var assets = _entries.Values
+            .Where(entry => entry.CurrentBytes != null)
+            .ToDictionary(entry => entry.Info.Name, entry => entry.CurrentBytes!);
+        try {
+            var canvas = LauncherRenderer.Render(assets, _previewVariant + 1,
+                                                 (PreviewPage)_previewPage,
+                                                 _previewPercent);
+            WindowPreview = MakeImage(
+                BmpImage.FromBgra(LauncherRenderer.CanvasWidth,
+                                  LauncherRenderer.CanvasHeight, 24, null, canvas)
+                    .Encode());
+        } catch (Exception exception) {
+            Status = "Cannot render the preview: " + exception.Message;
+        }
+    }
 
     public void LoadArchive(string path) {
         try {
@@ -283,6 +357,7 @@ public sealed class BrowserViewModel : ObservableObject {
             _frameIndex = 0;
             RefreshPreview();
         }
+        RefreshWindowPreview();
     }
 
     private void ReapplySelected() {

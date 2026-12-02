@@ -7,6 +7,9 @@
         Background="{StaticResource WindowBackground}"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -17,6 +20,7 @@
         <Grid Grid.Row="0" Margin="0,0,0,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
@@ -37,6 +41,9 @@
             <Button Grid.Column="3" Command="{Binding SaveProject}"
                     VerticalAlignment="Center" Margin="6,0,0,0"
                     Content="Save project" />
+            <Button Grid.Column="4" Command="{Binding TogglePreview}"
+                    VerticalAlignment="Center" Margin="6,0,0,0"
+                    Content="Preview" />
         </Grid>
 
         <Grid Grid.Row="1">
@@ -96,7 +103,8 @@
             <Border Grid.Column="1" Margin="10,0,0,0"
                     Background="{StaticResource PanelBackground}"
                     BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
-                    CornerRadius="8" Padding="14">
+                    CornerRadius="8" Padding="14"
+                    Visibility="{Binding EditorVisible, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource TitleText}"
                                Text="{Binding Selected.Name, Mode=OneWay, FallbackValue='Asset'}" />
@@ -140,6 +148,58 @@
                     <TextBlock Margin="0,10,0,0" TextWrapping="Wrap"
                                Foreground="#FFD08A5A"
                                Text="{Binding EditWarning, Mode=OneWay}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Margin="10,0,0,0"
+                    Background="{StaticResource PanelBackground}"
+                    BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                    CornerRadius="8" Padding="14"
+                    Visibility="{Binding PreviewVisible, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TitleText}" Text="Launcher preview" />
+                    <TextBlock Style="{StaticResource MutedText}"
+                               Text="Painted from the current assets at the native spec rectangles. Captions are text draws and are not part of the mock."
+                               TextWrapping="Wrap" />
+
+                    <Border Margin="0,12,0,10" Background="#FF0E0F12" CornerRadius="6">
+                        <Image Source="{Binding WindowPreview, Mode=OneWay}"
+                               Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                    </Border>
+
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource MutedText}"
+                                   Text="Page" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="0" Grid.Column="1" Margin="10,0,0,6"
+                                  SelectedIndex="{Binding PreviewPage}">
+                            <ComboBoxItem Content="Main" />
+                            <ComboBoxItem Content="Download" />
+                            <ComboBoxItem Content="Division window" />
+                        </ComboBox>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource MutedText}"
+                                   Text="Variant" VerticalAlignment="Center" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="10,0,0,6"
+                                  SelectedIndex="{Binding PreviewVariant, Mode=TwoWay}">
+                            <ComboBoxItem Content="1" />
+                            <ComboBoxItem Content="2" />
+                            <ComboBoxItem Content="3" />
+                        </ComboBox>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource MutedText}"
+                                   Text="Progress" VerticalAlignment="Center" />
+                        <Slider Grid.Row="2" Grid.Column="1" Margin="10,0,0,0"
+                                Minimum="0" Maximum="100"
+                                Value="{Binding PreviewPercent, Mode=TwoWay}" />
+                    </Grid>
                 </StackPanel>
             </Border>
         </Grid>

@@ -12,6 +12,10 @@
     <AssemblyName>LauncherStudio</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\Specs\refresources.txt" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!-- The shipped interface, built by the C++ tree. Copied next to the app so
          archives outside a client folder still open. -->

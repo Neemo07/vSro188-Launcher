@@ -124,11 +124,15 @@ reports success. The archive must not be held by a running launcher.
 skins: it imports the `Launcher\*.dat` BMP assets from `Media.pk2`, lets you
 replace them with converted images, previews the result with the native spec
 geometry, and packs the changed entries back through the shipped
-`GFXFileManager.dll`. `PRD.md` holds the requirements; phases and proofs land
-in `task_plan.md` as they are built. `LauncherStudio.exe --check <archive>`
-prints the machine-readable asset inventory the verifiers use, and
-`--selfcheck <archive>` proves the import pipeline headlessly (a synthetic
-edit to `start.dat` must keep the native size, bpp, palette and frame layout).
+`GFXFileManager.dll`. The Preview pane renders the 700x419 window from the
+current assets at the native spec rectangles (main, download and division
+pages, variant and progress selectable). `PRD.md` holds the requirements;
+phases and proofs land in `task_plan.md` as they are built.
+`LauncherStudio.exe --check <archive>` prints the machine-readable asset
+inventory the verifiers use, `--selfcheck <archive>` proves the import pipeline
+headlessly (a synthetic edit to `start.dat` must keep the native size, bpp,
+palette and frame layout), and `--render <archive> out.bmp [main|download|
+division] [variant] [percent]` writes the mock as a BMP for pixel checks.
 
 ## Replacer helper
 
