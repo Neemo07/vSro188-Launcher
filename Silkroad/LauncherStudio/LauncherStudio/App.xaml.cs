@@ -10,9 +10,13 @@ public partial class App : Application {
 
         string? archive = null;
         bool check = false;
+        bool selfCheck = false;
         for (int index = 0; index < e.Args.Length; index++) {
             if (e.Args[index] == "--check" && index + 1 < e.Args.Length) {
                 check = true;
+                archive = e.Args[++index];
+            } else if (e.Args[index] == "--selfcheck" && index + 1 < e.Args.Length) {
+                selfCheck = true;
                 archive = e.Args[++index];
             } else if (e.Args[index] == "--pk2" && index + 1 < e.Args.Length) {
                 archive = e.Args[++index];
@@ -22,6 +26,12 @@ public partial class App : Application {
         if (check) {
             ConsoleHost.Attach();
             Shutdown(CheckCommand.Run(archive));
+            return;
+        }
+
+        if (selfCheck) {
+            ConsoleHost.Attach();
+            Shutdown(SelfCheckCommand.Run(archive));
             return;
         }
 

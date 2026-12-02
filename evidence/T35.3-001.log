@@ -1,0 +1,11 @@
+$ Silkroad\LauncherStudio\LauncherStudio\bin\Release\net8.0-windows\LauncherStudio.exe --selfcheck C:\Users\ImPro\Downloads\Client\Media.pk2
+(exit 0)
+
+{
+  "asset": "start.dat",
+  "native": "501x30 8bpp",
+  "edited_bytes": 16196,
+  "size_bpp_palette_kept": true,
+  "frames_slice": true,
+  "warning": ""
+}

@@ -85,6 +85,7 @@ def main() -> int:
                 failures += check_inventory(report)
 
     if APP.is_file():
+        failures += check_selfcheck()
         failures += check_window()
 
     for failure in failures:
@@ -117,6 +118,24 @@ def check_inventory(report: dict) -> list[str]:
     extra = [name for name, entry in assets.items() if not entry["known"]]
     print(f"inventory: {len(assets)} assets, {len(extra)} extra: {extra}")
     return failures
+
+
+def check_selfcheck() -> list[str]:
+    """The in-app edit pipeline: apply a synthetic image to start.dat."""
+    result = run([str(APP), "--selfcheck", str(ARCHIVE)])
+    if result.returncode != 0:
+        return [f"--selfcheck exited {result.returncode}: {result.stderr.strip()}"]
+    try:
+        report = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        return [f"--selfcheck did not print JSON: {exc}"]
+    if not report.get("size_bpp_palette_kept"):
+        return [f"--selfcheck lost the native layout: {report}"]
+    if not report.get("frames_slice"):
+        return [f"--selfcheck cannot slice the edited strip: {report}"]
+    print(f"selfcheck: {report['asset']} {report['native']} -> "
+          f"{report['edited_bytes']} bytes, layout kept")
+    return []
 
 
 def check_window() -> list[str]:

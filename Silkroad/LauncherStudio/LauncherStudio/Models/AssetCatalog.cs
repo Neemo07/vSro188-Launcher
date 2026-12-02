@@ -76,6 +76,16 @@ public sealed class AssetEntry {
     public int Bpp { get; set; }
     public bool Known { get; init; } = true;
 
+    /// <summary>The packed form of an imported image, or null when untouched.</summary>
+    public byte[]? EditedBytes { get; set; }
+    public string? SourcePath { get; set; }
+    public FitMode Fit { get; set; } = FitMode.Scale;
+
+    public bool HasEdit => EditedBytes != null;
+
+    /// <summary>The bytes the pack would write: the edit, else the original.</summary>
+    public byte[]? CurrentBytes => EditedBytes ?? Bytes;
+
     public static AssetEntry Extra(string name) {
         var layout = FrameStrip.LayoutFor(name);
         return new AssetEntry {

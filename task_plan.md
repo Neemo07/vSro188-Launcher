@@ -187,3 +187,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T34.2 Write the BMP codec and frame slicing | accept: `StudioSelftest` decodes and re-encodes golden BMP vectors extracted from the shipped archive byte-exactly, slices horizontal and vertical strips like `CDIB::LoadFrameFromMemory`, and rejects malformed headers and truncated pixels
 - [x] T34.3 Import launcher assets through the shipped DLL | accept: `StudioSelftest` seeds a throwaway archive via `GFXDllCreateObject`, imports `Launcher\*.dat` entries through the real interface, decodes them back byte-exact, and refuses entry names outside `Launcher\`
 - [x] T34.4 Build the asset browser and the `--check` inventory | accept: `LauncherStudio.exe --check <archive>` prints the JSON inventory of every `Launcher\*.dat` entry with its size and frame layout, the 24 `kLauncherAssets` names are all reported present for the shipped `Media.pk2`, and `python tools\re\verify_launcher_studio.py` exits 0
+
+## Phase 35: Launcher Studio M2 — editor
+- [x] T35.1 Import images with explicit fit conversion | accept: the selftest `import conversion matrix` and `image files` sections pass: nearest-neighbor scale, center crop and letterbox land on exact pixels, alpha loss is reported, and a PNG round-trips through the WIC decoder
+- [x] T35.2 Save and re-apply `.lstudio.json` projects | accept: the selftest `project files` section round-trips a project with an adopted image beside it and resolves the source path
+- [x] T35.3 Apply edits through the editor pipeline | accept: the selftest `editor pipeline` section packs an 8bpp edit with the original palette preserved and reverts byte-exact, and `LauncherStudio.exe --selfcheck <archive>` reports `size_bpp_palette_kept: true` for `start.dat`
+- [x] T35.4 Refresh the verifier and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 with the selfcheck and window sections, and `python tools\re\verify_docs.py` exits 0

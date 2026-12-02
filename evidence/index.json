@@ -1398,6 +1398,50 @@
       "exit": 0,
       "log": "evidence/T34.4-001.log",
       "out_sha": "bb5c7c2cbf782351"
+    },
+    {
+      "task": "T35.1",
+      "n": 1,
+      "ts": "2026-12-02 20:42:18Z",
+      "git": "fdcec01",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe",
+      "exit": 0,
+      "log": "evidence/T35.1-001.log",
+      "out_sha": "7b3894029824a6d3"
+    },
+    {
+      "task": "T35.2",
+      "n": 1,
+      "ts": "2026-12-02 20:42:18Z",
+      "git": "fdcec01",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe",
+      "exit": 0,
+      "log": "evidence/T35.2-001.log",
+      "out_sha": "7b3894029824a6d3"
+    },
+    {
+      "task": "T35.3",
+      "n": 1,
+      "ts": "2026-12-02 20:42:24Z",
+      "git": "fdcec01",
+      "kind": "run",
+      "cmd": "Silkroad\\LauncherStudio\\LauncherStudio\\bin\\Release\\net8.0-windows\\LauncherStudio.exe --selfcheck C:\\Users\\ImPro\\Downloads\\Client\\Media.pk2",
+      "exit": 0,
+      "log": "evidence/T35.3-001.log",
+      "out_sha": "0eb9866a562be581"
+    },
+    {
+      "task": "T35.4",
+      "n": 1,
+      "ts": "2026-12-02 20:42:29Z",
+      "git": "fdcec01",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T35.4-001.log",
+      "out_sha": "8894686d945fa636"
     }
   ],
   "blocked": {}

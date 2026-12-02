@@ -1660,3 +1660,32 @@ gate). M1 delivers the asset pipeline:
 `tools/re/verify_launcher_studio.py` proves all of it: the zero-warning build,
 the selftest, the inventory against pinned asset facts (sizes, dimensions, bpp,
 frame layouts) and the browser window smoke test.
+
+
+### Launcher Studio M2 editor (phase 35)
+
+The editor slice lands on top of M1's pipeline:
+
+- `Models/ImageConversion` converts any imported image to the asset's native
+  strip size with three explicit fits - nearest-neighbor scale (pixel art stays
+  crisp), center crop, and letterbox with black padding - and reports alpha
+  loss because BMP assets have no alpha channel.
+- `Imaging/ImageDecoder` bridges WIC to the Models layer: PNG/BMP/JPEG in,
+  top-down BGRA out, with an explicit alpha-format table. `Imaging/AssetEditor`
+  packs the converted pixels with the asset's own bpp and palette, so an 8bpp
+  edit keeps the shipped 255-entry palette and the 2-byte trailer convention.
+- `Models/StudioProject` saves `.lstudio.json` beside an adopted `<name>.assets`
+  image folder; loading a project re-applies every recorded edit through the
+  same pipeline.
+- The window grew an editor pane: selection, large preview with frame
+  navigation for strips, fit-mode combo (re-converts from the adopted source on
+  change), replace/revert, and drag-and-drop onto the selected slot. Every
+  read-only binding carries `Mode=OneWay` after the M1 fail-fast lesson.
+- `LauncherStudio --selfcheck <archive>` proves the pipeline headlessly: a
+  synthetic edit to `start.dat` (501x30, 8bpp, 255-entry palette, 3-frame
+  strip) repacks to exactly 16196 bytes with the layout kept and frame 1
+  slicing to 167x30.
+
+Evidence: `evidence/launcher-studio-m2/editor.png` captures the browser and
+editor pane on the shipped archive; `verify_launcher_studio.py` gained a
+`--selfcheck` section.

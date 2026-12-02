@@ -1,8 +1,10 @@
-// Studio self-test: BMP codec golden vectors, frame slicing, conversion, and a
-// throwaway-archive round-trip through the shipped GFXFileManager.dll.
+// Studio self-test: BMP codec golden vectors, frame slicing, conversion, the
+// import/project/editor pipeline, and a throwaway-archive round-trip through
+// the shipped GFXFileManager.dll.
 
 using System.IO;
 using System.Text;
+using LauncherStudio.Imaging;
 using LauncherStudio.Interop;
 using LauncherStudio.Models;
 
@@ -27,6 +29,7 @@ internal static class Program {
         return bytes;
     }
 
+    [STAThread]
     private static void Main() {
         Console.WriteLine("studio selftest");
         Console.WriteLine(" golden round-trip");
@@ -37,6 +40,14 @@ internal static class Program {
         TestSlicing();
         Console.WriteLine(" conversion");
         TestConversion();
+        Console.WriteLine(" import conversion matrix");
+        TestConversionMatrix();
+        Console.WriteLine(" image files");
+        TestImageFiles();
+        Console.WriteLine(" project files");
+        TestProject();
+        Console.WriteLine(" editor pipeline");
+        TestEditorPipeline();
         Console.WriteLine(" archive round-trip");
         TestArchive();
         if (_failures != 0) {
@@ -200,6 +211,179 @@ internal static class Program {
         bgra[offset + 1] = g;
         bgra[offset + 2] = r;
         bgra[offset + 3] = 255;
+    }
+
+    private static void TestConversionMatrix() {
+        // 2x2 source with distinct blue channels; 4x4 scale duplicates each
+        // pixel into a 2x2 block (nearest neighbor).
+        var source = new byte[2 * 2 * 4];
+        SetPixel(source, 2, 0, 0, 10);
+        SetPixel(source, 2, 1, 0, 20);
+        SetPixel(source, 2, 0, 1, 30);
+        SetPixel(source, 2, 1, 1, 40);
+        var scaled = ImageConversion.Convert(source, 2, 2, 4, 4, FitMode.Scale, false);
+        Check(scaled.Warning == null, "opaque scale reported a warning");
+        Check(scaled.Bgra[0] == 10, "scale moved the top-left pixel");
+        Check(scaled.Bgra[(3 * 4 + 3) * 4] == 40, "scale moved the bottom-right pixel");
+        // (x=2, y=0) maps to source (1, 0): byte offset (0*4+2)*4 = 8.
+        Check(scaled.Bgra[8] == 20, "scale is not nearest-neighbor");
+
+        var alpha = ImageConversion.Convert(source, 2, 2, 2, 2, FitMode.Scale, true);
+        Check(alpha.Warning != null, "alpha loss was not reported");
+        Check(alpha.Bgra.AsSpan().SequenceEqual(source.AsSpan()),
+              "identity conversion changed the pixels");
+
+        // 4x2 into 2x2 crop: the centered 2-wide region is columns 1..2.
+        var wide = new byte[4 * 2 * 4];
+        SetPixel(wide, 4, 1, 0, 1);
+        SetPixel(wide, 4, 2, 0, 2);
+        var cropped = ImageConversion.Convert(wide, 4, 2, 2, 2, FitMode.Crop, false);
+        Check(cropped.Bgra[0] == 1, "crop did not take the centered columns");
+
+        // 2x4 into 4x4 letterbox: the image sits centered, sides stay black.
+        var tall = new byte[2 * 4 * 4];
+        SetPixel(tall, 2, 0, 0, 7);
+        var boxed = ImageConversion.Convert(tall, 2, 4, 4, 4, FitMode.Letterbox, false);
+        Check(boxed.Bgra[0] == 0 && boxed.Bgra[1] == 0,
+              "letterbox left column is not black");
+        Check(boxed.Bgra[4] == 7, "letterbox moved the image column");
+    }
+
+    private static void SetPixel(byte[] bgra, int width, int x, int y, byte blue) {
+        int offset = (y * width + x) * 4;
+        bgra[offset] = blue;
+        bgra[offset + 3] = 255;
+    }
+
+    private static void TestImageFiles() {
+        var directory = Path.Combine(Path.GetTempPath(),
+                                     "studio_selftest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            var bgra = new byte[4 * 2 * 4];
+            for (int pixel = 0; pixel < 8; pixel++) {
+                bgra[pixel * 4] = (byte)(pixel * 10);
+                bgra[pixel * 4 + 1] = 5;
+                bgra[pixel * 4 + 2] = 6;
+                bgra[pixel * 4 + 3] = 200;
+            }
+            var png = Path.Combine(directory, "test.png");
+            ImageDecoder.SavePng(png, 4, 2, bgra);
+            var loaded = ImageDecoder.Load(png);
+            Check(loaded.Width == 4 && loaded.Height == 2, "png size is wrong");
+            Check(loaded.HasAlpha, "png alpha was not detected");
+            Check(loaded.Bgra[0] == 0 && loaded.Bgra[3] == 200, "png pixels changed");
+
+            var bmp24 = BmpImage.FromBgra(4, 2, 24, null, bgra).Encode();
+            var bmpPath = Path.Combine(directory, "test.bmp");
+            File.WriteAllBytes(bmpPath, bmp24);
+            var fromBmp = ImageDecoder.Load(bmpPath);
+            Check(!fromBmp.HasAlpha, "24bpp bmp reported alpha");
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static void TestProject() {
+        var directory = Path.Combine(Path.GetTempPath(),
+                                     "studio_selftest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            var projectPath = Path.Combine(directory, "MySkin.lstudio.json");
+            var project = new StudioProject {
+                Archive = Path.Combine(directory, "Media.pk2"),
+                Variant = 2,
+            };
+            var imagePath = project.AdoptImage(projectPath, WriteFixturePng(directory),
+                                               "start.dat");
+            project.Assets["start.dat"] =
+                new StudioProject.AssetEditRecord(imagePath, "Scale");
+            project.Save(projectPath);
+
+            var loaded = StudioProject.Load(projectPath);
+            Check(loaded.Variant == 2, "project variant did not survive");
+            Check(loaded.Assets["start.dat"].Fit == "Scale", "project fit did not survive");
+            var resolved = loaded.ResolveImage(projectPath, loaded.Assets["start.dat"].Source);
+            Check(File.Exists(resolved), "the adopted image is not beside the project");
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static string WriteFixturePng(string directory) {
+        var bgra = new byte[8 * 4 * 4];
+        for (int pixel = 0; pixel < 32; pixel++) {
+            bgra[pixel * 4] = (byte)pixel;
+            bgra[pixel * 4 + 3] = 255;
+        }
+        var path = Path.Combine(directory, "fixture.png");
+        ImageDecoder.SavePng(path, 8, 4, bgra);
+        return path;
+    }
+
+    private static void TestEditorPipeline() {
+        var dllPath = Path.Combine(AppContext.BaseDirectory, "GFXFileManager.dll");
+        var directory = Path.Combine(Path.GetTempPath(),
+                                     "studio_selftest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            var archivePath = Path.Combine(directory, "Media.pk2");
+            Pk2Archive.CreateThrowaway(archivePath, dllPath);
+            var soundbox = FromHex(GoldenAssets.soundbox_dat);
+            using (var writer = new Pk2Archive()) {
+                writer.Open(archivePath, writable: true);
+                writer.Write("Launcher\\soundbox.dat", soundbox);
+            }
+
+            using var reader = new Pk2Archive();
+            reader.Open(archivePath, writable: false);
+            var catalog = AssetCatalog.Load(reader, archivePath);
+            var entry = catalog.Entries.Single(e => e.Info.Name == "soundbox.dat");
+            Check(entry.Width == 40 && entry.Height == 20 && entry.Bpp == 8,
+                  $"soundbox loaded as {entry.Width}x{entry.Height} {entry.Bpp}bpp");
+
+            var original = BmpImage.Decode(entry.Bytes!);
+            // Use a color the palette holds exactly, so the nearest-color
+            // mapping must reproduce it bit for bit.
+            var reference = original.DecodeToBgra();
+            var image = new DecodedImage(40, 20,
+                SolidBgra(40, 20, reference[0], reference[1], reference[2]), false);
+            var result = AssetEditor.Apply(entry, image, FitMode.Scale);
+            entry.EditedBytes = result.Bytes;
+
+            var repacked = BmpImage.Decode(result.Bytes);
+            Check(repacked.Width == 40 && repacked.Height == 20 && repacked.Bpp == 8,
+                  "the edit changed the native layout");
+            Check(repacked.PaletteEntries == original.PaletteEntries,
+                  $"the edit changed the palette ({repacked.PaletteEntries} vs " +
+                  $"{original.PaletteEntries} entries)");
+            var pixels = repacked.DecodeToBgra();
+            Check(pixels[0] == reference[0] && pixels[1] == reference[1] &&
+                  pixels[2] == reference[2],
+                  "the palette color did not survive the edit");
+
+            var frame = AssetEditor.FrameBytes(entry, 1);
+            var frameImage = BmpImage.Decode(frame!);
+            Check(frameImage.Width == 20 && frameImage.Height == 20,
+                  $"frame 1 is {frameImage.Width}x{frameImage.Height}");
+
+            entry.EditedBytes = null;
+            Check(!entry.HasEdit && entry.CurrentBytes!.SequenceEqual(soundbox),
+                  "revert did not restore the archive bytes");
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static byte[] SolidBgra(int width, int height, byte blue, byte green, byte red) {
+        var bgra = new byte[width * height * 4];
+        for (int pixel = 0; pixel < width * height; pixel++) {
+            bgra[pixel * 4] = blue;
+            bgra[pixel * 4 + 1] = green;
+            bgra[pixel * 4 + 2] = red;
+            bgra[pixel * 4 + 3] = 255;
+        }
+        return bgra;
     }
 
     private static void TestArchive() {

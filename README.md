@@ -126,7 +126,9 @@ replace them with converted images, previews the result with the native spec
 geometry, and packs the changed entries back through the shipped
 `GFXFileManager.dll`. `PRD.md` holds the requirements; phases and proofs land
 in `task_plan.md` as they are built. `LauncherStudio.exe --check <archive>`
-prints the machine-readable asset inventory the verifiers use.
+prints the machine-readable asset inventory the verifiers use, and
+`--selfcheck <archive>` proves the import pipeline headlessly (a synthetic
+edit to `start.dat` must keep the native size, bpp, palette and frame layout).
 
 ## Replacer helper
 

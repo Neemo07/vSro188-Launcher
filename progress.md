@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (120/121 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:37:22Z
+**Progress: [###################-] 99% proven** (124/125 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:42:36Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -39,6 +39,7 @@
 | Phase 32: native pk2 launcher-entry editor (C++20) | 5 | 5 | 100% |
 | Phase 33: GUI-subsystem editor named PK2ipinput | 5 | 5 | 100% |
 | Phase 34: Launcher Studio M1 — asset pipeline (C#/.NET 8 WPF) | 4 | 4 | 100% |
+| Phase 35: Launcher Studio M2 — editor | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -250,3 +251,8 @@
 - [2026-12-02 20:37:11Z] DONE T34.3 Import launcher assets through the shipped DLL | evidence: run
 - [2026-12-02 20:37:18Z] DONE T34.4 Build the asset browser and the `--check` inventory | evidence: run
 - [2026-12-02 20:37:22Z] HANDOFF written
+- [2026-12-02 20:42:18Z] DONE T35.1 Import images with explicit fit conversion | evidence: run
+- [2026-12-02 20:42:18Z] DONE T35.2 Save and re-apply `.lstudio.json` projects | evidence: run
+- [2026-12-02 20:42:24Z] DONE T35.3 Apply edits through the editor pipeline | evidence: run
+- [2026-12-02 20:42:29Z] DONE T35.4 Refresh the verifier and docs | evidence: run
+- [2026-12-02 20:42:36Z] HANDOFF written
