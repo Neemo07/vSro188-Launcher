@@ -183,49 +183,57 @@
                                            HorizontalAlignment="Left"
                                            Cursor="SizeNWSE"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="N" VerticalAlignment="Top"
                                            HorizontalAlignment="Center"
                                            Cursor="SizeNS"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="NE" VerticalAlignment="Top"
                                            HorizontalAlignment="Right"
                                            Cursor="SizeNESW"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="W" VerticalAlignment="Center"
                                            HorizontalAlignment="Left"
                                            Cursor="SizeWE"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="E" VerticalAlignment="Center"
                                            HorizontalAlignment="Right"
                                            Cursor="SizeWE"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="SW" VerticalAlignment="Bottom"
                                            HorizontalAlignment="Left"
                                            Cursor="SizeNESW"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="S" VerticalAlignment="Bottom"
                                            HorizontalAlignment="Center"
                                            Cursor="SizeNS"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                     <Thumb Style="{StaticResource HandleThumb}"
                                            Tag="SE" VerticalAlignment="Bottom"
                                            HorizontalAlignment="Right"
                                            Cursor="SizeNWSE"
                                            DragDelta="OnResizeDrag"
-                                           DragStarted="OnResizeStarted" />
+                                           DragStarted="OnResizeStarted"
+                                           DragCompleted="OnResizeCompleted" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

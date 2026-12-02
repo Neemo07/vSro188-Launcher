@@ -7,6 +7,7 @@ using System.Text;
 using LauncherStudio.Imaging;
 using LauncherStudio.Interop;
 using LauncherStudio.Models;
+using LauncherStudio.ViewModels;
 
 namespace StudioSelftest;
 
@@ -517,6 +518,18 @@ internal static class Program {
                   importedStart.X == 526 && importedStart.Y == 345 &&
                   importedStart.Width == 168 && importedStart.Height == 30,
                   "the start button did not import at its spec rect");
+            var articlePage = imported.Page(LayoutDocument.MainPage)
+                .Single(obj => obj.Id == 3);
+            Check(articlePage.Asset == "bg_{v}.dat" && articlePage.HasSource &&
+                  articlePage.X == 15 && articlePage.Y == 99 &&
+                  articlePage.SourceX == 15 && articlePage.SourceY == 99 &&
+                  articlePage.SourceWidth == 332 && articlePage.SourceHeight == 231,
+                  "the article viewer did not import its background slice");
+            var importedHeadline = imported.Page(LayoutDocument.MainPage)
+                .Single(obj => obj.Id == 5);
+            Check(importedHeadline.Asset == "update_focus.dat" &&
+                  importedHeadline.X == 17 && importedHeadline.Y == 21,
+                  "the article headline did not import");
             var gauge = imported.Page(LayoutDocument.DownloadPage)
                 .Single(obj => obj.Id == 7);
             Check(gauge.Asset == "gauge.dat" && gauge.X == 6 && gauge.Y == 382,
@@ -544,6 +557,12 @@ internal static class Program {
             Check(roundRow.X == divisionRow.X && roundRow.Y == divisionRow.Y,
                   $"the spec round-trip moved the division row " +
                   $"({roundRow.X},{roundRow.Y} vs {divisionRow.X},{divisionRow.Y})");
+            var roundArticle = reimported.Page(LayoutDocument.MainPage)
+                .Single(obj => obj.Id == 3);
+            Check(roundArticle.HasSource && roundArticle.SourceX == 15 &&
+                  roundArticle.SourceY == 99 && roundArticle.SourceWidth == 332 &&
+                  roundArticle.SourceHeight == 231,
+                  "the spec round-trip lost the article viewer crop");
         } finally {
             File.Delete(specPath);
         }
@@ -581,6 +600,64 @@ internal static class Program {
                   .Single(obj => obj.Name == "Start Button").X == 200,
               "the coalesced undo returned the wrong state");
         Check(coalesced.CanUndo, "coalescing did not keep the earlier entry");
+
+        // View-model gesture scoping: a whole drag is one undo entry, and a
+        // click that never moves adds nothing.
+        var browser = new BrowserViewModel();
+        browser.SelectedPage = LayoutDocument.DownloadPage;
+        browser.SelectedPage = LayoutDocument.MainPage;
+        var dragged = browser.Objects.Single(obj => obj.Name == "Start Button");
+        int dragStartX = dragged.X;
+        browser.BeginGesture();
+        browser.MoveObject(dragged, 5, 0);
+        browser.MoveObject(dragged, 5, 0);
+        browser.MoveObject(dragged, 5, 0);
+        browser.EndGesture();
+        Check(dragged.X == dragStartX + 15, "the drag did not move the object");
+        Check(browser.Undo.CanExecute(null), "the drag left no undo entry");
+        browser.Undo.Execute(null);
+        var afterUndo = browser.Objects.Single(obj => obj.Name == "Start Button");
+        Check(afterUndo.X == dragStartX,
+              "one Ctrl+Z did not undo the whole drag");
+        browser.BeginGesture();
+        browser.EndGesture();
+        Check(!browser.Undo.CanExecute(null),
+              "a click without movement polluted the undo stack");
+
+        // Article templates: the viewer is the background slice at (15,99);
+        // the headline is the update_focus row at (17,21). Both carry the
+        // native placement and the crop they borrow from their asset.
+        var viewerTemplate = BrowserViewModel.ObjectTemplates
+            .Single(template => template.Name == "Article Viewer");
+        Check(viewerTemplate.Asset == "bg_{v}.dat" &&
+              viewerTemplate.X == 15 && viewerTemplate.Y == 99 &&
+              viewerTemplate.Width == 332 && viewerTemplate.Height == 231 &&
+              viewerTemplate.SourceX == 15 && viewerTemplate.SourceY == 99,
+              "the article viewer template does not match the native page");
+        var headlineTemplate = BrowserViewModel.ObjectTemplates
+            .Single(template => template.Name == "Article Headline");
+        Check(headlineTemplate.Asset == "update_focus.dat" &&
+              headlineTemplate.X == 17 && headlineTemplate.Y == 21 &&
+              headlineTemplate.Width == 332 && headlineTemplate.Height == 17,
+              "the article headline template does not match the native rows");
+        browser.AddTemplateIndex = Array.FindIndex(
+            BrowserViewModel.ObjectTemplates,
+            template => template.Name == "Article Viewer");
+        browser.AddObject.Execute(null);
+        var placedViewer = browser.Objects.Single(obj => obj.Name == "Article Viewer");
+        Check(placedViewer.X == 15 && placedViewer.Y == 99 &&
+              placedViewer.HasSource && placedViewer.SourceX == 15 &&
+              placedViewer.SourceY == 99 && placedViewer.SourceWidth == 332 &&
+              placedViewer.SourceHeight == 231,
+              "the article viewer was not placed at its native crop");
+        browser.AddTemplateIndex = Array.FindIndex(
+            BrowserViewModel.ObjectTemplates,
+            template => template.Name == "Article Headline");
+        browser.AddObject.Execute(null);
+        var placedHeadline = browser.Objects.Single(obj => obj.Name == "Article Headline");
+        Check(placedHeadline.X == 17 && placedHeadline.Y == 21 &&
+              placedHeadline.Width == 332 && placedHeadline.Height == 17,
+              "the article headline was not placed at its native rect");
     }
 
     /// <summary>The synthetic asset set shared by the render and layout tests.</summary>

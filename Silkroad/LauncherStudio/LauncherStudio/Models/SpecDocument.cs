@@ -61,6 +61,7 @@ public static class SpecDocument {
                     y += download.Y;
                 }
             }
+            bool articleViewer = IsArticleViewer(row);
             document.Page(page).Add(new LayoutObject {
                 Id = row.Id,
                 Name = row.Name,
@@ -72,10 +73,19 @@ public static class SpecDocument {
                 Kind = kind,
                 Frames = frames,
                 Direction = direction,
+                SourceX = articleViewer ? row.X : null,
+                SourceY = articleViewer ? row.Y : null,
+                SourceWidth = articleViewer ? row.Width : null,
+                SourceHeight = articleViewer ? row.Height : null,
             });
         }
         return document;
     }
+
+    /// <summary>The article page is a 1:1 slice of the launcher background
+    /// (Dialogs.cpp: SetBackground at 15,99), so its crop is its own rect.</summary>
+    private static bool IsArticleViewer(SpecRect row) =>
+        row.Name.Contains("article viewer", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Writes the layout back as spec rows. Division-page objects (except the
@@ -117,6 +127,7 @@ public static class SpecDocument {
     private static readonly (string Keyword, string Asset, ObjectKind Kind,
                              int Frames, StripDirection Direction)[] Rules = [
         ("mainwindow", "bg_{v}.dat", ObjectKind.Background, 1, StripDirection.Single),
+        ("article viewer", "bg_{v}.dat", ObjectKind.Image, 1, StripDirection.Single),
         ("download progress", "gauge.dat", ObjectKind.Gauge, 1, StripDirection.Single),
         ("download page", "bitmap_g.dat", ObjectKind.Image, 1, StripDirection.Single),
         ("division select window", "bg_division_{v}.dat", ObjectKind.Image, 1, StripDirection.Single),

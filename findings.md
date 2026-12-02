@@ -1846,3 +1846,27 @@ ellipsis back as double-encoded bytes. MainWindow.xaml is now pure ASCII
 ("..." instead of the ellipsis glyph), rewritten as UTF-8 without BOM, and
 verified through UI Automation on the running window: all button names read
 back clean. Rule for the future: keep .xaml text ASCII-only.
+
+
+### Gesture-scoped undo + article objects
+
+Ctrl+Z during a drag used to revert a single mouse delta, not the movement,
+because every property-setter call took a checkpoint while the pending gesture
+snapshot also committed. BrowserViewModel now opens a gesture flag on mouse-down
+and resize-start, suppresses BeginUndo while it is set, and closes it from the
+object's MouseUp plus the thumbs' DragCompleted. One movement therefore commits
+exactly one history entry, and a click that never moves drops its pending
+snapshot. Undo/redo also ignore keys mid-gesture. Loading an archive or project
+clears both stacks via LayoutHistory.Clear.
+
+Two add-object templates now mirror the native article evidence:
+
+- Article Viewer: bg_{v}.dat, 332x231 at (15,99), cropped to (15,99) - the page
+  is its own slice of the launcher background (Dialogs.cpp SetBackground).
+- Article Headline: update_focus.dat, 332x17 at (17,21) - the row hover plate
+  over the four native headline rows (BSClientDlg.cpp kHeadline*).
+
+SpecDocument now classifies the "article viewer" row as bg_{v}.dat and gives it
+the self-crop on import, so imported refresources.txt files render the page and
+the round-trip keeps the crop. Selftest pins both templates, the VM one-gesture
+undo (drag + untouched click), and the imported article rows.

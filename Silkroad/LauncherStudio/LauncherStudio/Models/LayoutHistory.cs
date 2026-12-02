@@ -18,6 +18,13 @@ public sealed class LayoutHistory {
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
 
+    /// <summary>Drops both stacks, e.g. when a different archive is loaded.</summary>
+    public void Clear() {
+        _undo.Clear();
+        _redo.Clear();
+        _lastTag = null;
+    }
+
     /// <summary>Commits an already-taken snapshot (a gesture's pending one).</summary>
     public void Commit(LayoutDocument snapshot) {
         _undo.Add(snapshot);

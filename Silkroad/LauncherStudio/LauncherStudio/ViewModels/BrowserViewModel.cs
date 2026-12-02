@@ -113,6 +113,7 @@ public sealed class BrowserViewModel : ObservableObject {
     private int _addTemplateIndex;
     private readonly LayoutHistory _history = new();
     private LayoutDocument? _pendingGesture;
+    private bool _gestureActive;
     private (int Width, int Height)? _resizeStart;
 
     /// <summary>The editable layout; replaced on archive open, project load
@@ -126,20 +127,25 @@ public sealed class BrowserViewModel : ObservableObject {
     ];
 
     /// <summary>Named add-object templates: the launcher's own controls.</summary>
-    public static readonly (string Name, string Asset, ObjectKind Kind, int Frames,
-        StripDirection Direction, int Width, int Height)[] ObjectTemplates = [
-        ("Start Button", "start.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 168, 30),
-        ("Exit Button", "exit.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 91, 23),
-        ("Movie Button", "movie.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 115, 23),
-        ("Guide Button", "guide.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 115, 23),
-        ("Option Button", "option.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 103, 23),
-        ("Home Button", "homepage_{v}.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 148, 33),
-        ("Background", "bg_{v}.dat", ObjectKind.Background, 1, StripDirection.Single, 700, 419),
-        ("Gauge", "gauge.dat", ObjectKind.Gauge, 1, StripDirection.Single, 688, 13),
-        ("Patch Plate", "patch.dat", ObjectKind.Image, 1, StripDirection.Single, 168, 31),
-        ("Division Window", "bg_division_{v}.dat", ObjectKind.Image, 1, StripDirection.Single, 274, 121),
-        ("Scroll", "new_scroll_down.dat", ObjectKind.Image, 3, StripDirection.Vertical, 18, 60),
-        ("Image", "", ObjectKind.Image, 1, StripDirection.Single, 100, 40),
+    public sealed record ObjectTemplate(string Name, string Asset, ObjectKind Kind,
+        int Frames, StripDirection Direction, int Width, int Height, int X, int Y,
+        int? SourceX = null, int? SourceY = null);
+
+    public static readonly ObjectTemplate[] ObjectTemplates = [
+        new("Start Button", "start.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 168, 30, 526, 345),
+        new("Exit Button", "exit.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 91, 23, 425, 348),
+        new("Movie Button", "movie.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 115, 23, 284, 348),
+        new("Guide Button", "guide.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 115, 23, 155, 348),
+        new("Option Button", "option.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 103, 23, 35, 348),
+        new("Home Button", "homepage_{v}.dat", ObjectKind.Button, 3, StripDirection.Horizontal, 148, 33, 540, 13),
+        new("Background", "bg_{v}.dat", ObjectKind.Background, 1, StripDirection.Single, 700, 419, 0, 0),
+        new("Gauge", "gauge.dat", ObjectKind.Gauge, 1, StripDirection.Single, 688, 13, 6, 382),
+        new("Patch Plate", "patch.dat", ObjectKind.Image, 1, StripDirection.Single, 168, 31, 526, 345),
+        new("Division Window", "bg_division_{v}.dat", ObjectKind.Image, 1, StripDirection.Single, 274, 121, 384, 99),
+        new("Article Viewer", "bg_{v}.dat", ObjectKind.Image, 1, StripDirection.Single, 332, 231, 15, 99, 15, 99),
+        new("Article Headline", "update_focus.dat", ObjectKind.Image, 1, StripDirection.Single, 332, 17, 17, 21),
+        new("Scroll", "new_scroll_down.dat", ObjectKind.Image, 3, StripDirection.Vertical, 18, 60, 12, 12),
+        new("Image", "", ObjectKind.Image, 1, StripDirection.Single, 100, 40, 12, 12),
     ];
 
     public BrowserViewModel() {
@@ -383,11 +389,25 @@ public sealed class BrowserViewModel : ObservableObject {
     /// <summary>Opens a drag gesture: the first pixel that actually moves
     /// commits this snapshot as one undo entry.</summary>
     public void BeginGesture() {
+        _gestureActive = true;
+        _resizeStart = null;
         _pendingGesture = Layout.Clone();
     }
 
-    /// <summary>Records an undo checkpoint (property edits coalesce by tag).</summary>
+    /// <summary>Closes a drag gesture, dropping an untouched pending snapshot
+    /// so a plain click leaves no undo entry behind.</summary>
+    public void EndGesture() {
+        _gestureActive = false;
+        _resizeStart = null;
+        _pendingGesture = null;
+    }
+
+    /// <summary>Records an undo checkpoint (property edits coalesce by tag).
+    /// Suppressed during a drag so the whole movement stays one entry.</summary>
     public void BeginUndo(string tag) {
+        if (_gestureActive) {
+            return;
+        }
         _history.Checkpoint(Layout, tag, coalesce: true);
         CommandManager.InvalidateRequerySuggested();
     }
@@ -406,6 +426,9 @@ public sealed class BrowserViewModel : ObservableObject {
     }
 
     private void UndoLast() {
+        if (_gestureActive) {
+            return;
+        }
         var state = _history.Undo(Layout);
         if (state != null) {
             RestoreLayout(state);
@@ -413,10 +436,22 @@ public sealed class BrowserViewModel : ObservableObject {
     }
 
     private void RedoLast() {
+        if (_gestureActive) {
+            return;
+        }
         var state = _history.Redo(Layout);
         if (state != null) {
             RestoreLayout(state);
         }
+    }
+
+    /// <summary>Drops the undo stacks after a document is swapped wholesale.</summary>
+    private void ResetHistory() {
+        _gestureActive = false;
+        _pendingGesture = null;
+        _resizeStart = null;
+        _history.Clear();
+        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>Swaps in a historical document, keeping the page and the
@@ -502,16 +537,22 @@ public sealed class BrowserViewModel : ObservableObject {
         if (AddTemplateIndex < 0 || AddTemplateIndex >= ObjectTemplates.Length) {
             return;
         }
-        var (name, asset, kind, frames, direction, width, height) =
-            ObjectTemplates[AddTemplateIndex];
+        var template = ObjectTemplates[AddTemplateIndex];
+        bool cropped = template.SourceX != null;
         AddObjectModel(new LayoutObject {
-            Name = name,
-            Asset = asset,
-            Kind = kind,
-            Frames = frames,
-            Direction = direction,
-            Width = width,
-            Height = height,
+            Name = template.Name,
+            Asset = template.Asset,
+            Kind = template.Kind,
+            Frames = template.Frames,
+            Direction = template.Direction,
+            Width = template.Width,
+            Height = template.Height,
+            X = template.X,
+            Y = template.Y,
+            SourceX = template.SourceX,
+            SourceY = template.SourceY,
+            SourceWidth = cropped ? template.Width : null,
+            SourceHeight = cropped ? template.Height : null,
         });
     }
 
@@ -528,14 +569,14 @@ public sealed class BrowserViewModel : ObservableObject {
             Direction = entry.Info.Direction,
             Width = entry.Width > 0 ? entry.Width : 100,
             Height = entry.Height > 0 ? entry.Height : 40,
+            X = 12,
+            Y = 12,
         });
     }
 
     private void AddObjectModel(LayoutObject model) {
         BeginUndo("addObject");
         model.Id = NextId();
-        model.X = 12;
-        model.Y = 12;
         var page = Layout.Page(_selectedPage);
         page.Add(model);
         RebuildObjects();
@@ -635,6 +676,7 @@ public sealed class BrowserViewModel : ObservableObject {
             var missing = catalog.Entries.Count(entry => entry.Known && !entry.Present);
             var extra = catalog.Entries.Count(entry => !entry.Known);
             ResetToNativeLayout();
+            ResetHistory();
             Status = $"{Path.GetFileName(catalog.ArchivePath)}: " +
                      $"{Assets.Count} asset(s), {missing} known missing, {extra} extra";
         } catch (Exception exception) {
@@ -717,6 +759,7 @@ public sealed class BrowserViewModel : ObservableObject {
                 RebuildObjects();
                 RenderPage();
             }
+            ResetHistory();
             Status = $"Project loaded: {Path.GetFileName(path)} " +
                      $"({project.Assets.Count} edited asset(s))";
         } catch (Exception exception) {

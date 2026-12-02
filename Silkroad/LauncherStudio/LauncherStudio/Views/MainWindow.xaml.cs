@@ -66,7 +66,12 @@ public partial class MainWindow : Window {
     }
 
     private void OnObjectMouseMove(object sender, MouseEventArgs e) {
-        if (_dragObject == null || e.LeftButton != MouseButtonState.Pressed) {
+        if (_dragObject == null) {
+            return;
+        }
+        if (e.LeftButton != MouseButtonState.Pressed) {
+            _dragObject = null;
+            ViewModel.EndGesture();
             return;
         }
         var position = e.GetPosition(LayoutCanvas);
@@ -78,6 +83,7 @@ public partial class MainWindow : Window {
     }
 
     private void OnObjectMouseUp(object sender, MouseButtonEventArgs e) {
+        ViewModel.EndGesture();
         if (_dragObject != null && sender is UIElement element) {
             _dragObject = null;
             element.ReleaseMouseCapture();
@@ -101,5 +107,10 @@ public partial class MainWindow : Window {
                                    e.VerticalChange / _zoom);
             e.Handled = true;
         }
+    }
+
+    private void OnResizeCompleted(object sender, DragCompletedEventArgs e) {
+        ViewModel.EndGesture();
+        e.Handled = true;
     }
 }
