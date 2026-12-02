@@ -1178,6 +1178,61 @@
       "exit": 0,
       "log": "evidence/T30.3-002.log",
       "out_sha": "cf56b9297dfa1c4f"
+    },
+    {
+      "task": "T31.1",
+      "n": 1,
+      "ts": "2026-12-02 00:04:39Z",
+      "git": "91bf2ea",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_download.py && python -X utf8 tools\\re\\verify_dialogs.py",
+      "exit": 1,
+      "log": "evidence/T31.1-001.log",
+      "out_sha": "611387404a5a13c6"
+    },
+    {
+      "task": "T31.1",
+      "n": 2,
+      "ts": "2026-12-02 00:09:40Z",
+      "git": "91bf2ea",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_download.py && python -X utf8 tools\\re\\verify_dialogs.py",
+      "exit": 0,
+      "log": "evidence/T31.1-002.log",
+      "out_sha": "665e749afdaa4706"
+    },
+    {
+      "task": "T31.2",
+      "n": 1,
+      "ts": "2026-12-02 00:10:08Z",
+      "git": "91bf2ea",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_match_handlers.py",
+      "exit": 0,
+      "log": "evidence/T31.2-001.log",
+      "out_sha": "d019a6787862058a"
+    },
+    {
+      "task": "T31.3",
+      "n": 1,
+      "ts": "2026-12-02 00:10:22Z",
+      "git": "91bf2ea",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_launcher_specs.py",
+      "exit": 0,
+      "log": "evidence/T31.3-001.log",
+      "out_sha": "4af4cfa55621cb83"
+    },
+    {
+      "task": "T31.4",
+      "n": 1,
+      "ts": "2026-12-02 00:11:40Z",
+      "git": "91bf2ea",
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release && ctest --preset x64-release && python -X utf8 tools\\re\\verify_docs.py && python -X utf8 tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T31.4-001.log",
+      "out_sha": "1f1c9df57e1a6c3f"
     }
   ],
   "blocked": {}

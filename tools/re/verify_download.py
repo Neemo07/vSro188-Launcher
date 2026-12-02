@@ -38,6 +38,7 @@ BACKGROUNDS = ("bg_1.dat", "bg_2.dat", "bg_3.dat")
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 WNDENUMPROC = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 
 
@@ -83,6 +84,22 @@ gdi32.StretchBlt.argtypes = [w.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ct
 gdi32.StretchBlt.restype = w.BOOL
 gdi32.DeleteObject.argtypes = [w.HGDIOBJ]
 gdi32.DeleteDC.argtypes = [w.HDC]
+user32.GetWindowRect.argtypes = [w.HWND, ctypes.POINTER(w.RECT)]
+user32.GetWindowRect.restype = w.BOOL
+user32.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+user32.PostMessageW.restype = w.BOOL
+kernel32.OpenProcess.argtypes = [w.DWORD, w.BOOL, w.DWORD]
+kernel32.OpenProcess.restype = w.HANDLE
+kernel32.VirtualAllocEx.argtypes = [w.HANDLE, ctypes.c_void_p, ctypes.c_size_t,
+                                    w.DWORD, w.DWORD]
+kernel32.VirtualAllocEx.restype = ctypes.c_void_p
+kernel32.VirtualFreeEx.argtypes = [w.HANDLE, ctypes.c_void_p, ctypes.c_size_t, w.DWORD]
+kernel32.VirtualFreeEx.restype = w.BOOL
+kernel32.WriteProcessMemory.argtypes = [w.HANDLE, ctypes.c_void_p, ctypes.c_void_p,
+                                        ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+kernel32.WriteProcessMemory.restype = w.BOOL
+kernel32.CloseHandle.argtypes = [w.HANDLE]
+kernel32.CloseHandle.restype = w.BOOL
 
 
 def main_window(pid: int) -> int | None:
@@ -316,6 +333,73 @@ def overlay_mismatch(pixels: bytes, reference: bytes,
     return mismatch
 
 
+def purple_columns(pixels: bytes, width: int, height: int) -> int:
+    """Count gauge columns carrying the purple gauge.dat fill."""
+    filled = 0
+    for x in range(width):
+        for y in range(height):
+            offset = (y * width + x) * 4
+            blue, green, red = pixels[offset], pixels[offset + 1], pixels[offset + 2]
+            if blue > 60 and red > 40 and green < 150 and not (red > 200 and green > 200 and blue > 200):
+                filled += 1
+                break
+    return filled
+
+
+def caption_pixels(pixels: bytes, width: int, height: int) -> int:
+    """Count white caption pixels in one gauge row."""
+    count = 0
+    for i in range(0, width * height * 4, 4):
+        if pixels[i] > 200 and pixels[i + 1] > 200 and pixels[i + 2] > 200:
+            count += 1
+    return count
+
+
+def inject_progress(process, base: int, total_files: int, overall: int, completed: int,
+                    current: int, dir_path: str, file_name: str) -> None:
+    """Mirror the MSVC x64 ClientNetPatchProgress + DownloadPatchFile layout."""
+    file_off = 72
+    file_entry = bytearray(804)
+    struct.pack_into("<I", file_entry, 0, 7)
+    name = file_name.encode("ascii")
+    path = dir_path.encode("ascii")
+    file_entry[4:4 + len(name)] = name
+    file_entry[264:264 + len(path)] = path
+    struct.pack_into("<I", file_entry, 524, 11489280)  # sizeBytes
+    struct.pack_into("<I", file_entry, 540, 0)         # receivedSize
+    blob = bytearray(72)
+    struct.pack_into("<I", blob, 0, 1)                 # active
+    struct.pack_into("<I", blob, 40, total_files)
+    struct.pack_into("<B", blob, 44, overall)
+    struct.pack_into("<I", blob, 48, completed)
+    struct.pack_into("<Q", blob, 56, base + file_off)   # currentFile
+    struct.pack_into("<B", blob, 64, current)
+    data = bytes(blob) + bytes(file_entry)
+    written = ctypes.c_size_t()
+    if not kernel32.WriteProcessMemory(process, ctypes.c_void_p(base),
+                                       ctypes.create_string_buffer(data), len(data),
+                                       ctypes.byref(written)):
+        raise OSError(ctypes.get_last_error(), "WriteProcessMemory")
+
+
+def check_source_guards(failures: list[str]) -> None:
+    """Static guards for behaviour the window tears down too fast to sample."""
+    dialogs = (ROOT / "Silkroad" / "Launcher" / "app" / "Dialogs.cpp").read_text(encoding="utf-8")
+    marker = "void CDownloadWindow::Complete()"
+    if marker not in dialogs:
+        failures.append("CDownloadWindow::Complete is missing")
+    else:
+        body = dialogs.split(marker, 1)[1].split("\n}", 1)[0]
+        for needle in ("m_overall.SetPos(100)", "m_file.SetPos(100)"):
+            if needle not in body:
+                failures.append(f"complete path lost {needle}")
+    if "totalFiles == 1 ? currentPercent : overallPercent" not in dialogs:
+        failures.append("single-file gauge-A rule is missing")
+    dlg = (ROOT / "Silkroad" / "Launcher" / "app" / "BSClientDlg.cpp").read_text(encoding="utf-8")
+    if "IEXPLORE" in dlg:
+        failures.append("BSClientDlg still hardcodes IEXPLORE")
+
+
 def main() -> int:
     failures: list[str] = []
     if not BUILT.is_file():
@@ -324,6 +408,8 @@ def main() -> int:
     assets = load_assets()
     shutil.copyfile(BUILT, PROBE)
     proc = subprocess.Popen([str(PROBE)], cwd=str(CLIENT))
+    process = None
+    remote = None
     try:
         time.sleep(4.5)
         hwnd = main_window(proc.pid)
@@ -398,10 +484,80 @@ def main() -> int:
                 print(f"post-patch patch.dat mismatches {mismatch}")
                 if mismatch > 120:
                     failures.append(f"spec 3003 does not match patch.dat (mismatched pixels {mismatch})")
+
+            if strip:
+                # 0x13F6 carries a ClientNetPatchProgress*; build the same blob in
+                # the probe process and read both gauge rows back from the strip.
+                strip_hwnd = strip[0]["hwnd"]
+                reset = capture_client(strip_hwnd, 700, 43)
+                if reset is None:
+                    failures.append("could not capture the progress strip")
+                else:
+                    rows = {}
+                    for name, top in (("percent", 6), ("file", 24)):
+                        row = reset[top * 700 * 4:]
+                        rows[name] = purple_columns(row, 700, 13)
+                    print(f"reset gauge fills {rows}")
+                    if rows["percent"] > 20 or rows["file"] > 20:
+                        failures.append(f"gauges not empty after 0x13F5 ({rows})")
+
+                    process = kernel32.OpenProcess(0x8 | 0x10 | 0x20, False, proc.pid)
+                    if not process:
+                        failures.append("OpenProcess failed for the gauge injection")
+                    else:
+                        remote = kernel32.VirtualAllocEx(process, None, 72 + 804, 0x3000, 0x04)
+                        if not remote:
+                            failures.append("VirtualAllocEx failed for the gauge injection")
+                        else:
+                            inject_progress(process, remote, 5, 40, 2, 50, "Data", "TESTAT.txt")
+                            user32.PostMessageW(hwnd, 0x13F6, 0, remote)
+                            time.sleep(0.35)
+                            multi = capture_client(strip_hwnd, 700, 43)
+                            if multi is None:
+                                failures.append("could not capture the multi-file gauge state")
+                            else:
+                                percent_fill = purple_columns(multi[6 * 700 * 4:], 700, 13)
+                                file_fill = purple_columns(multi[24 * 700 * 4:], 700, 13)
+                                caption = caption_pixels(multi[24 * 700 * 4:], 700, 13)
+                                print(f"multi 40/50 fills {percent_fill}/{file_fill}, caption pixels {caption}")
+                                if not 270 <= percent_fill <= 296:
+                                    failures.append(f"overall gauge fill {percent_fill} != ~40%")
+                                if not 335 <= file_fill <= 366:
+                                    failures.append(f"file gauge fill {file_fill} != ~50%")
+
+                                inject_progress(process, remote, 5, 40, 2, 50, "", "TESTAT.txt")
+                                user32.PostMessageW(hwnd, 0x13F6, 0, remote)
+                                time.sleep(0.35)
+                                no_dir = capture_client(strip_hwnd, 700, 43)
+                                if no_dir is None:
+                                    failures.append("could not capture the caption variant")
+                                else:
+                                    no_dir_caption = caption_pixels(no_dir[24 * 700 * 4:], 700, 13)
+                                    print(f"no-dir caption pixels {no_dir_caption}")
+                                    if abs(no_dir_caption - caption) < 40:
+                                        failures.append("file caption ignores dirPath")
+
+                                inject_progress(process, remote, 1, 10, 0, 90, "Data", "TESTAT.txt")
+                                user32.PostMessageW(hwnd, 0x13F6, 0, remote)
+                                time.sleep(0.35)
+                                single = capture_client(strip_hwnd, 700, 43)
+                                if single is None:
+                                    failures.append("could not capture the single-file gauge state")
+                                else:
+                                    single_fill = purple_columns(single[6 * 700 * 4:], 700, 13)
+                                    print(f"single 10/90 overall fill {single_fill}")
+                                    if not 610 <= single_fill <= 645:
+                                        failures.append(f"single-file overall gauge {single_fill} != ~90%")
     finally:
+        if remote and process:
+            kernel32.VirtualFreeEx(process, remote, 0, 0x8000)
+        if process:
+            kernel32.CloseHandle(process)
         proc.kill()
         proc.wait(timeout=10)
         PROBE.unlink(missing_ok=True)
+
+    check_source_guards(failures)
 
     findings = (ROOT / "findings.md").read_text(encoding="utf-8")
     for marker in ("sub_43E8D0", "sub_440B80", "sub_440EC0", "sub_445A00",

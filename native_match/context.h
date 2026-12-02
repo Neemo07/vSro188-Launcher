@@ -15,12 +15,38 @@ typedef unsigned int LPARAM;
 typedef long LRESULT;
 typedef void* HANDLE;
 typedef void* HWND;
+typedef void* HDC;
+typedef void* HGDIOBJ;
 
 struct RECT {
     long left;
     long top;
     long right;
     long bottom;
+};
+
+// GDI object and DC wrappers: only the fields the handlers touch and the two
+// inline calls MFC expands at the call site. Layout matches the real VS2005
+// classes (CObject vftable first).
+struct CGdiObject {
+    void* m_vftable;      // +0x0
+    HGDIOBJ m_hObject;    // +0x4
+
+    HGDIOBJ GetSafeHandle() const { return this == 0 ? 0 : m_hObject; }
+};
+
+extern "C" CGdiObject* __stdcall SelectGdiObject(HDC hdc, HGDIOBJ object);  // 0x4614D8
+
+struct CDC {
+    void* m_vftable;      // +0x0
+    HDC m_hDC;            // +0x4
+    HDC m_hAttribDC;      // +0x8
+    unsigned int m_nFlags;  // +0xc, only the 0x10-byte size matters here
+
+    CGdiObject* SelectObject(CGdiObject* object) {
+        return SelectGdiObject(m_hDC, object->GetSafeHandle());
+    }
+    BOOL DeleteDC();      // 0x4611F0
 };
 
 // Imports are declared here so the translation unit needs no SDK headers; the
@@ -44,7 +70,15 @@ struct CWnd {
 };
 
 struct CImgStaticWnd : CWnd {
-    unsigned char pad_0x24[0xa4 - 0x24];
+    unsigned char pad_0x24[0x54 - 0x24];
+    CDC m_dc1;                 // +0x54
+    CGdiObject* m_hOld1;       // +0x64
+    CDC m_dc2;                 // +0x68
+    CGdiObject* m_hOld2;       // +0x78
+    CDC m_dc3;                 // +0x7c
+    CGdiObject* m_hOld3;       // +0x8c
+    CDC m_dc4;                 // +0x90
+    CGdiObject* m_hOld4;       // +0xa0
     HANDLE m_hCursor;          // +0xa4, WM_SETCURSOR installs it
     RECT m_rc;                 // +0xa8, hover rectangle tested by 0x200
     unsigned char pad_0xb8[0xd0 - 0xb8];
@@ -54,6 +88,7 @@ struct CImgStaticWnd : CWnd {
     unsigned char m_over;      // +0xd3, 0x200 tracks hover entry and exit
 
     LRESULT OnSelect(WPARAM wParam, LPARAM lParam);
+    void OnClose();
     BOOL OnSetCursor(CWnd* pWnd, UINT nHitTest, UINT message);
     HANDLE OnNullBrush(WPARAM wParam, LPARAM lParam);
     LRESULT OnCreate(LPARAM lParam);

@@ -70,6 +70,8 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_docs.py` | README lists every verifier and keeps the deployment hashes; `.todo.md` still parses |
 | `python tools\re\verify_match_handlers.py` | compiled native handlers are byte-identical to `Silkroad.exe` (MSVC 8.0, `/O2 /GS-`; DIR32 IAT slots and REL32 call targets validated against their recorded addresses) |
 | `python tools\re\verify_deploy.py` | built launcher/helper match the deployed copies; `GFXFileManager.dll` and the vendor backup untouched |
+| `python tools\re\verify_launcher_specs.py` | all 66 live `launcher\refresources.txt` rows are applied, superseded, inert or retired, each with its source geometry or a native anchor; fails on drift, an unclassified row or a leftover `IEXPLORE` reference |
+| `python tools\re\probe_progress.py` | injects synthetic `0x13F6` / `0x13F8` frames into a live launcher and measures both gauges and the file caption |
 | `python tools\re\verify_divisioninfo.py` | `divisioninfo.txt` parsing |
 | `python tools\re\verify_review_asset.py` | probes every pk2 for `Launcher\LauncherReview.dat`; absent means the native review page is dead code |
 | `python tools\re\verify_pk2_editor.py` | the pk2 editor: encoder/decoder round-trips, malformed input is rejected, save/backup/restore work, shipped entries decode |
@@ -105,7 +107,7 @@ Output: `build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe`.
 The vendor `Replacer.exe` was 32-bit while the client carries a 64-bit
 `GFXFileManager.dll`, so the vendor helper could not complete its `SV.T` step.
 The x64 port is now deployed as `C:\Users\ImPro\Downloads\Client\Replacer.exe`
-(sha256 `E1E5B7A40D30AE66CB0D4D7D19947E455F65539D8BFD7E77EE5F6B4023348CF3`,
+(sha256 `D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4FCC24C540C`,
 258,048 bytes);
 the original vendor binary is kept beside it as `Replacer.exe.vendor`
 (sha256 `B568F2058E8F317E96514FBFC58EE33618C9245B89C350065FF2961D3E52E9BF`).
@@ -170,34 +172,56 @@ under `evidence/live-patch-20261201` before any write. New imports use the
 
 `native_match/` reconstructs the shipped 32-bit launcher byte for byte with the
 compiler that built it: VS2005, linker 8.0, compiler `14.00.50727.762` for x86,
-`/O2 /GS-`. The translation units need no SDK headers; `native_match/context.h`
-declares the imports and the native field offsets (`CWnd::m_hWnd` +0x20,
-`CImgStaticWnd::m_hCursor` +0xa4, `m_selected` +0xd2).
+`/O2 /GS-`. Two translation units are compiled:
+
+- `native_match/launcher_handlers.cpp` needs no SDK headers; `context.h`
+  declares the imports and the native field offsets (`CWnd::m_hWnd` +0x20,
+  `CImgStaticWnd::m_hCursor` +0xa4, `m_selected` +0xd2).
+- `native_match/mfc_handlers.cpp` includes the real VS2005 MFC headers
+  (`/D_MBCS /D_WINDOWS /EHsc /GS`) because `WM_PAINT`, `OnMouseMove` and the
+  toolbar handlers are mostly inlined `CDC` / `CString` code. `mfc_context.h`
+  mirrors `CImgStaticWnd` on a real `CStatic` and `CToolBarButton` on a real
+  `CButton`, with a static size assertion on the 0xac-byte button layout.
 
 ```powershell
 python tools\re\verify_match_handlers.py
 ```
 
-The verifier compiles the file, parses the COFF object and compares every
-function with `Silkroad.exe` at its message-map address. Two kinds of four-byte
-field may differ, and both are checked against the recorded target rather than
+The verifier compiles both files, parses the COFF objects and compares every
+function with `Silkroad.exe` at its message-map address. Three kinds of four-byte
+field may differ, and each is checked against the recorded target rather than
 masked blindly:
 
 - a DIR32 slot in `call dword ptr [__imp_...]` — the object leaves it zero and
   the image holds the resolved IAT address;
+- a DIR32 slot in a `mov ecx, dword ptr [...]` global load — the object leaves it
+  zero and the image holds the data address (`0x4CB03C`, `g_toolBarManager`);
 - a REL32 displacement in an external `call` — the object leaves it zero and
   the image holds the displacement to the callee.
 
-Current matches (6/6): `0x444D40` (0x464, 29 bytes), `0x444A20`
-(`WM_SETCURSOR`, 21 bytes), `0x444A40` (0xBC19, 11 bytes), `0x444B60` (0x1,
-8 bytes), `0x444D00` (0xBD11, 60 bytes) and `0x444B70` (0x200, 124 bytes).
+Current matches (14/14, 0 failures): `CImgStaticWnd` `0x444D40` (0x464, 29
+bytes), `0x444E20` (`WM_CLOSE`, 67 bytes), `0x444A20` (`WM_SETCURSOR`, 21),
+`0x444A40` (0xBC19, 11), `0x444B60` (0x1, 8), `0x444D00` (0xBD11, 60),
+`0x444B70` (0x200, 124), and `CToolBarButton` `0x454CF0` (`WM_SETCURSOR`, 18),
+`0x454F00` (0xBD11, 17), `0x454F20` (`WM_MOUSEMOVE`, 71), `0x454F70`
+(`WM_MOUSELEAVE`, 26), `0x454F90` (`WM_MOUSEHOVER`, 26), `0x454FB0`
+(`WM_CLOSE`, 24) and `0x455220` (`WM_CREATE`, 39).
 `evidence/matching-handlers/report.json` records the compiler banner, the image
-hash, every IAT and call target and each per-function result.
+hash, every IAT, data and call target and each per-function result.
 
-`0x444E20` (message `0x10`, 67 bytes) is instruction-identical but parked: the
-vendor build schedules the two `CDC` argument setups into different registers,
-so eight bytes differ under every source formulation and optimisation flag
-tried. `0x444E80` (`WM_PAINT`, 512+ bytes, SEH) is the only unclaimed entry.
+`0x444E20` matched exactly once the two `CDC` argument setups were expressed as
+the vendor wrote them, including the duplicated `m_dc1.DeleteDC()` that the
+source keeps on purpose.
+
+`0x444E80` (`WM_PAINT`) is a documented semantic match only: 787 object bytes
+against 772 native, identical instruction flow and call targets, with a 15-byte
+scheduler delta around the `CDC`/`CString` temporaries. It is reconstructed in
+`mfc_handlers.cpp` and deliberately not entered in the verifier.
+
+`0x454F20` needs member assignment, not a braced initializer: the vendor fills
+`TRACKMOUSEEVENT` as `cbSize`, `hwndTrack`, `dwFlags`, `dwHoverTime`, while
+MSVC 8 sorts a braced initializer by declaration. Both forms are semantically
+identical; only the store sequence picks up the native bytes.
 
 The decomp.anything / WSL 2 matching workbench was not installed: the system
 drive had 0.29 GB free and the Debian image plus toolchain needs roughly 3 GB.
@@ -209,9 +233,9 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `19A55889F750A1ADCF59950F7F36AAA44B984A93C5A7BC2F809EC4B7BEBB949F`,
+  (current build `B24BFD6B6AB0AE1E91564B0587FA21FC6177DD7CEB98A4ABA91EE71D338BE79D`,
   533,504 bytes) and `...\Replacer.exe`
-  (`E1E5B7A40D30AE66CB0D4D7D19947E455F65539D8BFD7E77EE5F6B4023348CF3`,
+  (`D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4FCC24C540C`,
   258,048 bytes).
 - Never overwrite `GFXFileManager.dll`
   (sha256 `E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`).
@@ -257,13 +281,18 @@ together — raising only the module version produces **no patch reply at all**.
 
 ## Status
 
-Phases 1–30 are complete and proven (101/101 plan tasks proven, `plan.py verify`
-clean). The launcher rebuild, the PK2 editor and the live patch flow are
-verified against the serving gateway. The client ends at `SV.T` version 2,
-`verify_patch_transfer.py --final` matches all 60 patched files inside the pk2
-archives, and the deployed binaries are the launcher
-`19A55889…7BEBB949F` and the helper `E1E5B7A4…23348CF3`. Notes on the
-headline-row id collision, the headline-row hover plate, the START lifecycle,
-the `sub_40BB50` notification rule, the pk2 import design, the patch-window
-paint, the live timeline and the MSVC 8.0 matching lane are recorded in
-`findings.md`; `.todo.md` has no open requirements.
+Phases 1–30 are complete and proven. Phase 31 is complete except T31.5, which
+stays open: the gateway advertises module-9 version 3 while a controlled
+version-2 transfer needs those rows removed and the services restarted, and
+`Patch_Internal` holds only the two version-3 files. The launcher rebuild, the
+PK2 editor and the live patch flow are verified against the serving gateway.
+The deployed client is at `SV.T` version 2, all 60 version-2 payloads were
+decoded in memory and matched the deployed client byte for byte (`rows=60
+checked=60 missing=0 mismatch=0 decoded=34.4MB`), and a verification start that
+touched `sro_client.exe` and `silkcfg.dat` was repaired from the served payload
+and the protected blob. The deployed binaries are the launcher
+`B24BFD6B…38BE79D` and the helper `D1ABE2D1…C24C540C`. Notes on the
+headline-row id collision, the headline-row hover plate, the START lifecycle, the `sub_40BB50` notification rule, the pk2
+import design, the patch-window paint, the live timeline, the per-chunk download
+progress, the default-browser launch, the 66-row spec audit and the MSVC 8.0
+matching lane are recorded in `findings.md`; `.todo.md` has no open requirements.

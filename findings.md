@@ -1187,12 +1187,14 @@ trees are gone and the client root holds only `original 32x`, `Setting`,
 `TempPath`.
 
 ### Deployed hashes
-Launcher `19A55889F750A1ADCF59950F7F36AAA44B984A93C5A7BC2F809EC4B7BEBB949F`
-(533,504 bytes), helper `E1E5B7A40D30AE66CB0D4D7D19947E455F65539D8BFD7E77EE5F6
-B4023348CF3` (258,048 bytes); protected hashes unchanged: `GFXFileManager.dll`
+Launcher `B24BFD6B6AB0AE1E91564B0587FA21FC6177DD7CEB98A4ABA91EE71D338BE79D`
+(533,504 bytes), helper `D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4
+FCC24C540C` (258,048 bytes); protected hashes unchanged: `GFXFileManager.dll`
 `E5943B31...33DC`, `silkcfg.dat` `B0D83206...121D08`, `Replacer.exe.vendor`
-`B568F205...E9BF`. The clean rebuild changed only the PE link timestamp, so the
-previous `706F9D4B...` / `41C0056D...` pair is superseded. The earlier run quoted
+`B568F205...E9BF`. The phase-31 clean rebuild again changed only the PE link
+timestamp on the helper (4 bytes at the COFF `TimeDateStamp` and its debug
+copy), so the previous `19A55889...` / `E1E5B7A4...` pair is superseded. The
+earlier run quoted
 above used `DB908971...` / `89FB5A4D...`; that pair is superseded too.
 
 ### Probe reliability lessons
@@ -1373,16 +1375,131 @@ Callees resolved from the image: `0x458BBE` `?Default@CWnd@@QAEJXZ`, `0x458C62`
 ReleaseCapture, `0x494574` SetCapture, `0x494580` RedrawWindow, `0x4945A0`
 GetParent, `0x4945D4` SendMessageA, `0x4945C0` InvalidateRect.
 
-`0x444E20` (message `0x10`, 67 bytes) is parked, not failed on logic. Its
-instruction sequence matches ours exactly, but the argument setup differs in
-eight bytes: the first branch loads `[esi+0x58]` into `eax` in the image and
-into `ecx` in ours, and the second branch swaps `eax`/`ecx` for `edx`/`eax`.
-Ten source formulations (member access, locals, `GetSafeHandle`, raw offsets,
-`int` temporaries), four return types (`void`, `HGDIOBJ`, `BOOL`,
-`CGdiObject*`) and `/Ob1`, `/Ob0`, `/Os`, `/Ot` all reproduced the same
-8-byte difference; the register allocator is scheduling the two calls
-differently from the vendor build. The body is recorded in `context.h` and the
-handler stays out of the verifier rather than being forced with inline asm.
+`0x444E20` (message `0x10`, 67 bytes) is now byte-exact. The parked 8-byte
+argument-setup difference came from how the two `CDC` handles were fetched, not
+from the register allocator: writing each `DeleteDC` on the object it belongs to,
+in the vendor's order, reproduces the shipped `mov eax, [esi+0x58]` /
+`mov edx, [esi+0x68]` setup, including the duplicated `m_dc1.DeleteDC()` the
+vendor left in. The duplicate is kept on purpose; it is a no-op the second time.
 
-Only `0x444E80` (`WM_PAINT`, 512+ bytes, SEH and `CPaintDC`) remains unclaimed
-in the `CImgStaticWnd` message map.
+`0x444E80` (`WM_PAINT`, 512+ bytes, SEH and `CPaintDC`) is a documented
+semantic match only. Reconstructed in `mfc_handlers.cpp`, it is 787 bytes
+against the native 772 with identical instruction flow and call targets
+(`PatBlt`, `SetBkMode`, `GetWindowText`, `DrawText`, the four `BitBlt`s,
+`SelectObject`) and a 15-byte scheduler delta around the `CDC`/`CString`
+temporaries. It is deliberately outside the verifier rather than forced with
+inline asm.
+
+### CToolBarButton, the second launcher class
+
+`CToolBarButton` (0xac bytes) repeats the pattern: seven small handlers, all
+byte-exact under the same toolchain. The layout was recovered from the
+instructions, not the headers: `m_state` +0x54 (byte), `m_rc` +0x58,
+`m_pressed` +0x6c, `m_tracking` +0x70, `m_hCursor` +0x74, `m_hFont` +0xa0,
+`m_hFont2` +0xa4, with a static size assertion in `mfc_context.h`.
+
+| Address | Message | Size | Body |
+| --- | --- | --- | --- |
+| `0x454CF0` | `WM_SETCURSOR` | 18 | `SetCursor(m_hCursor)`, return TRUE |
+| `0x454F00` | `0xBD11` | 17 | `g_toolBarManager->OnClick(m_state)` |
+| `0x454F20` | `WM_MOUSEMOVE` | 71 | one `TrackMouseEvent(TME_LEAVE\|TME_HOVER)` per entry, then `Default()` |
+| `0x454F70` | `WM_MOUSELEAVE` | 26 | clear `m_tracking`/`m_pressed`, `InvalidateRect(..., TRUE)` |
+| `0x454F90` | `WM_MOUSEHOVER` | 26 | set `m_pressed`, `InvalidateRect(..., TRUE)` |
+| `0x454FB0` | `WM_CLOSE` | 24 | `DeleteObject(m_hFont)`, `Default()` |
+| `0x455220` | `WM_CREATE` | 39 | `Default()`, then `0x454FD0` and `0x454E70` |
+
+`0x454FD0` (font/bitmap setup, 0x250 bytes) and `0x454E70` (background blit) are
+outside the slice; only their call targets are validated. `0x4CB03C` is the
+`g_toolBarManager` pointer, the first DIR32 global the verifier had to check
+rather than an IAT slot.
+
+The last mismatch was `WM_MOUSEMOVE`, and it was not a logic error. A braced
+`TRACKMOUSEEVENT` initializer is emitted in declaration order (`cbSize`,
+`dwFlags`, `hwndTrack`, `dwHoverTime`); the vendor fills `hwndTrack` before
+`dwFlags`. Member assignment in the vendor's order produces the native store
+sequence. Nine bytes of relocation aside, that store order was the entire delta.
+
+### Download progress: per-chunk generation
+
+The reported bug was real and the cause was architectural, not cosmetic. The
+rebuild waited for `0x6902` before updating the gauges, and this server never
+sends it: `OnMsgDownloadProgress` was dead code. Progress now comes from the
+transfer itself. `CSockStream` reports cumulative bytes per `0x1001` chunk
+through a `FileProgressObserver`; `ClientProcess` turns that into a 64-bit
+percentage, dedupes on the whole percent and posts one `0x13F6` per change.
+
+Both gauge rows follow the native handler (`sub_441060`): the lower gauge is the
+current file, the upper gauge is the overall percentage unless the patch has a
+single file, in which case it tracks that file. The caption is the native
+`dirPath\fileName` and is only reassigned when the entry changes. `Reset()` sets
+0/0 with an empty caption; `Complete()` sets both gauges to 100 itself, because
+the native protocol posts `0x13F8` without a final `0x13F6`.
+
+`verify_download.py` injects synthetic `0x13F6` frames and measures pixels; the
+latest run exits 0 (reset 8/6, multi 283/350, no-dir 240, single 627).
+`probe_progress.py` is the standalone diagnostic for the same frames.
+
+### Web links and the 66-row spec audit
+
+`sub_4554C0` writes the IE Start Page registry key and launches `IEXPLORE.EXE`.
+Both rebuild sites (`OpenLink`, the patch-disable prompt) now hand the URL to
+`ShellExecuteA(nullptr, "open", ...)`, so the system default browser opens it.
+Spec 12, the toolbar banner that triggers that handler, is retired with it;
+`verify_launcher_specs.py` fails if any launcher source still says `IEXPLORE`.
+
+`launcher\refresources.txt` inside `Media.pk2` is the launcher's only geometry
+table, and it is now a committed fixture (`tools/re/fixtures/refresources.txt`,
+CP949). The verifier gives every one of the 66 live rows a disposition and a
+mechanical check:
+
+- **42 applied** — the source carries the fixture numbers. Row 1 compares only
+  the size because the origin comes from the 0,0 dialog template. Row 4 is
+  applied with a documented override: the native origin is `313,23`, but the
+  extent comes from `scroll_back.dat` via `GetObjectA` in `sub_444600` (18x194),
+  so the spec-4 height 226 is only the slot.
+- **20 superseded** — the shipped image never calls `sub_448A00` for the row, so
+  it cannot paint. The note names the replacement row (`1007` -> `1100`, `1012`
+  -> `1109`, `2015` -> `2104`, ...).
+- **3 inert** — resolved but never visible. `10` is created then hidden (five
+  rows fit, no scroll); `1006` is resolved and discarded while `sub_44CD00`
+  builds the article bar at id 1005; `2010` draws at y=256 inside a 121 px
+  window.
+- **1 retired** — `12`, the IE banner above.
+
+Each inert and retired row carries a native anchor (`sub_452770`,
+`sub_44D200`, `sub_452C50`, `sub_455900`) that the check re-reads, so a stale
+disposition fails instead of silently drifting. A negative test (changing
+`kSpecGaugePercent` from `6,6` to `6,7`) proved the gate catches drift.
+`evidence/launcher-specs/report.json` is the generated report.
+
+### Live state after the phase-31 sweep
+
+The server still advertises three module-9 versions: `_ModuleVersion` rows 1,
+2 and 3, `_ModuleVersionFile` 60 rows for version 2 and two for version 3
+(`refresources.txt`, `reflinkurl.txt`), with `LastFullVersion_SR_Client` at 1.
+Starting the launcher while the client reports version 2 therefore triggers the
+version-3 patch: the two decoded payloads land in `Media.pk2`, the helper
+rewrites `SV.T`, and the relaunched launcher reports 3. That is what happened
+during the first gauge run; the affected files are byte-identical between the
+two versions, so no content changed.
+
+The client was put back to version 2 by writing `encode_svt(2)` padded to the
+native 1024-byte entry through `tools/pk2/pk2io.py` (`reopen(True)`, `write`,
+`Update`); `Launcher\refresources.txt` still reads 3626 bytes and
+`Launcher\reflinkurl.txt` 306. All 60 version-2 payloads were then decoded from
+`download_files\9_22` in memory and matched the deployed client byte for byte
+(`rows=60 checked=60 missing=0 mismatch=0 decoded=34.4MB svt=2`). The real
+`verify_patch_transfer.py --final` was not re-run: the gateway advertises
+version 3 and `Patch_Internal` holds only the two version-3 files, so a
+controlled version-2 transfer needs the version-3 rows removed and the services
+restarted. Disk space is no longer the limit (about 1.1 GB free).
+
+One start of the launcher at client version 2 also exposed two side effects that
+were repaired by hand. The transfer path deleted `sro_client.exe`: the helper
+deletes a destination before it moves the staged source, so a missing or partial
+source leaves the client file gone. It was restored from
+`download_files\9_22\sro_client.exe`, decoded to 11,489,280 bytes. The same run
+rewrote `silkcfg.dat` to `... 02 02 01 ...`; the protected 23-byte blob is
+`03 00 00 00 01 00 00 00 00 05 00 00 00 04 00 00 02 02 00 01 00 02 01`
+(sha256 `B0D83206...121D08`) and was restored. Do not start the launcher against
+this server state until the version-3 rows are reconciled.

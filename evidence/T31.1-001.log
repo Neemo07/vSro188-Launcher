@@ -1,0 +1,5 @@
+$ python -X utf8 tools\re\verify_download.py && python -X utf8 tools\re\verify_dialogs.py
+(exit 1)
+
+checked patch UI, 1 failures
+FAIL: main window not found

@@ -105,7 +105,7 @@ def main() -> int:
         ("launcher::BackgroundVariant()", "shared background variant"),
         ("std::to_string(m_divisionType)", "launch division type"),
         ("std::to_string(m_divisionIndex)", "launch division index"),
-        ("IEXPLORE.EXE", "native URL launcher"),
+        ("ShellExecuteA", "default-browser URL launch"),
         ("reflinkurl.txt", "link map source"),
         ("OnDivisionClosed", "division close event"),
         ("StartupAndConnect", "gateway handshake"),

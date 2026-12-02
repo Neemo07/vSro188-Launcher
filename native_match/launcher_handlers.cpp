@@ -36,6 +36,21 @@ void CImgStaticWnd::OnNotifyParent() {
     InvalidateRect(m_hWnd, 0, 1);
 }
 
+// 0x444E20, WM_CLOSE: put the saved objects back in the source contexts, then
+// release the first DC. The second DeleteDC really targets m_dc1 in the shipped
+// code, so the copy is kept to stay byte-identical.
+void CImgStaticWnd::OnClose() {
+    if (m_hOld1 != 0) {
+        m_dc1.SelectObject(m_hOld1);
+        m_dc1.DeleteDC();
+    }
+    if (m_hOld2 != 0) {
+        m_dc2.SelectObject(m_hOld2);
+        m_dc1.DeleteDC();
+    }
+    Default();
+}
+
 // 0x444B70, message map 0x200: enter on the first move inside, leave when the
 // pointer crosses the rectangle, and repaint the row on both transitions.
 void CImgStaticWnd::OnMouseMove(UINT, int x, int y) {

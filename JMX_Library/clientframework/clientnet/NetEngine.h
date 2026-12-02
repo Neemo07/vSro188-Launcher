@@ -180,6 +180,20 @@ public:
     static void SetDiagLogCallback(DiagLogCallback cb) noexcept;
     static void EmitDiagLog(const char* fmt, ...) noexcept;
 
+    // Live transfer progress. The network thread invokes the observer after
+    // each 0x1001 chunk lands in the session's sink, with the cumulative byte
+    // count; CClientProcess turns that into 0x13F6 patch-progress notifications.
+    using FileProgressObserver = void (*)(void* context, uint32_t sessionId, uint32_t receivedBytes);
+    void SetFileProgressObserver(FileProgressObserver observer, void* context) noexcept {
+        m_fileProgressObserver = observer;
+        m_fileProgressContext  = context;
+    }
+    void NotifyFileProgress(uint32_t sessionId, uint32_t receivedBytes) noexcept {
+        if (m_fileProgressObserver != nullptr) {
+            m_fileProgressObserver(m_fileProgressContext, sessionId, receivedBytes);
+        }
+    }
+
     // VA: 0x004A1BA0 / 0x004A1BC0 / 0x004A1BF0
     bool CreateRecvQueue(uint32_t queueId) override;
     IQue<CMsg*>* AllocRecvQueue(uint32_t queueId, int32_t forceCreate) override;
@@ -251,4 +265,7 @@ private:
 
     std::list<KeepAliveTarget>    m_keepAliveList;
     uint32_t                      m_activeAccepts{0};
+
+    FileProgressObserver          m_fileProgressObserver{nullptr};
+    void*                         m_fileProgressContext{nullptr};
 };

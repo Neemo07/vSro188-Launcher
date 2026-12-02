@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-01T20:30:39.855245+00:00",
+  "timestamp": "2026-12-02T00:10:08.397238+00:00",
   "compiler": "Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86",
   "compiler_path": "C:\\Program Files (x86)\\Microsoft Visual Studio 8\\VC\\bin\\cl.exe",
   "image": {
@@ -21,8 +21,51 @@
         }
       ],
       "call_targets": [],
+      "data_targets": [],
       "verified": true,
       "name": "OnSelect"
+    },
+    {
+      "symbol": "?OnClose@CImgStaticWnd@@QAEXXZ",
+      "va": 4476448,
+      "size": 67,
+      "mismatched_bytes": [],
+      "iat_targets": [],
+      "call_targets": [
+        {
+          "offset": 19,
+          "symbol": "_SelectGdiObject@8",
+          "label": "SelectGdiObject",
+          "target": 4592856
+        },
+        {
+          "offset": 27,
+          "symbol": "?DeleteDC@CDC@@QAEHXZ",
+          "label": "CDC::DeleteDC",
+          "target": 4592112
+        },
+        {
+          "offset": 47,
+          "symbol": "_SelectGdiObject@8",
+          "label": "SelectGdiObject",
+          "target": 4592856
+        },
+        {
+          "offset": 55,
+          "symbol": "?DeleteDC@CDC@@QAEHXZ",
+          "label": "CDC::DeleteDC",
+          "target": 4592112
+        },
+        {
+          "offset": 63,
+          "symbol": "?Default@CWnd@@QAEJXZ",
+          "label": "CWnd::Default",
+          "target": 4557758
+        }
+      ],
+      "data_targets": [],
+      "verified": true,
+      "name": "OnClose"
     },
     {
       "symbol": "?OnSetCursor@CImgStaticWnd@@QAEHPAUCWnd@@II@Z",
@@ -38,6 +81,7 @@
         }
       ],
       "call_targets": [],
+      "data_targets": [],
       "verified": true,
       "name": "OnSetCursor"
     },
@@ -55,6 +99,7 @@
         }
       ],
       "call_targets": [],
+      "data_targets": [],
       "verified": true,
       "name": "OnNullBrush"
     },
@@ -72,6 +117,7 @@
           "target": 4557758
         }
       ],
+      "data_targets": [],
       "verified": true,
       "name": "OnCreate"
     },
@@ -108,6 +154,7 @@
           "target": 4557922
         }
       ],
+      "data_targets": [],
       "verified": true,
       "name": "OnNotifyParent"
     },
@@ -162,8 +209,168 @@
           "target": 4557922
         }
       ],
+      "data_targets": [],
       "verified": true,
       "name": "OnMouseMove"
+    },
+    {
+      "symbol": "?OnSetCursor@CToolBarButton@@QAEHPAVCWnd@@II@Z",
+      "va": 4541680,
+      "size": 18,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 6,
+          "symbol": "__imp__SetCursor@4",
+          "label": "SetCursor",
+          "target": 4801936
+        }
+      ],
+      "call_targets": [],
+      "data_targets": [],
+      "verified": true,
+      "name": "ToolBar.OnSetCursor"
+    },
+    {
+      "symbol": "?OnToolBarClick@CToolBarButton@@QAEXXZ",
+      "va": 4542208,
+      "size": 17,
+      "mismatched_bytes": [],
+      "iat_targets": [],
+      "call_targets": [
+        {
+          "offset": 12,
+          "symbol": "?OnClick@CToolBarManager@@QAEXH@Z",
+          "label": "CToolBarManager::OnClick",
+          "target": 4543680
+        }
+      ],
+      "data_targets": [
+        {
+          "offset": 6,
+          "symbol": "?g_toolBarManager@@3PAVCToolBarManager@@A",
+          "label": "g_toolBarManager",
+          "target": 5025852
+        }
+      ],
+      "verified": true,
+      "name": "ToolBar.OnClick"
+    },
+    {
+      "symbol": "?OnMouseMove@CToolBarButton@@QAEXIVCPoint@@@Z",
+      "va": 4542240,
+      "size": 71,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 50,
+          "symbol": "__imp__TrackMouseEvent@4",
+          "label": "TrackMouseEvent",
+          "target": 4800552
+        }
+      ],
+      "call_targets": [
+        {
+          "offset": 60,
+          "symbol": "?Default@CWnd@@IAEJXZ",
+          "label": "CWnd::Default",
+          "target": 4557758
+        }
+      ],
+      "data_targets": [],
+      "verified": true,
+      "name": "ToolBar.OnMouseMove"
+    },
+    {
+      "symbol": "?OnMouseLeave@CToolBarButton@@QAEJIJ@Z",
+      "va": 4542320,
+      "size": 26,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 17,
+          "symbol": "__imp__InvalidateRect@12",
+          "label": "InvalidateRect",
+          "target": 4801984
+        }
+      ],
+      "call_targets": [],
+      "data_targets": [],
+      "verified": true,
+      "name": "ToolBar.OnMouseLeave"
+    },
+    {
+      "symbol": "?OnMouseHover@CToolBarButton@@QAEJIJ@Z",
+      "va": 4542352,
+      "size": 26,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 17,
+          "symbol": "__imp__InvalidateRect@12",
+          "label": "InvalidateRect",
+          "target": 4801984
+        }
+      ],
+      "call_targets": [],
+      "data_targets": [],
+      "verified": true,
+      "name": "ToolBar.OnMouseHover"
+    },
+    {
+      "symbol": "?OnClose@CToolBarButton@@QAEXXZ",
+      "va": 4542384,
+      "size": 24,
+      "mismatched_bytes": [],
+      "iat_targets": [
+        {
+          "offset": 12,
+          "symbol": "__imp__DeleteObject@4",
+          "label": "DeleteObject",
+          "target": 4800724
+        }
+      ],
+      "call_targets": [
+        {
+          "offset": 20,
+          "symbol": "?Default@CWnd@@IAEJXZ",
+          "label": "CWnd::Default",
+          "target": 4557758
+        }
+      ],
+      "data_targets": [],
+      "verified": true,
+      "name": "ToolBar.OnClose"
+    },
+    {
+      "symbol": "?OnCreate@CToolBarButton@@QAEHPAUtagCREATESTRUCTA@@@Z",
+      "va": 4543008,
+      "size": 39,
+      "mismatched_bytes": [],
+      "iat_targets": [],
+      "call_targets": [
+        {
+          "offset": 4,
+          "symbol": "?Default@CWnd@@IAEJXZ",
+          "label": "CWnd::Default",
+          "target": 4557758
+        },
+        {
+          "offset": 22,
+          "symbol": "?RefreshImages@CToolBarButton@@QAEXXZ",
+          "label": "CToolBarButton::RefreshImages",
+          "target": 4542416
+        },
+        {
+          "offset": 29,
+          "symbol": "?PaintBackground@CToolBarButton@@QAEXXZ",
+          "label": "CToolBarButton::PaintBackground",
+          "target": 4542064
+        }
+      ],
+      "data_targets": [],
+      "verified": true,
+      "name": "ToolBar.OnCreate"
     }
   ],
   "failures": []

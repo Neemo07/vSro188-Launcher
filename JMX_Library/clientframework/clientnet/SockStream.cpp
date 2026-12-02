@@ -878,6 +878,13 @@ int32_t CSockStream::OnSessionMessage(CMsg* msg) {
         // delivered (0xA004); CFileTransMgr imports from the still-open IFile
         // and closes it afterwards.
         m_session->AdvanceFileProgress(written);
+        // The launcher's gauge rows previously waited for 0x6902, an opcode the
+        // shipped download server never sends. Feed the same progress from the
+        // bytes actually written to the sink so the rows advance per chunk.
+        if (engine) {
+            engine->NotifyFileProgress(GetSessionID(),
+                                       static_cast<uint32_t>(m_session->GetFileProgress()));
+        }
         msg->FlushReadToWrite();
         if (engine) engine->FreeMsg(msg);
         return 0;

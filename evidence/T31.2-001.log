@@ -1,0 +1,19 @@
+$ python -X utf8 tools\re\verify_match_handlers.py
+(exit 0)
+
+OnSelect        0x444d40  29 bytes  MATCH  fields=1
+OnClose         0x444e20  67 bytes  MATCH  fields=5
+OnSetCursor     0x444a20  21 bytes  MATCH  fields=1
+OnNullBrush     0x444a40  11 bytes  MATCH  fields=1
+OnCreate        0x444b60   8 bytes  MATCH  fields=1
+OnNotifyParent  0x444d00  60 bytes  MATCH  fields=4
+OnMouseMove     0x444b70 124 bytes  MATCH  fields=7
+ToolBar.OnSetCursor 0x454cf0  18 bytes  MATCH  fields=1
+ToolBar.OnClick 0x454f00  17 bytes  MATCH  fields=1
+ToolBar.OnMouseMove 0x454f20  71 bytes  MATCH  fields=2
+ToolBar.OnMouseLeave 0x454f70  26 bytes  MATCH  fields=1
+ToolBar.OnMouseHover 0x454f90  26 bytes  MATCH  fields=1
+ToolBar.OnClose 0x454fb0  24 bytes  MATCH  fields=2
+ToolBar.OnCreate 0x455220  39 bytes  MATCH  fields=3
+compiler: Microsoft (R) 32-bit C/C++ Optimizing Compiler Version 14.00.50727.762 for 80x86
+matched 14/14 functions, 0 failures

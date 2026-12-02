@@ -180,6 +180,8 @@ private:
     void OnMsgDownloadComplete(CMsg* msg, CMassiveMsg* massive);  // 0xA004
     void OnMsgMassiveChunk(CMsg* msg, CMassiveMsg* massive);      // 0x600D
     void OnMsgDownloadProgress(CMsg* msg, CMassiveMsg* massive);  // 0x6902
+    void OnFileProgress(uint32_t sessionId, uint32_t receivedBytes);
+    static void FileProgressThunk(void* context, uint32_t sessionId, uint32_t receivedBytes);
     void OnMsgCertStepA(CMsg* msg, CMassiveMsg* massive);         // 0x2F01
     void OnMsgCertStepB(CMsg* msg, CMassiveMsg* massive);         // 0x2F02
     void OnMsgCaptchaData(CMsg* msg, CMassiveMsg* massive);       // 0x2322

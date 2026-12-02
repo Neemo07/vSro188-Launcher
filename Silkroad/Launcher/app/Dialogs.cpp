@@ -802,27 +802,26 @@ void CDownloadWindow::Reset() {
     ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
 }
 
-void CDownloadWindow::SetProgress(uint8_t overallPercent, const std::string& currentFile,
-                                  uint8_t currentPercent) {
+void CDownloadWindow::SetProgress(uint32_t totalFiles, uint8_t overallPercent,
+                                  const std::string& caption, uint8_t currentPercent) {
     m_overallPercent = overallPercent;
     m_currentPercent = currentPercent;
-    if (!currentFile.empty()) {
-        m_currentFile = currentFile;
+    if (caption != m_currentFile) {
+        m_currentFile = caption;
+        m_file.SetText(caption);
     }
-    m_overall.SetPos(overallPercent);
+    // sub_441060: a lone patch entry feeds the upper gauge with its own
+    // progress; a multi-file patch shows the completed-file percentage.
+    m_overall.SetPos(totalFiles == 1 ? currentPercent : overallPercent);
     m_file.SetPos(currentPercent);
-    m_file.SetText(m_currentFile);
     ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
-}
-
-void CDownloadWindow::SetCurrentFile(const std::string& currentFile) {
-    m_currentFile = currentFile;
-    m_file.SetText(m_currentFile);
 }
 
 void CDownloadWindow::Complete() {
     m_complete = true;
-    m_overall.SetPos(m_overall.Percentage());
+    // The last 0x13F6 is not sent before 0x13F8, so the strip is completed
+    // here: both native gauges read 100 when the manifest is written.
+    m_overall.SetPos(100);
     m_file.SetPos(100);
     ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
 }

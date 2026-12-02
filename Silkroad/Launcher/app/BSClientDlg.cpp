@@ -375,8 +375,10 @@ void CBSClientDlg::OpenLink(uint16_t index) {
     if (it == m_linkUrls.end() || it->second.empty()) {
         return;
     }
-    if (reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open", "IEXPLORE.EXE",
-                                                 it->second.c_str(), nullptr, SW_SHOWNORMAL)) < 32) {
+    // Native launched Internet Explorer explicitly; hand the URL to the shell
+    // so the user's default browser wins instead of a hardcoded engine.
+    if (reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open", it->second.c_str(),
+                                                 nullptr, nullptr, SW_SHOWNORMAL)) < 32) {
         ::MessageBoxA(nullptr, "Explorer Execute ERROR", "Silkroad Online", MB_OK);
     }
 }
@@ -642,9 +644,9 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
                 const auto link = m_linkUrls.find(5);
                 const intptr_t opened = link == m_linkUrls.end()
                     ? 0
-                    : reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open", "IEXPLORE.EXE",
+                    : reinterpret_cast<intptr_t>(ShellExecuteA(nullptr, "open",
                                                               link->second.c_str(), nullptr,
-                                                              SW_SHOWNORMAL));
+                                                              nullptr, SW_SHOWNORMAL));
                 if (opened < 32) {
                     ShowLauncherText("UILM_MSG_FAILED_EXECUTE_EXPLORER", "Silkroad Online", MB_OK);
                 }
@@ -670,22 +672,23 @@ LRESULT CBSClientDlg::OnPatchReset(WPARAM, LPARAM) {
 
 LRESULT CBSClientDlg::OnPatchProgress(WPARAM, LPARAM lParam) {
     const auto* progress = reinterpret_cast<const ClientNetPatchProgress*>(lParam);
-    if (progress == nullptr || m_downloadWindow == nullptr) {
+    if (progress == nullptr || progress->currentFile == nullptr || m_downloadWindow == nullptr) {
         return 0;
     }
-    const std::string current = progress->currentFile != nullptr
-                                    ? std::string(progress->currentFile->fileName)
-                                    : std::string();
-    m_downloadWindow->SetProgress(progress->overallPercent, current, progress->currentFilePercent);
+    // sub_441060 captions the lower gauge with sprintf("%s\\%s", dirPath,
+    // fileName); the bare file name hid the patch directory for nested files.
+    const std::string caption = std::string(progress->currentFile->dirPath) + "\\" +
+                                progress->currentFile->fileName;
+    m_downloadWindow->SetProgress(progress->totalFiles, progress->overallPercent, caption,
+                                  progress->currentFilePercent);
     return 0;
 }
 
 LRESULT CBSClientDlg::OnPatchFile(WPARAM, LPARAM lParam) {
-    const auto* file = reinterpret_cast<const DownloadPatchFile*>(lParam);
-    if (file == nullptr || m_downloadWindow == nullptr) {
-        return 0;
-    }
-    m_downloadWindow->SetCurrentFile(file->fileName);
+    // sub_440380 files the completed entry into the download window's list.
+    // This build builds Replace.pk from the announced patch list instead, so
+    // the 0x13F6 caption is the only UI consumer of the current file.
+    static_cast<void>(lParam);
     return 0;
 }
 
@@ -787,6 +790,7 @@ bool CBSClientDlg::LoadBackground(CDIB& target) const {
 CRect CBSClientDlg::ButtonRect(int32_t id) const {
     switch (id) {
         case ID_LAUNCHER_START:  return CRect(526, 345, 694, 375);
+        case ID_LAUNCHER_HOME:   return CRect(540, 13, 688, 46);
         case ID_LAUNCHER_EXIT:   return CRect(425, 348, 516, 371);
         case ID_LAUNCHER_MOVIE:  return CRect(284, 348, 399, 371);
         case ID_LAUNCHER_OPTION: return CRect(35, 348, 138, 371);

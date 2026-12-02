@@ -89,6 +89,9 @@ int32_t CClientProcess::Start(int32_t /*param1*/, int32_t param2) {
     m_handlers[0xA323u] = &CClientProcess::OnMsgCaptchaAck;
 
     m_identified = 0;
+    if (CNetEngine* engine = m_pNetEngine ? m_pNetEngine : CNetEngine::Global()) {
+        engine->SetFileProgressObserver(&CClientProcess::FileProgressThunk, this);
+    }
     m_timerId = timeSetEvent(
         1666u,
         1000u,
@@ -100,6 +103,9 @@ int32_t CClientProcess::Start(int32_t /*param1*/, int32_t param2) {
 
 // VA: 0x004CE710
 int32_t CClientProcess::Stop() {
+    if (CNetEngine* engine = m_pNetEngine ? m_pNetEngine : CNetEngine::Global()) {
+        engine->SetFileProgressObserver(nullptr, nullptr);
+    }
     if (m_timerId != 0) {
         timeKillEvent(m_timerId);
         m_timerId = 0;
@@ -447,7 +453,7 @@ void CClientProcess::OnMsgServerIdentify(CMsg* msg, CMassiveMsg* massive) {
             if (rc > 0 && m_patch) {
                 const uint32_t total = static_cast<uint32_t>(m_shared->patchFiles.size());
                 m_patch->totalFiles     = total;
-                m_patch->overallPercent = total ? static_cast<uint8_t>(100u / total) : 0;
+                m_patch->overallPercent = 0;
                 m_patch->completedFiles = 0;
                 if (const auto* cur = m_shared->fileTransMgr.PeekCurrent()) {
                     m_patch->currentFile = static_cast<DownloadPatchFile*>(cur->userEntry);
@@ -730,7 +736,33 @@ void CClientProcess::OnMsgDownloadProgress(CMsg* msg, CMassiveMsg* /*massive*/) 
     msg->ReadUInt32(unused);
     msg->ReadUInt32(bytes);
     const uint32_t total       = m_patch->currentFile->sizeBytes;
-    m_patch->currentFilePercent = total ? static_cast<uint8_t>((100u * bytes) / total) : 0;
+    m_patch->currentFilePercent =
+        total ? static_cast<uint8_t>((static_cast<uint64_t>(bytes) * 100u) / total) : 0;
+    PostClientNotify(0x13F6u, 0, reinterpret_cast<LPARAM>(m_patch));
+}
+
+// The network thread calls this after each 0x1001 chunk. Only one 0x13F6 is
+// posted per whole percent so a multi-megabyte file does not flood the UI queue.
+void CClientProcess::FileProgressThunk(void* context, uint32_t sessionId, uint32_t receivedBytes) {
+    static_cast<CClientProcess*>(context)->OnFileProgress(sessionId, receivedBytes);
+}
+
+void CClientProcess::OnFileProgress(uint32_t /*sessionId*/, uint32_t receivedBytes) {
+    if (!m_patch || !m_patch->active || !m_patch->currentFile) {
+        return;
+    }
+    const uint32_t total = m_patch->currentFile->sizeBytes;
+    if (total == 0) {
+        return;
+    }
+    uint64_t percent = (static_cast<uint64_t>(receivedBytes) * 100u) / total;
+    if (percent > 100u) {
+        percent = 100u;
+    }
+    if (static_cast<uint8_t>(percent) == m_patch->currentFilePercent) {
+        return;
+    }
+    m_patch->currentFilePercent = static_cast<uint8_t>(percent);
     PostClientNotify(0x13F6u, 0, reinterpret_cast<LPARAM>(m_patch));
 }
 

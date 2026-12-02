@@ -31,3 +31,4 @@ replacer_args.txt
 CMakeUserPresets.json
 __pycache__/
 *.pyc
+*.pdb

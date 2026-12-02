@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (101/101 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-01 20:31:51Z
+**Progress: [###################-] 99% proven** (105/106 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 00:24:47Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -35,6 +35,7 @@
 | Phase 28: headline-row hover and the asset inventory | 3 | 3 | 100% |
 | Phase 29: byte-exact native matching lane (MSVC 8.0) | 3 | 3 | 100% |
 | Phase 30: call-target validation and the rest of the message map | 3 | 3 | 100% |
+| Phase 31: reported progress gauges, the closed matching lane and the spec audit | 4 | 5 | 80% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -219,3 +220,8 @@
 - [2026-12-01 20:27:01Z] FAILED T30.3: `powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\ImPro\AppData\Local\Temp\opencode\phase30_gate.ps1` exit 1 -> evidence/T30.3-001.log
 - [2026-12-01 20:30:40Z] DONE T30.3 Prove the sweep and publish | evidence: run
 - [2026-12-01 20:31:51Z] HANDOFF written
+- [2026-12-02 00:04:39Z] FAILED T31.1: `python -X utf8 tools\re\verify_download.py && python -X utf8 tools\re\verify_dialogs.py` exit 1 -> evidence/T31.1-001.log
+- [2026-12-02 00:09:40Z] DONE T31.1 Fix the reported download gauges and drop the IE launch | evidence: run
+- [2026-12-02 00:10:08Z] DONE T31.2 Close the matching lane with `0x444E20` and `CToolBarButton` | evidence: run
+- [2026-12-02 00:10:22Z] DONE T31.3 Prove all 66 launcher spec rows | evidence: run
+- [2026-12-02 00:11:41Z] DONE T31.4 Refresh the docs, rebuild and publish | evidence: run

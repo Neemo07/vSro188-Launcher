@@ -138,9 +138,10 @@ public:
     // sub_43E740 / 0x13F5: reveal both gauges and clear them.
     void Reset();
     // sub_43E750 / 0x13F6: overall gauge plus the file gauge and its caption.
-    void SetProgress(uint8_t overallPercent, const std::string& currentFile, uint8_t currentPercent);
-    // sub_440380 / 0x13F7: name of the file currently being transferred.
-    void SetCurrentFile(const std::string& currentFile);
+    // sub_441060 drives the upper gauge from the current file when the patch
+    // holds exactly one entry, and captions the lower one "dirPath\fileName".
+    void SetProgress(uint32_t totalFiles, uint8_t overallPercent, const std::string& caption,
+                     uint8_t currentPercent);
     // sub_43F9A0 / 0x13F8: all patch files received.
     void Complete();
 

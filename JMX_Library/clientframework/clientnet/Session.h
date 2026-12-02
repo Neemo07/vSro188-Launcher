@@ -61,6 +61,8 @@ public:
     [[nodiscard]] uint32_t     GetSessionID() const noexcept { return m_sessionId; }
     [[nodiscard]] CSockStream* GetStream() const noexcept { return m_stream; }
     [[nodiscard]] IFile*       GetActiveFile() const noexcept { return m_activeFile; }
+    // Cumulative bytes accepted by the active sink, seek offset included.
+    [[nodiscard]] size_t       GetFileProgress() const noexcept { return m_fileProgress; }
     void                       SetEventMask(uint32_t mask) noexcept { m_eventMask = mask; }
     [[nodiscard]] uint32_t     GetEventMask() const noexcept { return m_eventMask; }
     void                       SetRawMode(bool raw) noexcept { m_rawMode = raw; }

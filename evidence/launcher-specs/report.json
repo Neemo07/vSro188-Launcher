@@ -1,0 +1,1006 @@
+{
+  "fixture": "tools\\re\\fixtures\\refresources.txt",
+  "summary": {
+    "rows": 66,
+    "applied": 42,
+    "superseded": 20,
+    "inert": 3,
+    "retired": 1,
+    "failures": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "spec": [
+        0,
+        0,
+        700,
+        419
+      ],
+      "disposition": "applied",
+      "detail": "window origin comes from the 0,0 dialog template",
+      "checked": [
+        700,
+        419
+      ]
+    },
+    {
+      "id": 2,
+      "spec": [
+        0,
+        376,
+        700,
+        43
+      ],
+      "disposition": "applied",
+      "detail": "(0, 376, 700, 43)",
+      "checked": [
+        0,
+        376,
+        700,
+        43
+      ]
+    },
+    {
+      "id": 3,
+      "spec": [
+        15,
+        99,
+        332,
+        231
+      ],
+      "disposition": "applied",
+      "detail": "(15, 99, 332, 231)",
+      "checked": [
+        15,
+        99,
+        332,
+        231
+      ]
+    },
+    {
+      "id": 4,
+      "spec": [
+        313,
+        23,
+        18,
+        226
+      ],
+      "disposition": "applied",
+      "detail": "native keeps the 313,23 origin but takes the extent from scroll_back.dat via GetObjectA in sub_444600; the spec-4 height 226 is the slot",
+      "checked": [
+        313,
+        23,
+        18,
+        194
+      ]
+    },
+    {
+      "id": 5,
+      "spec": [
+        17,
+        21,
+        332,
+        17
+      ],
+      "disposition": "applied",
+      "detail": "(17, 21, 332, 17)",
+      "checked": [
+        17,
+        21,
+        332,
+        17
+      ]
+    },
+    {
+      "id": 6,
+      "spec": [
+        15,
+        99,
+        332,
+        231
+      ],
+      "disposition": "applied",
+      "detail": "(15, 99, 332, 231)",
+      "checked": [
+        15,
+        99,
+        332,
+        231
+      ]
+    },
+    {
+      "id": 7,
+      "spec": [
+        6,
+        6,
+        688,
+        13
+      ],
+      "disposition": "applied",
+      "detail": "(6, 6, 688, 13)",
+      "checked": [
+        6,
+        6,
+        688,
+        13
+      ]
+    },
+    {
+      "id": 8,
+      "spec": [
+        6,
+        24,
+        688,
+        13
+      ],
+      "disposition": "applied",
+      "detail": "(6, 24, 688, 13)",
+      "checked": [
+        6,
+        24,
+        688,
+        13
+      ]
+    },
+    {
+      "id": 9,
+      "spec": [
+        384,
+        99,
+        274,
+        121
+      ],
+      "disposition": "applied",
+      "detail": "(384, 99, 274, 121)",
+      "checked": [
+        384,
+        99,
+        274,
+        121
+      ]
+    },
+    {
+      "id": 10,
+      "spec": [
+        218,
+        22,
+        18,
+        246
+      ],
+      "disposition": "inert",
+      "detail": "sub_452770 creates the scrollbar at the spec-10 origin, then hides it; the 121 px list shows five rows and never scrolls.",
+      "checked": null
+    },
+    {
+      "id": 11,
+      "spec": [
+        3,
+        50,
+        252,
+        24
+      ],
+      "disposition": "applied",
+      "detail": "(3, 50, 252, 24)",
+      "checked": [
+        3,
+        50,
+        252,
+        24
+      ]
+    },
+    {
+      "id": 12,
+      "spec": [
+        505,
+        70,
+        180,
+        17
+      ],
+      "disposition": "retired",
+      "detail": "CToolBarManager (sub_455900) creates the IE start-page banner here; its click handler (sub_4554C0) writes the IE Start Page registry. Web links now go to the system default browser, so the banner is dropped.",
+      "checked": null
+    },
+    {
+      "id": 1000,
+      "spec": [
+        540,
+        13,
+        148,
+        33
+      ],
+      "disposition": "applied",
+      "detail": "(540, 13, 148, 33)",
+      "checked": [
+        540,
+        13,
+        148,
+        33
+      ]
+    },
+    {
+      "id": 1001,
+      "spec": [
+        35,
+        348,
+        103,
+        23
+      ],
+      "disposition": "applied",
+      "detail": "(35, 348, 103, 23)",
+      "checked": [
+        35,
+        348,
+        103,
+        23
+      ]
+    },
+    {
+      "id": 1002,
+      "spec": [
+        155,
+        348,
+        115,
+        23
+      ],
+      "disposition": "applied",
+      "detail": "(155, 348, 115, 23)",
+      "checked": [
+        155,
+        348,
+        115,
+        23
+      ]
+    },
+    {
+      "id": 1003,
+      "spec": [
+        284,
+        348,
+        115,
+        23
+      ],
+      "disposition": "applied",
+      "detail": "(284, 348, 115, 23)",
+      "checked": [
+        284,
+        348,
+        115,
+        23
+      ]
+    },
+    {
+      "id": 1004,
+      "spec": [
+        425,
+        348,
+        91,
+        23
+      ],
+      "disposition": "applied",
+      "detail": "(425, 348, 91, 23)",
+      "checked": [
+        425,
+        348,
+        91,
+        23
+      ]
+    },
+    {
+      "id": 1005,
+      "spec": [
+        526,
+        345,
+        168,
+        30
+      ],
+      "disposition": "applied",
+      "detail": "(526, 345, 168, 30)",
+      "checked": [
+        526,
+        345,
+        168,
+        30
+      ]
+    },
+    {
+      "id": 1006,
+      "spec": [
+        313,
+        1,
+        18,
+        21
+      ],
+      "disposition": "inert",
+      "detail": "sub_44D200 resolves the rect, discards it, and calls sub_44CD00, which creates the article scrollbar at id 1005.",
+      "checked": null
+    },
+    {
+      "id": 1007,
+      "spec": [
+        75,
+        143,
+        199,
+        160
+      ],
+      "disposition": "superseded",
+      "detail": "resolution spinner -> spec 1100 combo",
+      "checked": null
+    },
+    {
+      "id": 1008,
+      "spec": [
+        75,
+        182,
+        199,
+        80
+      ],
+      "disposition": "superseded",
+      "detail": "graphic-quality spinner -> specs 1102/1103/1104/1105",
+      "checked": null
+    },
+    {
+      "id": 1009,
+      "spec": [
+        75,
+        221,
+        199,
+        100
+      ],
+      "disposition": "superseded",
+      "detail": "brightness spinner -> spec 1101 combo",
+      "checked": null
+    },
+    {
+      "id": 1010,
+      "spec": [
+        75,
+        302,
+        20,
+        20
+      ],
+      "disposition": "superseded",
+      "detail": "sound-on box -> spec 1107",
+      "checked": null
+    },
+    {
+      "id": 1011,
+      "spec": [
+        135,
+        302,
+        20,
+        20
+      ],
+      "disposition": "superseded",
+      "detail": "sound-off box -> spec 1108",
+      "checked": null
+    },
+    {
+      "id": 1012,
+      "spec": [
+        215,
+        293,
+        56,
+        29
+      ],
+      "disposition": "superseded",
+      "detail": "option confirm -> spec 1109",
+      "checked": null
+    },
+    {
+      "id": 1016,
+      "spec": [
+        390,
+        17,
+        144,
+        22
+      ],
+      "disposition": "superseded",
+      "detail": "division select -> spec 9 window",
+      "checked": null
+    },
+    {
+      "id": 1017,
+      "spec": [
+        177,
+        251,
+        50,
+        22
+      ],
+      "disposition": "superseded",
+      "detail": "division select OK -> spec 11 row click",
+      "checked": null
+    },
+    {
+      "id": 1018,
+      "spec": [
+        75,
+        259,
+        199,
+        100
+      ],
+      "disposition": "superseded",
+      "detail": "language combo -> spec 1106",
+      "checked": null
+    },
+    {
+      "id": 1100,
+      "spec": [
+        32,
+        150,
+        112,
+        220
+      ],
+      "disposition": "applied",
+      "detail": "(32, 150, 112, 220)",
+      "checked": [
+        32,
+        150,
+        112,
+        220
+      ]
+    },
+    {
+      "id": 1101,
+      "spec": [
+        182,
+        150,
+        112,
+        120
+      ],
+      "disposition": "applied",
+      "detail": "(182, 150, 112, 120)",
+      "checked": [
+        182,
+        150,
+        112,
+        120
+      ]
+    },
+    {
+      "id": 1102,
+      "spec": [
+        32,
+        182,
+        20,
+        20
+      ],
+      "disposition": "applied",
+      "detail": "(32, 182, 20, 20)",
+      "checked": [
+        32,
+        182,
+        20,
+        20
+      ]
+    },
+    {
+      "id": 1103,
+      "spec": [
+        182,
+        182,
+        20,
+        20
+      ],
+      "disposition": "applied",
+      "detail": "(182, 182, 20, 20)",
+      "checked": [
+        182,
+        182,
+        20,
+        20
+      ]
+    },
+    {
+      "id": 1104,
+      "spec": [
+        32,
+        204,
+        112,
+        120
+      ],
+      "disposition": "applied",
+      "detail": "(32, 204, 112, 120)",
+      "checked": [
+        32,
+        204,
+        112,
+        120
+      ]
+    },
+    {
+      "id": 1105,
+      "spec": [
+        182,
+        204,
+        112,
+        120
+      ],
+      "disposition": "applied",
+      "detail": "(182, 204, 112, 120)",
+      "checked": [
+        182,
+        204,
+        112,
+        120
+      ]
+    },
+    {
+      "id": 1106,
+      "spec": [
+        32,
+        254,
+        112,
+        20
+      ],
+      "disposition": "applied",
+      "detail": "(32, 254, 112, 20)",
+      "checked": [
+        32,
+        254,
+        112,
+        20
+      ]
+    },
+    {
+      "id": 1107,
+      "spec": [
+        182,
+        257,
+        20,
+        20
+      ],
+      "disposition": "applied",
+      "detail": "(182, 257, 20, 20)",
+      "checked": [
+        182,
+        257,
+        20,
+        20
+      ]
+    },
+    {
+      "id": 1108,
+      "spec": [
+        242,
+        257,
+        20,
+        20
+      ],
+      "disposition": "applied",
+      "detail": "(242, 257, 20, 20)",
+      "checked": [
+        242,
+        257,
+        20,
+        20
+      ]
+    },
+    {
+      "id": 1109,
+      "spec": [
+        146,
+        291,
+        56,
+        29
+      ],
+      "disposition": "applied",
+      "detail": "(146, 291, 56, 29)",
+      "checked": [
+        146,
+        291,
+        56,
+        29
+      ]
+    },
+    {
+      "id": 2000,
+      "spec": [
+        76,
+        129,
+        144,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "resolution label -> spec 2100",
+      "checked": null
+    },
+    {
+      "id": 2001,
+      "spec": [
+        77,
+        168,
+        144,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "graphic-quality label -> specs 2102/2103",
+      "checked": null
+    },
+    {
+      "id": 2002,
+      "spec": [
+        77,
+        206,
+        144,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "brightness label -> spec 2101",
+      "checked": null
+    },
+    {
+      "id": 2003,
+      "spec": [
+        77,
+        285,
+        144,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "sound label -> spec 2105",
+      "checked": null
+    },
+    {
+      "id": 2004,
+      "spec": [
+        100,
+        307,
+        32,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "sound-on label -> spec 2106",
+      "checked": null
+    },
+    {
+      "id": 2005,
+      "spec": [
+        160,
+        307,
+        32,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "sound-off label -> spec 2107",
+      "checked": null
+    },
+    {
+      "id": 2007,
+      "spec": [
+        36,
+        29,
+        114,
+        25
+      ],
+      "disposition": "applied",
+      "detail": "(36, 29, 114, 25)",
+      "checked": [
+        36,
+        29,
+        114,
+        25
+      ]
+    },
+    {
+      "id": 2008,
+      "spec": [
+        157,
+        29,
+        29,
+        25
+      ],
+      "disposition": "applied",
+      "detail": "(157, 29, 29, 25)",
+      "checked": [
+        157,
+        29,
+        29,
+        25
+      ]
+    },
+    {
+      "id": 2009,
+      "spec": [
+        211,
+        29,
+        34,
+        25
+      ],
+      "disposition": "applied",
+      "detail": "(211, 29, 34, 25)",
+      "checked": [
+        211,
+        29,
+        34,
+        25
+      ]
+    },
+    {
+      "id": 2010,
+      "spec": [
+        12,
+        256,
+        85,
+        16
+      ],
+      "disposition": "inert",
+      "detail": "sub_452C50 draws the selected-division line at y=256 in a 121 px window; the row is clipped away.",
+      "checked": null
+    },
+    {
+      "id": 2011,
+      "spec": [
+        36,
+        0,
+        0,
+        0
+      ],
+      "disposition": "applied",
+      "detail": "(36, 0, 0, 0)",
+      "checked": [
+        36
+      ]
+    },
+    {
+      "id": 2012,
+      "spec": [
+        136,
+        0,
+        186,
+        0
+      ],
+      "disposition": "applied",
+      "detail": "(136, 0, 186, 0)",
+      "checked": [
+        136,
+        186
+      ]
+    },
+    {
+      "id": 2013,
+      "spec": [
+        211,
+        0,
+        0,
+        0
+      ],
+      "disposition": "applied",
+      "detail": "(211, 0, 0, 0)",
+      "checked": [
+        211
+      ]
+    },
+    {
+      "id": 2014,
+      "spec": [
+        90,
+        256,
+        0,
+        16
+      ],
+      "disposition": "superseded",
+      "detail": "selected-division name -> division_select.dat overlay",
+      "checked": null
+    },
+    {
+      "id": 2015,
+      "spec": [
+        77,
+        246,
+        144,
+        12
+      ],
+      "disposition": "superseded",
+      "detail": "language label -> spec 2104",
+      "checked": null
+    },
+    {
+      "id": 2100,
+      "spec": [
+        33,
+        136,
+        129,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(33, 136, 129, 14)",
+      "checked": [
+        33,
+        136,
+        129,
+        14
+      ]
+    },
+    {
+      "id": 2101,
+      "spec": [
+        183,
+        136,
+        129,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(183, 136, 129, 14)",
+      "checked": [
+        183,
+        136,
+        129,
+        14
+      ]
+    },
+    {
+      "id": 2102,
+      "spec": [
+        55,
+        187,
+        129,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(55, 187, 129, 14)",
+      "checked": [
+        55,
+        187,
+        129,
+        14
+      ]
+    },
+    {
+      "id": 2103,
+      "spec": [
+        205,
+        187,
+        129,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(205, 187, 129, 14)",
+      "checked": [
+        205,
+        187,
+        129,
+        14
+      ]
+    },
+    {
+      "id": 2104,
+      "spec": [
+        33,
+        239,
+        129,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(33, 239, 129, 14)",
+      "checked": [
+        33,
+        239,
+        129,
+        14
+      ]
+    },
+    {
+      "id": 2105,
+      "spec": [
+        184,
+        240,
+        129,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(184, 240, 129, 14)",
+      "checked": [
+        184,
+        240,
+        129,
+        14
+      ]
+    },
+    {
+      "id": 2106,
+      "spec": [
+        207,
+        262,
+        32,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(207, 262, 32, 14)",
+      "checked": [
+        207,
+        262,
+        32,
+        14
+      ]
+    },
+    {
+      "id": 2107,
+      "spec": [
+        267,
+        262,
+        32,
+        14
+      ],
+      "disposition": "applied",
+      "detail": "(267, 262, 32, 14)",
+      "checked": [
+        267,
+        262,
+        32,
+        14
+      ]
+    },
+    {
+      "id": 3000,
+      "spec": [
+        66,
+        53,
+        196,
+        20
+      ],
+      "disposition": "superseded",
+      "detail": "resolution group box -> config_box.dat at spec 1100",
+      "checked": null
+    },
+    {
+      "id": 3001,
+      "spec": [
+        66,
+        101,
+        196,
+        20
+      ],
+      "disposition": "superseded",
+      "detail": "graphic-quality group box -> config_box.dat at specs 1104/1105",
+      "checked": null
+    },
+    {
+      "id": 3002,
+      "spec": [
+        66,
+        145,
+        196,
+        20
+      ],
+      "disposition": "superseded",
+      "detail": "brightness group box -> config_box.dat at spec 1101",
+      "checked": null
+    },
+    {
+      "id": 3003,
+      "spec": [
+        526,
+        345,
+        168,
+        31
+      ],
+      "disposition": "applied",
+      "detail": "(526, 345, 168, 31)",
+      "checked": [
+        526,
+        345,
+        168,
+        31
+      ]
+    },
+    {
+      "id": 3004,
+      "spec": [
+        0,
+        0,
+        332,
+        23
+      ],
+      "disposition": "applied",
+      "detail": "(0, 0, 332, 23)",
+      "checked": [
+        0,
+        0,
+        332,
+        23
+      ]
+    }
+  ],
+  "failures": []
+}

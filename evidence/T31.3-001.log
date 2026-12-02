@@ -1,0 +1,5 @@
+$ python -X utf8 tools\re\verify_launcher_specs.py
+(exit 0)
+
+rows=66 applied=42 superseded=20 inert=3 retired=1
+launcher spec coverage OK
