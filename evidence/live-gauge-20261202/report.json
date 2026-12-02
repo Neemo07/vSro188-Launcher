@@ -1,0 +1,37 @@
+{
+  "captured_at": "2026-12-02T04:09:25+02:00",
+  "client": "C:\\Users\\ImPro\\Downloads\\Client",
+  "launcher_sha256": "1797990CC2ADC54EBD969EEA30588F894B861CEE14969305FA6C58A786D72CE2",
+  "source": "C:\\Users\\ImPro\\Downloads\\Compressed\\Server Files\\download_files\\9_22",
+  "svt_before": 1,
+  "svt_after_helper": 3,
+  "svt_restored": 2,
+  "frames": 37,
+  "launcher_exit_seconds": 1.701,
+  "selected_frame": {
+    "seconds": 0.958,
+    "percent_caption": "12%",
+    "file_caption": "Music\\EasternEurope_Field.ogg",
+    "percent_columns": 90,
+    "file_columns": 666,
+    "white_pixels": 729
+  },
+  "artifacts": {
+    "strip.bmp": {
+      "width": 700,
+      "height": 43,
+      "size": 90354,
+      "sha256": "E10A75C00AB0AF4DBCCDE5239690E37287FAE58810517EAD6DD4DD0B491BDB34"
+    },
+    "strip.png": {
+      "scale": 2,
+      "size": 40688,
+      "sha256": "C6A4455127A837B7EFC0ED6F6A83EB0DADCAFC915525F1B247D26A59BEE173FE"
+    }
+  },
+  "notes": [
+    "Real version-1 client start against the running gateway; the helper rewrote SV.T to 3 and the probe restored 2.",
+    "The first frames after the strip window appeared still showed the parent scene before the strip painted; the selected frame has both captions and the gauge gradient.",
+    "Both gauges paint gauge.dat over the black cell; the right-hand black remainder is visible on both rows."
+  ]
+}

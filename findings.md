@@ -1486,9 +1486,11 @@ two versions, so no content changed.
 The client was put back to version 2 by writing `encode_svt(2)` padded to the
 native 1024-byte entry through `tools/pk2/pk2io.py` (`reopen(True)`, `write`,
 `Update`); `Launcher\refresources.txt` still reads 3626 bytes and
-`Launcher\reflinkurl.txt` 306. All 60 version-2 payloads were then decoded from
-`download_files\9_22` in memory and matched the deployed client byte for byte
-(`rows=60 checked=60 missing=0 mismatch=0 decoded=34.4MB svt=2`). The real
+`Launcher\reflinkurl.txt` 306. All 62 version-2 transfer payloads were then
+decoded from `download_files\9_22` in memory and matched the deployed client
+byte for byte, including `media\sv.t` against the 12-byte prefix of the
+1024-byte `SV.T` entry (`rows=63 checked=63 missing=0 mismatch=0 decoded=34.4MB
+svt=2`; `media\sv.t.v5` is not a version-2 payload). The real
 `verify_patch_transfer.py --final` was not re-run: the gateway advertises
 version 3 and `Patch_Internal` holds only the two version-3 files, so a
 controlled version-2 transfer needs the version-3 rows removed and the services
@@ -1503,3 +1505,45 @@ rewrote `silkcfg.dat` to `... 02 02 01 ...`; the protected 23-byte blob is
 `03 00 00 00 01 00 00 00 00 05 00 00 00 04 00 00 02 02 00 01 00 02 01`
 (sha256 `B0D83206...121D08`) and was restored. Do not start the launcher against
 this server state until the version-3 rows are reconciled.
+
+### Homepage button and the black patch strip (phase 31 follow-up)
+
+The missing HOME button was a reconstruction bug, not a missing asset. Native
+`sub_4346C0` hides only the START button (`this+468`), loads
+`homepage_1/2/3.dat` into `this+820` and never hides HOME. The reconstructed
+`ConfigureButtons()` added `spec.id == ID_LAUNCHER_HOME ? SW_HIDE : SW_SHOW`; it
+now shows every configured button. The constructor `sub_439670` stores
+`byte_4BAF66 = rand() % 3`, and `sub_4346C0` maps `0/1/else` to
+`homepage_1/2/3.dat`; the reconstruction reuses the same random byte as the
+scene background, so `bg_2.dat` pairs with `homepage_2.dat` exactly as native
+does.
+
+The black gauges had a concrete trigger. Patch start calls the container hook
+(`CBSClientDlg::ConnectGateway` -> `m_files->CloseContainer()`), and
+`CDownloadWindow` was created afterwards with direct `IFileManager` reads for
+`bitmap_g.dat` and both `gauge.dat` copies. With Media.pk2 closed, those reads
+fail and the strip paints its black fallback while the captions still render.
+Native never reopens the pack: `sub_438DB0` preloads `bitmap_g.dat`,
+`homepage_1/2/3.dat` and `gauge.dat`, and `sub_437030` serves every loader from
+that path-keyed cache. `kLauncherAssets` now preloads those four names, and
+`CDownloadWindow` resolves the strip plate and both gauges through
+`CBSClientDlg::CachedAsset` before falling back to a direct read.
+
+`verify_download.py` grew two gates for this: it finds control 1001, requires it
+visible at `(540, 13, 148, 33)`, captures it and demands frame 0 of the
+background-matched `homepage_N.dat` (0 mismatched pixels), and it statically
+rejects direct `LoadAsset` calls for `bitmap_g.dat`/`gauge.dat` or a launcher
+cache without those assets. The run used `bg_2.dat` / `homepage_2.dat` and still
+reported the strip frames `8/6`, `283/350`, `240` and `627`.
+
+Live proof (evidence/live-gauge-20261202): a real client start at version 1
+fetched the served payloads and the strip was sampled every 6 ms. The helper
+rewrote `SV.T` to 3 and the probe restored 2. Of 37 frames, the selected frame
+at 0.958 s shows the overall gauge at `12%` with the black remainder on the
+right, and the file gauge almost full for `Music\EasternEurope_Field.ogg`, with
+both captions drawn (`strip.bmp` / `strip.png`, report.json). Both gauges paint
+the `gauge.dat` gradient over the black cell, so the strip no longer falls back
+to black. The first frames after the `#32770` strip window appears still show
+the parent scene before the strip paints; an early capture read 497/483 from
+that unpainted surface and was not a gauge measurement.
+

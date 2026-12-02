@@ -183,6 +183,20 @@ bool LoadFrameAsset(IFileManager* files, const char* name, CDIB& target, uint32_
            target.LoadFrameFromMemory(bytes.data(), bytes.size(), frame, frames);
 }
 
+// Native sub_438DB0 preloads bitmap_g.dat and gauge.dat and sub_437030 serves
+// them from that path-keyed cache. CDownloadWindow appears while the patch
+// rewrites the pack, so it must not read them through IFileManager again.
+bool LoadCachedAsset(IFileManager* files, const char* name, CDIB& target) {
+    if (CBSClientDlg* launcher = CBSClientDlg::Instance()) {
+        const auto* bytes = launcher->CachedAsset(name);
+        if (bytes != nullptr && !bytes->empty() &&
+            target.LoadFromMemory(bytes->data(), bytes->size())) {
+            return true;
+        }
+    }
+    return LoadAsset(files, name, target);
+}
+
 void AddStrings(CImgComboBox& combo, const std::vector<std::string>& values) {
     for (const auto& value : values) {
         ::SendMessageA(combo.GetSafeHwnd(), CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(value.c_str()));
@@ -735,7 +749,7 @@ BOOL CDownloadWindow::OnInitDialog() {
     IFileManager* files = CBSClientDlg::Instance() != nullptr
                               ? CBSClientDlg::Instance()->Files()
                               : nullptr;
-    LoadAsset(files, "bitmap_g.dat", m_background);
+    LoadCachedAsset(files, "bitmap_g.dat", m_background);
     CreateGauges();
     m_overall.ShowWindow(SW_HIDE);
     m_file.ShowWindow(SW_HIDE);
@@ -748,9 +762,9 @@ void CDownloadWindow::CreateGauges() {
                               ? CBSClientDlg::Instance()->Files()
                               : nullptr;
     CDIB percentGauge;
-    LoadAsset(files, "gauge.dat", percentGauge);
+    LoadCachedAsset(files, "gauge.dat", percentGauge);
     CDIB fileGauge;
-    LoadAsset(files, "gauge.dat", fileGauge);
+    LoadCachedAsset(files, "gauge.dat", fileGauge);
 
     m_overall.Create(nullptr, nullptr, WS_CHILD, CRect(kSpecGaugePercent.left, kSpecGaugePercent.top, 0, 0),
                      this, kIdProgressPercent);

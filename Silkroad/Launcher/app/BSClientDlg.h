@@ -27,6 +27,10 @@ public:
     [[nodiscard]] IFileManager* Files() const noexcept { return m_files; }
     void SetFiles(IFileManager* files) noexcept { m_files = files; }
 
+    // Native sub_438DB0 preloads the launcher bitmaps and sub_437030 serves
+    // them from that cache. Dialogs created during a patch must use this.
+    [[nodiscard]] const std::vector<std::byte>* CachedAsset(const char* name) const;
+
     void RefreshAssets();
 
 protected:
@@ -84,7 +88,6 @@ private:
     void OpenLink(uint16_t index);
     bool DetectOtherClient();
     bool LaunchClient(uint32_t& lastError);
-    const std::vector<std::byte>* Asset(const char* name) const;
     bool LoadDib(CDIB& target, const char* name) const;
     bool LoadBackground(CDIB& target) const;
     CRect ButtonRect(int32_t id) const;

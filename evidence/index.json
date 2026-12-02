@@ -1233,6 +1233,17 @@
       "exit": 0,
       "log": "evidence/T31.4-001.log",
       "out_sha": "1f1c9df57e1a6c3f"
+    },
+    {
+      "task": "T31.6",
+      "n": 1,
+      "ts": "2026-12-02 02:12:05Z",
+      "git": "cfbeb95",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_download.py",
+      "exit": 0,
+      "log": "evidence/T31.6-001.log",
+      "out_sha": "6fbd34beb88a01c8"
     }
   ],
   "blocked": {}

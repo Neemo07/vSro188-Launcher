@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (105/106 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 00:27:12Z
+**Progress: [###################-] 99% proven** (106/107 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 02:12:21Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -35,7 +35,7 @@
 | Phase 28: headline-row hover and the asset inventory | 3 | 3 | 100% |
 | Phase 29: byte-exact native matching lane (MSVC 8.0) | 3 | 3 | 100% |
 | Phase 30: call-target validation and the rest of the message map | 3 | 3 | 100% |
-| Phase 31: reported progress gauges, the closed matching lane and the spec audit | 4 | 5 | 80% |
+| Phase 31: reported progress gauges, the closed matching lane and the spec audit | 5 | 6 | 83% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -226,3 +226,5 @@
 - [2026-12-02 00:10:22Z] DONE T31.3 Prove all 66 launcher spec rows | evidence: run
 - [2026-12-02 00:11:41Z] DONE T31.4 Refresh the docs, rebuild and publish | evidence: run
 - [2026-12-02 00:27:12Z] HANDOFF written
+- [2026-12-02 01:42:55Z] START T31.6 Restore the homepage button and feed the patch strip from the startup cache
+- [2026-12-02 02:12:05Z] DONE T31.6 Restore the homepage button and feed the patch strip from the startup cache | evidence: run

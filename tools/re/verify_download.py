@@ -10,6 +10,8 @@ the native patch notifications and asserts:
   spec 2006 (590, 49, 80, 12)
 * patch.dat only covers spec 3003 (526, 345, 168, 31) once 0x13F5 sets the
   patch state to 2
+* the homepage button (1001) stays visible at (540, 13, 148, 33) and paints the
+  homepage variant selected by the same rand()%3 as the scene background
 
 The pixel checks compare the captured client against every bg_*.dat variant
 from Media.pk2, so they do not depend on the random background choice.
@@ -35,6 +37,7 @@ GAUGE_FILE = (339, 555, 688, 13)
 VERSION_RECT = (590, 49, 80, 12)
 PATCH_RECT = (526, 345, 168, 31)
 BACKGROUNDS = ("bg_1.dat", "bg_2.dat", "bg_3.dat")
+HOMEPAGES = ("homepage_1.dat", "homepage_2.dat", "homepage_3.dat")
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
@@ -213,7 +216,7 @@ def load_assets() -> dict[str, tuple[tuple[int, int, bytes], bytes]]:
 
     assets: dict[str, tuple[tuple[int, int, bytes], bytes]] = {}
     with Pk2(CLIENT / "Media.pk2", CLIENT / "GFXFileManager.dll") as pk2:
-        for name in BACKGROUNDS + ("patch.dat",):
+        for name in BACKGROUNDS + HOMEPAGES + ("patch.dat",):
             data = pk2.read("launcher\\" + name)
             if data is None:
                 raise RuntimeError(f"Media.pk2 has no launcher\\{name}")
@@ -232,6 +235,24 @@ def match_score(pixels: bytes, background: bytes, width: int = 700, height: int 
                           abs(pixels[offset + 1] - background[source + 1]) +
                           abs(pixels[offset] - background[source + 2]))
             if difference > 9:
+                bad += 1
+    return bad
+
+
+def frame_mismatch(pixels: bytes, rgb: bytes, source_width: int, frame: int,
+                   width: int, height: int) -> int:
+    """Count pixels where a 32bpp capture differs from one RGB frame."""
+    bad = 0
+    left = frame * width
+    for y in range(height):
+        row = rgb[y * source_width * 3:(y + 1) * source_width * 3]
+        for x in range(width):
+            offset = (y * width + x) * 4
+            source = (left + x) * 3
+            difference = (abs(pixels[offset + 2] - row[source]) +
+                          abs(pixels[offset + 1] - row[source + 1]) +
+                          abs(pixels[offset] - row[source + 2]))
+            if difference > 24:
                 bad += 1
     return bad
 
@@ -395,7 +416,16 @@ def check_source_guards(failures: list[str]) -> None:
                 failures.append(f"complete path lost {needle}")
     if "totalFiles == 1 ? currentPercent : overallPercent" not in dialogs:
         failures.append("single-file gauge-A rule is missing")
+    if 'LoadCachedAsset(files, "bitmap_g.dat"' not in dialogs:
+        failures.append("patch strip bypasses the startup asset cache")
+    if 'LoadCachedAsset(files, "gauge.dat"' not in dialogs:
+        failures.append("gauge loads bypass the startup asset cache")
     dlg = (ROOT / "Silkroad" / "Launcher" / "app" / "BSClientDlg.cpp").read_text(encoding="utf-8")
+    for asset in ('"bitmap_g.dat"', '"homepage_1.dat"', '"homepage_2.dat"', '"homepage_3.dat"'):
+        if asset not in dlg:
+            failures.append(f"launcher cache lost {asset}")
+    if "m_files->CloseContainer()" not in dlg:
+        failures.append("patch start no longer releases Media.pk2 (cache guard stale)")
     if "IEXPLORE" in dlg:
         failures.append("BSClientDlg still hardcodes IEXPLORE")
 
@@ -411,8 +441,13 @@ def main() -> int:
     process = None
     remote = None
     try:
-        time.sleep(4.5)
-        hwnd = main_window(proc.pid)
+        deadline = time.time() + 20.0
+        hwnd = None
+        while time.time() < deadline:
+            hwnd = main_window(proc.pid)
+            if hwnd is not None:
+                break
+            time.sleep(0.2)
         if hwnd is None:
             failures.append("main window not found")
         else:
@@ -467,6 +502,30 @@ def main() -> int:
                     failures.append(f"patch.dat drawn before state 2 (mismatched pixels {pre_overlay})")
                 print(f"background {scored[0][1]}, version pixels {version}, "
                       f"pre-patch patch.dat mismatches {pre_overlay}")
+
+            home = next((k for k in children(hwnd) if k["id"] == 1001), None)
+            if home is None:
+                failures.append("homepage button 1001 missing")
+            else:
+                main_rect = w.RECT()
+                user32.GetWindowRect(hwnd, ctypes.byref(main_rect))
+                expected_home = (main_rect.left + 540, main_rect.top + 13, 148, 33)
+                if not home["visible"]:
+                    failures.append("homepage button is hidden")
+                if home["rect"] != expected_home:
+                    failures.append(f"homepage button rect {home['rect']} != {expected_home}")
+                pixels = capture_client(home["hwnd"], 148, 33)
+                if pixels is None:
+                    failures.append("could not capture the homepage button")
+                elif background is not None:
+                    variant = BACKGROUNDS.index(scored[0][1])
+                    name = HOMEPAGES[variant]
+                    source_width, _source_height, rgb = assets[name][0]
+                    mismatch = frame_mismatch(pixels, rgb, source_width, 0, 148, 33)
+                    print(f"homepage {name} frame 0 mismatches {mismatch}")
+                    if mismatch > 12:
+                        failures.append(f"homepage button does not match {name} "
+                                        f"(mismatched pixels {mismatch})")
 
             user32.PostMessageW(hwnd, 0x13F5, 0, 0)
             time.sleep(0.6)

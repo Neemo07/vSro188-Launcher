@@ -1,0 +1,11 @@
+$ python -X utf8 tools\re\verify_download.py
+(exit 0)
+
+background bg_1.dat, version pixels 131, pre-patch patch.dat mismatches 3026
+homepage homepage_1.dat frame 0 mismatches 0
+post-patch patch.dat mismatches 0
+reset gauge fills {'percent': 8, 'file': 6}
+multi 40/50 fills 283/350, caption pixels 344
+no-dir caption pixels 240
+single 10/90 overall fill 627
+checked patch UI, 0 failures

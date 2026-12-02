@@ -25,12 +25,13 @@ CBSClientDlg* CBSClientDlg::s_instance = nullptr;
 
 namespace {
 
-constexpr std::array<const char*, 20> kLauncherAssets = {
+constexpr std::array<const char*, 24> kLauncherAssets = {
     "start.dat", "option.dat", "exit.dat", "guide.dat", "movie.dat",
     "bg_1.dat", "bg_2.dat", "bg_3.dat", "patch.dat", "window_update.dat",
     "window_option.dat", "window_close.dat", "soundbox.dat", "config_box.dat",
     "config_graphic.dat", "config_resolution.dat", "config_bright.dat",
     "gauge.dat", "update_focus.dat", "update_select.dat",
+    "homepage_1.dat", "homepage_2.dat", "homepage_3.dat", "bitmap_g.dat",
 };
 
 // Spec 5 in launcher\refresources.txt: { 5, 17, 21, 332, 17 } "article
@@ -770,14 +771,14 @@ void CBSClientDlg::LoadLauncherAssets() {
     m_randomBackground = launcher::BackgroundVariant();
 }
 
-const std::vector<std::byte>* CBSClientDlg::Asset(const char* name) const {
+const std::vector<std::byte>* CBSClientDlg::CachedAsset(const char* name) const {
     const std::string path = std::string("Launcher\\") + name;
     const auto it = m_assetBytes.find(path);
     return it == m_assetBytes.end() ? nullptr : &it->second;
 }
 
 bool CBSClientDlg::LoadDib(CDIB& target, const char* name) const {
-    const auto* bytes = Asset(name);
+    const auto* bytes = CachedAsset(name);
     return bytes != nullptr && target.LoadFromMemory(bytes->data(), bytes->size());
 }
 
@@ -1035,16 +1036,20 @@ void CBSClientDlg::ConfigureButtons() {
         const char* asset;
         int32_t slot;
     };
+    // sub_4346C0 picks the HOME strip from byte_4BAF66, the same rand()%3 the
+    // constructor stores for the scene background.
+    const char* homepage = m_randomBackground == 0 ? "homepage_1.dat"
+                         : (m_randomBackground == 1 ? "homepage_2.dat" : "homepage_3.dat");
     const std::array<ButtonSpec, 6> specs = {{
         {ID_LAUNCHER_OPTION, "option.dat", 0},
         {ID_LAUNCHER_GUIDE,  "guide.dat",  1},
         {ID_LAUNCHER_MOVIE,  "movie.dat",  2},
         {ID_LAUNCHER_EXIT,   "exit.dat",   3},
-        {ID_LAUNCHER_HOME,   "homepage_1.dat", 4},
+        {ID_LAUNCHER_HOME,   homepage,     4},
         {ID_LAUNCHER_START,  "start.dat",  5},
     }};
     for (const auto& spec : specs) {
-        const auto* bytes = Asset(spec.asset);
+        const auto* bytes = CachedAsset(spec.asset);
         CDlgHoverButton& button = spec.slot == 5 ? m_startButton : m_toolbarButtons[spec.slot];
         if (bytes != nullptr) {
             CDIB normal, focus, pressed;
@@ -1057,7 +1062,8 @@ void CBSClientDlg::ConfigureButtons() {
         if (!rect.IsRectEmpty()) {
             button.MoveWindow(rect);
         }
-        button.ShowWindow(spec.id == ID_LAUNCHER_HOME ? SW_HIDE : SW_SHOW);
+        // sub_4346C0 hides only the START button; HOME stays visible.
+        button.ShowWindow(SW_SHOW);
     }
 }
 

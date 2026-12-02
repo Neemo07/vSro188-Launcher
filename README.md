@@ -49,7 +49,7 @@ non-zero otherwise.
 | `python tools\re\verify_dialogs.py` | 70 native dialog/event anchors |
 | `python tools\re\verify_gateway.py` | 34 gateway-protocol anchors |
 | `python tools\re\verify_pages.py` | runtime page layout, 0x471/0x470 page switching, option command |
-| `python tools\re\verify_download.py` | download strip geometry, staging, the `ver %.3f` line and the `patch.dat` plate (client pixels vs a GDI reference) |
+| `python tools\re\verify_download.py` | download strip geometry, staging, the `ver %.3f` line, the `patch.dat` plate and the visible homepage button (client pixels vs GDI references) |
 | `python tools\re\verify_article.py` | headline rows, captions, article page rendering |
 | `python tools\re\verify_row_hover.py` | headline-row hover: `update_focus.dat` covers the pointer row, the caption survives, the background restores exactly, and only one row shows the plate |
 | `python tools\re\verify_article_wire.py` | `0xA104` payload parsing (fixture) |
