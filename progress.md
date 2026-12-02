@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (105/106 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 00:24:47Z
+**Progress: [###################-] 99% proven** (105/106 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 00:27:12Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -225,3 +225,4 @@
 - [2026-12-02 00:10:08Z] DONE T31.2 Close the matching lane with `0x444E20` and `CToolBarButton` | evidence: run
 - [2026-12-02 00:10:22Z] DONE T31.3 Prove all 66 launcher spec rows | evidence: run
 - [2026-12-02 00:11:41Z] DONE T31.4 Refresh the docs, rebuild and publish | evidence: run
+- [2026-12-02 00:27:12Z] HANDOFF written
