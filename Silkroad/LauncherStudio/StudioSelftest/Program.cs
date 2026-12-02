@@ -505,6 +505,10 @@ internal static class Program {
                   "the spec round-trip lost the 274-22 expression");
             Check(reloaded.Single(row => row.Id == 1005).Name == "Start Button",
                   "the spec round-trip lost a control name");
+            Check(reloaded.Single(row => row.Id == 1000).Name == "Home Button" &&
+                  reloaded.Single(row => row.Id == 11).Name == "Division Select List" &&
+                  reloaded.Single(row => row.Id == 1004).Name == "Exit Button",
+                  "the spec import kept the native name typos");
 
             var imported = SpecDocument.ToLayout(reloaded);
             var importedStart = imported.Page(LayoutDocument.MainPage)

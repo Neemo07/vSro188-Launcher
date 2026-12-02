@@ -139,7 +139,7 @@ public sealed class BrowserViewModel : ObservableObject {
         ("Patch Plate", "patch.dat", ObjectKind.Image, 1, StripDirection.Single, 168, 31),
         ("Division Window", "bg_division_{v}.dat", ObjectKind.Image, 1, StripDirection.Single, 274, 121),
         ("Scroll", "new_scroll_down.dat", ObjectKind.Image, 3, StripDirection.Vertical, 18, 60),
-        ("Empty Image", "", ObjectKind.Image, 1, StripDirection.Single, 100, 40),
+        ("Image", "", ObjectKind.Image, 1, StripDirection.Single, 100, 40),
     ];
 
     public BrowserViewModel() {

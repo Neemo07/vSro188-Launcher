@@ -45,9 +45,25 @@ public static class SpecTable {
                 int.Parse(match.Groups[3].Value),
                 Evaluate(match.Groups[4].Value),
                 Evaluate(match.Groups[5].Value),
-                match.Groups[6].Value.Trim());
+                CleanName(match.Groups[6].Value.Trim()));
         }
         return table;
+    }
+
+    /// <summary>Misspellings and awkward names in the shipped fixture, fixed
+    /// for display while the file itself is left untouched.</summary>
+    private static readonly (string From, string To)[] NameFixes = [
+        ("Hompage", "Home"),
+        ("DIvision", "Division"),
+        ("MainDlgExit Button", "Exit Button"),
+        ("tool bar buttons", "Tool Bar Buttons"),
+    ];
+
+    public static string CleanName(string name) {
+        foreach (var (from, to) in NameFixes) {
+            name = name.Replace(from, to, StringComparison.OrdinalIgnoreCase);
+        }
+        return name;
     }
 
     private static int Evaluate(string expression) {

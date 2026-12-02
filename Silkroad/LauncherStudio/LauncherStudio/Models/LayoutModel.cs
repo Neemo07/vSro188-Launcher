@@ -113,7 +113,7 @@ public sealed class LayoutDocument {
                 X = 0, Y = 0, Width = 700, Height = 419, Kind = ObjectKind.Background,
             },
             new() {
-                Id = 1000, Name = "Hompage Button", Asset = "homepage_{v}.dat",
+                Id = 1000, Name = "Home Button", Asset = "homepage_{v}.dat",
                 X = 540, Y = 13, Width = 148, Height = 33, Kind = ObjectKind.Button,
                 Frames = 3,
             },

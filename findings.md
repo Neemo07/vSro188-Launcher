@@ -1823,3 +1823,16 @@ The studio grew from a fixed-preview into an interactive layout editor:
   the scale factor is the larger of the two axes' relative change, applied to
   the gesture-start rect, with the W/N handles compensating X/Y so the
   grabbed corner stays under the cursor. Edge handles stay free.
+
+
+### Name cleanup (text audit)
+
+The native fixture's typos leaked into the UI wherever spec rows or the
+native template supplied object names. `SpecTable.CleanName` now fixes them
+at parse time, so the object list, property editor, canvas labels and saved
+spec files all show clean names while the fixture file itself stays
+untouched: Hompage Button -> Home Button, DIvision Select List -> Division
+Select List, MainDlgExit Button -> Exit Button, tool bar buttons -> Tool Bar
+Buttons. The add-object template "Empty Image" is now just "Image", and the
+import keyword rule for the home button matches the cleaned name. Pinned by
+selftest checks on rows 1000, 11 and 1004.
