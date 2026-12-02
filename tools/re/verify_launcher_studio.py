@@ -88,6 +88,7 @@ def main() -> int:
 
     if APP.is_file():
         failures += check_selfcheck()
+        failures += check_packselfcheck()
         failures += check_render()
         failures += check_window()
 
@@ -138,6 +139,23 @@ def check_selfcheck() -> list[str]:
         return [f"--selfcheck cannot slice the edited strip: {report}"]
     print(f"selfcheck: {report['asset']} {report['native']} -> "
           f"{report['edited_bytes']} bytes, layout kept")
+    return []
+
+
+def check_packselfcheck() -> list[str]:
+    """Pack with backup, fresh-handle verify, restore and export, end to end."""
+    result = run([str(APP), "--packselfcheck"])
+    if result.returncode != 0:
+        return [f"--packselfcheck exited {result.returncode}: {result.stderr.strip()}"]
+    try:
+        report = json.loads(result.stdout)
+    except json.JSONDecodeError as exc:
+        return [f"--packselfcheck did not print JSON: {exc}"]
+    if not report.get("verified") or not report.get("restored_byte_exact"):
+        return [f"--packselfcheck failed: {report}"]
+    if report.get("backup") != "Media.pk2.launcher_assets.json":
+        return [f"--packselfcheck wrote an unexpected backup name: {report}"]
+    print(f"packselfcheck: wrote {report['written']}, verified and restored byte-exact")
     return []
 
 

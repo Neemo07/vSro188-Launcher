@@ -50,6 +50,8 @@ internal static class Program {
         TestEditorPipeline();
         Console.WriteLine(" render mock");
         TestRender();
+        Console.WriteLine(" pack and restore");
+        TestPack();
         Console.WriteLine(" archive round-trip");
         TestArchive();
         if (_failures != 0) {
@@ -467,6 +469,81 @@ internal static class Program {
             }
         }
         return BmpImage.FromBgra(width, height, 24, null, bgra).Encode();
+    }
+
+    private static void TestPack() {
+        var dllPath = Path.Combine(AppContext.BaseDirectory, "GFXFileManager.dll");
+        var directory = Path.Combine(Path.GetTempPath(),
+                                     "studio_selftest_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            var archivePath = Path.Combine(directory, "Media.pk2");
+            Pk2Archive.CreateThrowaway(archivePath, dllPath);
+            var original = FromHex(GoldenAssets.soundbox_dat);
+            using (var writer = new Pk2Archive()) {
+                writer.Open(archivePath, writable: true);
+                writer.Write("Launcher\\soundbox.dat", original);
+            }
+
+            AssetCatalog catalog;
+            AssetEntry entry;
+            using (var session = new Pk2Archive()) {
+                session.Open(archivePath, writable: false);
+                catalog = AssetCatalog.Load(session, archivePath);
+                entry = catalog.Entries.Single(e => e.Info.Name == "soundbox.dat");
+            }
+            Check(entry.Width == 40 && entry.Height == 20 && entry.Bpp == 8,
+                  $"soundbox loaded as {entry.Width}x{entry.Height} {entry.Bpp}bpp");
+
+            Check(Pk2Pack.Pack(archivePath, catalog).Error == "no asset has been edited",
+                  "pack ran without edits");
+
+            var reference = BmpImage.Decode(original).DecodeToBgra();
+            entry.EditedBytes = AssetEditor.Apply(entry,
+                new DecodedImage(40, 20, SolidBgra(40, 20, reference[0], reference[1],
+                                                  reference[2]), false),
+                FitMode.Scale).Bytes;
+            var firstEdit = (byte[])entry.EditedBytes!.Clone();
+
+            var report = Pk2Pack.Pack(archivePath, catalog);
+            Check(report.Verified, "pack did not verify: " + report.Error);
+            Check(File.Exists(Pk2Pack.BackupPathFor(archivePath)),
+                  "the pack left no backup");
+
+            // A second pack overwrites the backup with the first edit; restore
+            // must then return that edit, not the seeded original.
+            entry.EditedBytes = AssetEditor.Apply(entry,
+                new DecodedImage(40, 20, SolidBgra(40, 20, 10, 10, 10), false),
+                FitMode.Scale).Bytes;
+            _ = Pk2Pack.Pack(archivePath, catalog);
+
+            var restore = Pk2Pack.Restore(archivePath);
+            Check(restore.Restored.Count == 1, $"restore touched {restore.Restored.Count}");
+
+            using var verifier = new Pk2Archive();
+            verifier.Open(archivePath, writable: false);
+            var back = verifier.Read("Launcher\\soundbox.dat");
+            Check(back != null && back.SequenceEqual(firstEdit),
+                  "restore did not return the backed-up edit");
+
+            var export = Path.Combine(directory, "export");
+            var exported = Pk2Pack.ExportFolder(export, catalog);
+            Check(exported >= 1 && File.Exists(Path.Combine(export, "soundbox.dat")),
+                  "export wrote nothing");
+
+            var badBackup = Pk2Pack.BackupPathFor(archivePath);
+            File.WriteAllText(badBackup,
+                "{\"archive\": \"" + archivePath.Replace("\\", "\\\\") +
+                "\", \"entries\": {\"SV.T\": null}}");
+            try {
+                Pk2Pack.Restore(archivePath);
+                Check(false, "restore accepted a foreign entry name");
+            } catch (InvalidDataException) {
+                // expected
+            }
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     private static void TestArchive() {

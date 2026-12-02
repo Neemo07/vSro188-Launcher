@@ -1720,3 +1720,31 @@ it pixel-against-archive: `bg_1` at (5,5), `homepage_1` frame 0 at the HOME
 rect, `option` frame 0, `patch` over the start rect and the stretched `gauge`
 sample inside the spec-7 cell. Evidence renders:
 `evidence/launcher-studio-m3/{main,download,division}.bmp`.
+
+
+### Launcher Studio M4 pack (phase 37)
+
+`Models/Pk2Pack` is the write path, mirroring `PK2ipinput`'s discipline:
+
+- Pack backs the pre-write bytes up to `<archive>.launcher_assets.json` (the
+  same `archive` + base64 `entries` document shape, keyed by full entry path,
+  missing entries as `null`), writes only edited entries through the shipped
+  DLL, then reads every written entry back through a fresh handle and compares
+  before reporting `verified`. A failed verify names the entry and points at
+  the backup.
+- Restore validates every backup key against the `Launcher\*.dat` allow-list
+  *before* the archive is opened for writing, so a malformed backup cannot
+  half-apply, and skips `null` entries like `PK2ipinput` does.
+- Export writes the current bytes of every loaded asset as plain files.
+
+One operational rule surfaced in testing: an open read-only container blocks
+the writable open (the DLL holds the archive file without share-write), so the
+studio packs from its in-memory catalog and the selftest closes its session
+before packing - the same reason `PK2ipinput` opens, writes and closes.
+
+`--packselfcheck` runs the whole loop headlessly on a throwaway archive: seed,
+edit through `AssetEditor`, pack, second pack (which overwrites the backup
+with the first edit), restore, and a byte-exact comparison against the backed-up
+edit. The window grew Pack / Restore backup / Export folder buttons with
+confirmation dialogs; `verify_launcher_studio.py` gained the packselfcheck
+section.

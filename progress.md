@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (128/129 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:49:02Z
+**Progress: [###################-] 99% proven** (132/133 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 20:52:26Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -41,6 +41,7 @@
 | Phase 34: Launcher Studio M1 — asset pipeline (C#/.NET 8 WPF) | 4 | 4 | 100% |
 | Phase 35: Launcher Studio M2 — editor | 4 | 4 | 100% |
 | Phase 36: Launcher Studio M3 — pixel-true preview | 4 | 4 | 100% |
+| Phase 37: Launcher Studio M4 — pack, backup, restore | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -262,3 +263,8 @@
 - [2026-12-02 20:48:43Z] DONE T36.3 Prove the render against the shipped archive | evidence: run
 - [2026-12-02 20:48:54Z] DONE T36.4 Wire the preview into the window and docs | evidence: run
 - [2026-12-02 20:49:02Z] HANDOFF written
+- [2026-12-02 20:52:09Z] DONE T37.1 Write the pack path with backup and fresh-handle verify | evidence: run
+- [2026-12-02 20:52:10Z] DONE T37.2 Restore and export | evidence: run
+- [2026-12-02 20:52:11Z] DONE T37.3 Prove the pack end to end through the app | evidence: run
+- [2026-12-02 20:52:18Z] DONE T37.4 Wire the pack buttons and docs | evidence: run
+- [2026-12-02 20:52:26Z] HANDOFF written

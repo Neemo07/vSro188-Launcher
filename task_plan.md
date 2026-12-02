@@ -199,3 +199,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T36.2 Render the launcher mock from the assets | accept: the selftest `render mock` section proves the background, button frames at the ButtonRect rects, START hidden with the patch plate on the download page, the gauge fill boundary at 50%, and the division window rows and select plate
 - [x] T36.3 Prove the render against the shipped archive | accept: `LauncherStudio.exe --render <archive> out.bmp` output matches `bg_1`/`homepage_1`/`option`/`patch`/`gauge` pixels at the native rectangles, checked by `python tools\re\verify_launcher_studio.py`
 - [x] T36.4 Wire the preview into the window and docs | accept: the Preview pane toggles in the browser window (window smoke test still exits 0) and `python tools\re\verify_docs.py` exits 0
+
+## Phase 37: Launcher Studio M4 — pack, backup, restore
+- [x] T37.1 Write the pack path with backup and fresh-handle verify | accept: the selftest `pack and restore` section packs an edited asset, leaves `<archive>.launcher_assets.json`, and reports failure without a backup restore path when the write does not verify
+- [x] T37.2 Restore and export | accept: the selftest restores the backup byte-exact after a second pack overwrote it, exports the asset folder, and refuses a backup naming entries outside `Launcher\*.dat`
+- [x] T37.3 Prove the pack end to end through the app | accept: `LauncherStudio.exe --packselfcheck` reports `verified: true` and `restored_byte_exact: true` on a throwaway archive
+- [x] T37.4 Wire the pack buttons and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 with the packselfcheck section and `python tools\re\verify_docs.py` exits 0

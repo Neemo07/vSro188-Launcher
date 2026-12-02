@@ -204,11 +204,19 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="2" Margin="0,12,0,0"
-                Background="{StaticResource PanelBackground}"
-                BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
-                CornerRadius="6" Padding="10,6">
-            <TextBlock Text="{Binding Status, Mode=OneWay}" />
-        </Border>
+        <StackPanel Grid.Row="2">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <Button Command="{Binding Pack}" Width="150" Content="Pack into archive…" />
+                <Button Command="{Binding RestoreBackup}" Width="130" Margin="8,0,0,0"
+                        Content="Restore backup" />
+                <Button Command="{Binding ExportFolder}" Width="130" Margin="8,0,0,0"
+                        Content="Export folder…" />
+            </StackPanel>
+            <Border Background="{StaticResource PanelBackground}"
+                    BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                    CornerRadius="6" Padding="10,6">
+                <TextBlock Text="{Binding Status, Mode=OneWay}" />
+            </Border>
+        </StackPanel>
     </Grid>
 </Window>

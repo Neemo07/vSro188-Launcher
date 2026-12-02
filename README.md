@@ -131,8 +131,11 @@ phases and proofs land in `task_plan.md` as they are built.
 `LauncherStudio.exe --check <archive>` prints the machine-readable asset
 inventory the verifiers use, `--selfcheck <archive>` proves the import pipeline
 headlessly (a synthetic edit to `start.dat` must keep the native size, bpp,
-palette and frame layout), and `--render <archive> out.bmp [main|download|
-division] [variant] [percent]` writes the mock as a BMP for pixel checks.
+palette and frame layout), `--packselfcheck` proves the pack path end to end
+(backup, write, fresh-handle verify, restore), and
+`--render <archive> out.bmp [main|download|division] [variant] [percent]`
+writes the mock as a BMP for pixel checks. The window packs edited assets with
+a backup, restores the backup and exports the asset folder.
 
 ## Replacer helper
 

@@ -1,0 +1,9 @@
+$ Silkroad\LauncherStudio\LauncherStudio\bin\Release\net8.0-windows\LauncherStudio.exe --packselfcheck
+(exit 0)
+
+{
+  "written": "division_select.dat",
+  "verified": true,
+  "backup": "Media.pk2.launcher_assets.json",
+  "restored_byte_exact": true
+}

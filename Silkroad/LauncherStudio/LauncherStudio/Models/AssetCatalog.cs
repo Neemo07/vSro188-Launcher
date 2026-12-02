@@ -103,7 +103,7 @@ public sealed class AssetEntry {
 /// whole set is a few megabytes, so a single read at open is enough.
 /// </summary>
 public sealed class AssetCatalog {
-    public string ArchivePath { get; private set; } = string.Empty;
+    public string ArchivePath { get; set; } = string.Empty;
     public List<AssetEntry> Entries { get; } = [];
 
     public static AssetCatalog Load(Pk2Archive archive, string archivePath) {

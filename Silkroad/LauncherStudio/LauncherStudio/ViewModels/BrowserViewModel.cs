@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using LauncherStudio.Imaging;
@@ -121,6 +122,9 @@ public sealed class BrowserViewModel : ObservableObject {
         NextFrame = new RelayCommand(
             _ => MoveFrame(1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
         TogglePreview = new RelayCommand(_ => PreviewVisible = !PreviewVisible);
+        Pack = new RelayCommand(_ => PackArchive(), _ => Assets.Count > 0);
+        RestoreBackup = new RelayCommand(_ => RestoreArchive(), _ => Assets.Count > 0);
+        ExportFolder = new RelayCommand(_ => ExportAssets(), _ => Assets.Count > 0);
     }
 
     public string ArchivePath {
@@ -197,6 +201,9 @@ public sealed class BrowserViewModel : ObservableObject {
     public RelayCommand PreviousFrame { get; }
     public RelayCommand NextFrame { get; }
     public RelayCommand TogglePreview { get; }
+    public RelayCommand Pack { get; }
+    public RelayCommand RestoreBackup { get; }
+    public RelayCommand ExportFolder { get; }
 
     public bool PreviewVisible {
         get => _previewVisible;
@@ -406,6 +413,72 @@ public sealed class BrowserViewModel : ObservableObject {
 
     private void MoveFrame(int delta) {
         FrameIndex += delta;
+    }
+
+    private void PackArchive() {
+        var edited = Assets.Count(tile => tile.Entry.HasEdit);
+        if (edited == 0) {
+            ShowStatus("No asset has been edited yet.");
+            return;
+        }
+        var confirm = System.Windows.MessageBox.Show(
+            $"Write {edited} edited asset(s) into the archive?\n\n" +
+            "The previous bytes are backed up beside the archive and the write " +
+            "is verified by reading them back.",
+            "Silkroad Launcher Studio", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) {
+            return;
+        }
+        var catalog = BuildCatalogSnapshot();
+        var report = Pk2Pack.Pack(ArchivePath, catalog);
+        if (report.Error != null) {
+            ShowStatus("Pack failed: " + report.Error);
+            System.Windows.MessageBox.Show(
+                "Pack failed: " + report.Error + "\n\nRestore the backup with " +
+                Path.GetFileName(report.BackupPath) + " if the archive changed.",
+                "Silkroad Launcher Studio", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        ShowStatus($"Packed {report.Written.Count} asset(s), verified: " +
+                   string.Join(", ", report.Written));
+    }
+
+    private void RestoreArchive() {
+        var confirm = System.Windows.MessageBox.Show(
+            "Restore the last backup beside the archive?",
+            "Silkroad Launcher Studio", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) {
+            return;
+        }
+        try {
+            var report = Pk2Pack.Restore(ArchivePath);
+            ShowStatus($"Restored {report.Restored.Count} asset(s) " +
+                       $"({report.Skipped.Count} skipped).");
+        } catch (Exception exception) {
+            ShowStatus("Restore failed: " + exception.Message);
+        }
+    }
+
+    private void ExportAssets() {
+        var dialog = new Microsoft.Win32.OpenFolderDialog {
+            Title = "Choose an export folder",
+        };
+        if (dialog.ShowDialog() != true) {
+            return;
+        }
+        try {
+            var count = Pk2Pack.ExportFolder(dialog.FolderName, BuildCatalogSnapshot());
+            ShowStatus($"Exported {count} asset(s) to {dialog.FolderName}");
+        } catch (Exception exception) {
+            ShowStatus("Export failed: " + exception.Message);
+        }
+    }
+
+    /// <summary>The pack operates on the entries as they are right now.</summary>
+    private AssetCatalog BuildCatalogSnapshot() {
+        var catalog = new AssetCatalog { ArchivePath = ArchivePath };
+        catalog.Entries.AddRange(Assets.Select(tile => tile.Entry));
+        return catalog;
     }
 
     public void ShowStatus(string text) => Status = text;

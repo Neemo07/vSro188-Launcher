@@ -30,6 +30,10 @@ public partial class App : Application {
                 page = e.Args[++index];
                 variant = e.Args[++index];
                 percent = e.Args[++index];
+            } else if (e.Args[index] == "--packselfcheck") {
+                ConsoleHost.Attach();
+                Shutdown(PackSelfCheckCommand.Run());
+                return;
             } else if (e.Args[index] == "--pk2" && index + 1 < e.Args.Length) {
                 archive = e.Args[++index];
             }
