@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (148/149 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 00:03:10Z
+**Progress: [###################-] 99% proven** (148/149 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 00:04:53Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -293,3 +293,4 @@
 - [2026-12-03 00:00:06Z] DONE T42.2 Resolve loose, archived PNG and native BMP skins in order | evidence: run
 - [2026-12-03 00:00:07Z] DONE T42.3 Repaint alpha controls over a black-based background slice | evidence: run
 - [2026-12-03 00:03:09Z] DONE T42.4 Refresh the docs, rebuild and publish | evidence: run
+- [2026-12-03 00:04:53Z] HANDOFF written
