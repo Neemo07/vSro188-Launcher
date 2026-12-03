@@ -1,0 +1,25 @@
+$ python C:\Users\ImPro\AppData\Local\Temp\opencode\pk2_cli_check.py
+(exit 0)
+
+cli exit: 0
+{
+
+  "source": "C:\\Users\\ImPro\\AppData\\Local\\Temp\\pk2_cli_kmv6os87\\source.pk2",
+
+  "output": "C:\\Users\\ImPro\\AppData\\Local\\Temp\\pk2_cli_kmv6os87\\source.pk2.rebuilt",
+
+  "files": 5,
+
+  "folders": 3,
+
+  "payload_bytes": 65551,
+
+  "source_bytes": 141583,
+
+  "output_bytes": 76047
+
+}
+
+
+source bytes: 141583 rebuilt bytes: 76047
+CLI rebuild ok

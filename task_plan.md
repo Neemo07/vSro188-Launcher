@@ -231,3 +231,13 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T42.2 Resolve loose, archived PNG and native BMP skins in order | accept: `ctest --preset x64-release` passes and `CheckAssetResolution` seeds a throwaway archive, proving the loose PNG, archived PNG and native `.dat` precedence plus the miss
 - [x] T42.3 Repaint alpha controls over a black-based background slice | accept: `ctest --preset x64-release` passes and `CheckBackdropComposition` proves a transparent pixel exposes the black base instead of the stale frame while half-alpha pixels blend
 - [x] T42.4 Refresh the docs, rebuild and publish | accept: zero-warning build, `ctest --preset x64-release` 4/4, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
+
+## Phase 43: GFX port Tier 1
+- [x] T43.1 Record the desktop GFX evaluation and port decisions | accept: `findings.md` contains a `Phase 43` section with the Tier 1/2/3 evidence
+- [x] T43.2 Fix the `Create` payload offset so a chain extension is not overwritten | accept: `test_gfx_fm` fills a folder past 20 entries, creates and writes the 21st file, then reopens the archive and reads it back intact
+- [x] T43.3 Bound every folder-chain walk with a visited set and a step cap | accept: `test_gfx_fm` opens a crafted self-looping chain and the walk returns instead of hanging
+- [x] T43.4 Reject file entries whose position or size lies outside the archive | accept: `test_gfx_fm` opens an archive with a forged 0xFFFFFFFF size and `Open` returns -1
+- [x] T43.5 Add recursive archive enumeration to `Pk2Archive` | accept: `pk2tool_selftest` lists a seeded multi-folder archive with names, types, sizes and times
+- [x] T43.6 Port the canonical PK2 writer and add `--rebuild`, `--out` | accept: `PK2ipinput --rebuild` turns a seeded archive into a compacted one with identical entries
+- [x] T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | accept: every seeded file reads back byte-identical and the rebuilt archive is no larger than the source
+- [ ] T43.8 Refresh docs, rebuild, verify and publish | accept: zero-warning build, `ctest --preset x64-release` passes, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed

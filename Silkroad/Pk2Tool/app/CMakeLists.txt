@@ -1,6 +1,8 @@
 add_library(sro_pk2tool_core STATIC
     Pk2Archive.h
     Pk2Archive.cpp
+    Pk2Rebuild.h
+    Pk2Rebuild.cpp
     LauncherEntries.h
     LauncherEntries.cpp
     EditorWindow.h

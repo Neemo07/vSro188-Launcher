@@ -1,0 +1,12 @@
+$ build\x64-release\Silkroad\Pk2Tool\tests\Release\pk2tool_selftest.exe
+(exit 0)
+
+pk2tool selftest
+run svt
+run port
+run division
+run json
+run listing
+run rebuild
+run archive
+all ok

@@ -9,6 +9,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 class CPFileManager : public IFileManager {
@@ -96,7 +97,8 @@ private:
         uint32_t          entryIndex{0};
     };
 
-    void     IndexFolderRecursive(uint64_t folderBlockOffset, const std::string& prefix);
+    void     IndexFolderRecursive(uint64_t folderBlockOffset, const std::string& prefix,
+                                  std::unordered_set<uint64_t>& visited);
     bool     Flush(int32_t hFile);
 
     bool     ReadRawAt(uint64_t offset, void* dst, size_t size);
@@ -108,10 +110,12 @@ private:
     bool     FindEntryInFolder(uint64_t folderBlockOffset, const char* entryName,
                                gfx::fm::SPackObj& outEntry, uint64_t* outBlockOffset = nullptr,
                                uint32_t* outEntryIdx = nullptr);
+    bool     EnsureFolderHasFreeSlot(uint64_t folderBlockOffset);
     bool     ResolvePath(const char* path, uint64_t& outParentBlock, std::string& outLeafName,
                          bool createMissingDirs = false);
     bool     InsertEntryInFolder(uint64_t folderBlockOffset, const gfx::fm::SPackObj& entry,
                                  uint64_t* outBlockOffset = nullptr, uint32_t* outEntryIdx = nullptr);
+    bool     IsValidFileEntry(const gfx::fm::SPackObj& entry);
     void     ReportError(const char* msg, const char* context);
 
 #ifdef _WIN32

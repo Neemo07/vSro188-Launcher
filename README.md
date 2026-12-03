@@ -16,7 +16,7 @@ the original binary can be replaced by this build.
 | `Silkroad/Replacer/tests` | `replacer_selftest` and the relaunch stub used by the sandbox verifier |
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
-| `Silkroad/Pk2Tool` | x64 editor for the three launcher entries (Win32 window, `--dump`, `--restore`), port of `tools/pk2/pk2_editor.py` |
+| `Silkroad/Pk2Tool` | x64 editor for the three launcher entries (Win32 window, `--dump`, `--restore`, `--rebuild`), port of `tools/pk2/pk2_editor.py` |
 | `Silkroad/LauncherStudio` | .NET 8 WPF skin studio for the launcher assets (see `PRD.md`); build with `dotnet build Silkroad\LauncherStudio -c Release -warnaserror` |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
 | `native_match` | byte-exact native layouts and handlers for the shipped 32-bit binary (MSVC 8.0 lane) |
@@ -123,7 +123,16 @@ beside the executable second.
 PK2ipinput.exe --pk2 C:\path\to\Media.pk2      # window
 PK2ipinput.exe --dump C:\path\to\Media.pk2     # JSON, same shape as the Python tool
 PK2ipinput.exe --restore C:\path\to\Media.pk2  # put back the last backup
+PK2ipinput.exe --rebuild C:\path\to\Media.pk2  # write Media.pk2.rebuilt
 ```
+
+`--rebuild` writes a compacted copy with the canonical PK2 layout: header, all
+directory blocks, then the file payloads. The source is only read, and the
+output defaults to `<archive>.rebuilt`; `--out PATH` changes the destination and
+`--password PASS` overrides the default `169841`. The report is JSON with the
+file/folder counts and the before/after byte sizes. Rebuilding real `Media.pk2`
+removes holes left by earlier edits and rewrites every entry in a deterministic
+order, so the copy is usually smaller than the source.
 
 The command-line forms attach to the calling shell so their report is visible;
 scripts reading a pipe get the same text. Started from Explorer without

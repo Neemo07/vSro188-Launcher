@@ -1,0 +1,4 @@
+$ findstr Phase.43 findings.md
+(exit 0)
+
+## Phase 43: GFX port Tier 1

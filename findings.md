@@ -1911,3 +1911,107 @@ transparent pixel to read black, with half-alpha pixels blending.
 
 Build: `cmake --build --preset x64-release` clean, `ctest --preset x64-release`
 4/4. MSVC links `msimg32 ole32 windowscodecs` for the launcher UI.
+
+## Phase 43: GFX port Tier 1
+
+Evaluated the desktop `GFXFileManager` checkout at
+`C:\Users\ImPro\Desktop\GFXFileManager` (single commit `b292a2c`, MIT, Win32
+x86) against the x64 port before changing code. Verdict: the desktop repo is a
+source of algorithms, not linkable code. Its `IFileManager` is a different
+vtable (methods `Function_9`, `Function_12`, `GetDirectoryPosition`), its CP
+mode mounts a multi-PK2 overlay, it has no DataSafe mode, and its entry struct
+is `type + name[81] + access/create/modify times` in 128 bytes (`pk2/PK2.h`),
+while the live client and our `PK2Format.hpp` use `type + name[89] +
+create/modify times`. Copying the desktop structs would corrupt the live
+archive. Our DLL still reads `divisioninfo.txt` (31 bytes) from the real
+Media.pk2 through `test_gfx_fm`, so the shipped layout is the only authority.
+
+Tier 1, accepted for this phase:
+
+1. Whole-archive rebuild. Desktop `PK2Writer.cpp:1511 BuildFromFolder` splits
+   into `BuildTree:201`, `RecalculateTreeTotals:107`,
+   `ReserveDirectoryOffsets:295`, `WriteFilePayloads:316`,
+   `WriteDirectoryEntries:393`. It reserves every directory block after the
+   header, streams payloads, then writes and encrypts the directory blocks.
+   Our tool can only edit three existing root entries and `AllocateBlock`
+   appends a 2560-byte block every 20 entries, so Media.pk2 only grows. The
+   rebuild gives compaction and deterministic layout. Port uses `SPackObj` and
+   `CBlowFish`, not the desktop structs.
+2. `CPFileManager::Create` ordering bug, found by comparison. `position` is
+   captured at `CPFileManager.cpp:532` and `:543` before
+   `InsertEntryInFolder:547`; when the chain is full, insert calls
+   `AllocateBlock:401`, which appends at EOF (`:155-161`), and the first
+   payload write overwrites the new directory block.
+3. Folder-chain walks at `FindEntryInFolder:358`, `InsertEntryInFolder:380`,
+   `FindFirstFile:907` and `IndexFolderRecursive:1164` follow `nextChain`
+   without a visited set. A corrupt link loops forever under `m_mutex`.
+4. Entry bounds. `Open:614-617` copies `position` and `size` from disk with no
+   range check, and `Pk2Tool/app/Pk2Archive.cpp:151` does `out.assign(size)` on
+   that 32-bit value. Desktop `PK2Reader::IsSafeOffset:115`,
+   `ValidateEntry:192` and `ExtractToMemory:814` check the range first.
+
+Tier 2, not scheduled: root `.`/`..` parity in `InsertEntryInFolder`, the
+secondary-key fallback (`PK2Reader.cpp:321`), a configurable Blowfish key
+(`PK2Writer.cpp:1446`), and the `PK2Tools_*` progress/error shape as design
+reference.
+
+Tier 3, rejected: desktop `PK2Entry`/`PK2EntryBlock`, the
+`IFileManager`/`CPFileManager`/`CWFileManager`/`LoggingFileManager` classes,
+`GFXInfo` (500-slot array, unchecked index), `PK2PayloadCrypto` (private
+ChaCha20 with `GFXPK2PAYLOAD001` markers, unused by the live client), the
+`EncryptedFiles.cpp`/`NonEncryptedFiles.cpp` allowlists (their init functions
+have no call sites, so `PK2PayloadCrypto_ShouldDecrypt` always returns true),
+the unchecked `GFXDllCreateObject`, and the message-box error path.
+
+License is MIT (`Copyright (c) 2026 GFXFileManager contributors`); only
+algorithms are adapted, with this note as attribution. Rebuild defaults to
+writing `<archive>.rebuilt` so a bad run cannot destroy the source, and no
+launcher run against the live server is part of this phase.
+
+### Phase 43 implementation notes
+
+The three fixes are in `CPFileManager.cpp`. `Create` now calls
+`EnsureFolderHasFreeSlot` before capturing `GetContainerFileLength()`, so the
+chain extension owns the last bytes and the payload no longer overwrites the new
+directory block. `FolderChainWalk` rejects offsets below the header, offsets
+past EOF and repeats; `FindEntryInFolder`, `InsertEntryInFolder`,
+`EnsureFolderHasFreeSlot`, `FindFirstFile` and `IndexFolderRecursive` all use
+it (the recursive index shares one visited set). `IsValidFileEntry` requires
+`position >= sizeof(SPK2Header)` and `size <= fileLength - position`; `Open` and
+`OpenByEntry` call it. `test_gfx_fm` fills 20 root entries, asserts the 21st
+survives a reopen, patches slot 19 into a self-loop and finishes instead of
+hanging, and patches a forged `0xFFFFFFFF` size to get `-1`. The pre-fix binary
+reproduced both the corruption and the hang.
+
+`Pk2Archive::List` walks folders depth-first and drops `.`/`..`;
+`CopyTo` streams 256 KiB chunks so the rebuild never holds a whole payload in
+memory. `Pk2Rebuild.cpp` mirrors the desktop layout: sort the tree
+(folders first, case-insensitive), reserve `ceil((children + 2) / 20)` blocks
+per directory in pre-order, stream payloads, then seek back and write the
+encrypted directory blocks. Each block's slot 19 carries `nextChain` to the
+following block, matching `InsertEntryInFolder`. Header and password are
+verified against the source before anything is written; output goes to
+`<output>.tmp` and is renamed only after a flush. Root entries carry `.` and
+`..` like the desktop writer; the DLL accepts them, and `List` filters them.
+
+A link-time trap surfaced here: `GFXFileManager_x64/src/CBlowFish.cpp` and the
+launcher's `JMX_Library/clientframework/clientnet/BlowFish.cpp` both define a
+class named `CBlowFish`, with different layouts (inline arrays versus heap
+pointers) and identical member mangling. Compiling both into
+`sro_pk2tool_core` COMDAT-folded them into one implementation and crashed
+`pk2tool_selftest` with `0xC0000409` before its first test. The tool now uses
+the launcher's `CBlowFish` and derives the PK2 key locally by XORing the
+password into the 10-byte Joymax base key; the GFX source is not linked into
+the tool. `TestRebuild` decrypts the rebuilt blocks through the shipped DLL, so
+the two implementations are proven compatible.
+
+`TestRebuild` seeds a 64 KiB payload, overwrites a second 64 KiB entry with one
+byte to leave a hole, rebuilds, then asserts every payload reads back
+byte-identical, the output is smaller than the source, the counts are 5 files
+and 3 folders, rebuilding in place is rejected and does not touch the source,
+and a second rebuild of the output keeps the same size. A throwaway CLI run
+built the same shape through `ctypes` and `PK2ipinput --rebuild`: 141,583 bytes
+became 76,047, the JSON report matched, `--out` without `--rebuild` exited 2,
+and the rebuilt archive read back through the DLL. The default destination is
+`<archive>.rebuilt`.
+

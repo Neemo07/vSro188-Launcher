@@ -3,11 +3,13 @@
 
 #include "LauncherEntries.h"
 #include "Pk2Archive.h"
+#include "Pk2Rebuild.h"
 
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -154,6 +156,124 @@ struct TempDir {
     }
 };
 
+int TestListing() {
+    TempDir temp;
+    const fs::path archivePath = temp.path / "listing.pk2";
+    std::string error;
+
+    CHECK(fs::copy_file(fs::path(PK2TOOL_TEST_DLL), temp.path / "GFXFileManager.dll"));
+    CHECK(Pk2Archive::CreateContainer(archivePath, fs::path(PK2TOOL_TEST_DLL), error));
+    {
+        Pk2Archive writer;
+        CHECK(writer.Open(archivePath, error));
+        CHECK(writer.Reopen(true, error));
+        CHECK(writer.Write("root.bin", "root", error));
+        CHECK(writer.Write("server_dep\\silkroad\\a.txt", "alpha", error));
+        CHECK(writer.Write("server_dep\\silkroad\\b.txt", "beta", error));
+        CHECK(writer.Write("server_dep\\silkroad\\textdata\\c.txt", "gamma", error));
+    }
+
+    Pk2Archive reader;
+    CHECK(reader.Open(archivePath, error));
+    std::vector<ArchiveEntry> entries;
+    CHECK(reader.List(entries, error));
+    CHECK(entries.size() == 7);
+
+    const auto find = [&entries](std::string_view path) -> const ArchiveEntry* {
+        for (const auto& entry : entries) {
+            if (std::string_view(entry.path) == path) return &entry;
+        }
+        return nullptr;
+    };
+
+    const ArchiveEntry* root = find("root.bin");
+    CHECK(root && root->type == 2 && root->size == 4);
+    const ArchiveEntry* folder = find("server_dep\\silkroad");
+    CHECK(folder && folder->type == 1);
+    const ArchiveEntry* textdata = find("server_dep\\silkroad\\textdata");
+    CHECK(textdata && textdata->type == 1);
+    const ArchiveEntry* leaf = find("server_dep\\silkroad\\textdata\\c.txt");
+    CHECK(leaf && leaf->type == 2 && leaf->size == 5);
+
+    std::ostringstream copy;
+    uint64_t copied = 0;
+    CHECK(reader.CopyTo("server_dep\\silkroad\\textdata\\c.txt", copy, copied, error));
+    CHECK(copied == 5 && copy.str() == "gamma");
+    return 0;
+}
+
+int TestRebuild() {
+    TempDir temp;
+    const fs::path archivePath = temp.path / "source.pk2";
+    const fs::path rebuiltPath = temp.path / "rebuilt.pk2";
+    const fs::path secondPath = temp.path / "rebuilt2.pk2";
+    std::string error;
+
+    CHECK(fs::copy_file(fs::path(PK2TOOL_TEST_DLL), temp.path / "GFXFileManager.dll"));
+    CHECK(Pk2Archive::CreateContainer(archivePath, fs::path(PK2TOOL_TEST_DLL), error));
+
+    std::string big(64 * 1024, '\0');
+    for (size_t index = 0; index < big.size(); ++index) {
+        big[index] = static_cast<char>(index * 31 + 7);
+    }
+
+    {
+        Pk2Archive writer;
+        CHECK(writer.Open(archivePath, error));
+        CHECK(writer.Reopen(true, error));
+        CHECK(writer.Write("big.bin", big, error));
+        CHECK(writer.Write("keep.bin", "keep", error));
+        CHECK(writer.Write("server_dep\\silkroad\\a.txt", "alpha", error));
+        CHECK(writer.Write("server_dep\\silkroad\\textdata\\c.txt", "gamma", error));
+        // Overwrite a large entry so the source keeps a dead 64 KiB hole.
+        CHECK(writer.Write("dead.bin", std::string(64 * 1024, 'D'), error));
+        CHECK(writer.Write("dead.bin", "x", error));
+    }
+
+    const uint64_t sourceBytes = fs::file_size(archivePath);
+
+    // The source must never be rebuilt in place.
+    RebuildStats rejected;
+    CHECK(!RebuildArchive(archivePath, archivePath, kDefaultPassword, rejected, error));
+    CHECK(fs::file_size(archivePath) == sourceBytes);
+
+    RebuildStats stats;
+    CHECK(RebuildArchive(archivePath, rebuiltPath, kDefaultPassword, stats, error));
+    CHECK(stats.files == 5);
+    CHECK(stats.folders == 3);
+    CHECK(stats.payloadBytes == big.size() + 1 + 4 + 5 + 5);
+    CHECK(stats.sourceBytes == sourceBytes);
+    CHECK(stats.outputBytes == fs::file_size(rebuiltPath));
+    CHECK(stats.outputBytes < sourceBytes);
+
+    Pk2Archive reader;
+    CHECK(reader.Open(rebuiltPath, error));
+    std::vector<ArchiveEntry> entries;
+    CHECK(reader.List(entries, error));
+    CHECK(entries.size() == 8);
+
+    std::string restored;
+    CHECK(reader.Read("big.bin", restored, error) == ReadResult::Ok);
+    CHECK(restored == big);
+    CHECK(reader.Read("dead.bin", restored, error) == ReadResult::Ok);
+    CHECK(restored == "x");
+    CHECK(reader.Read("keep.bin", restored, error) == ReadResult::Ok);
+    CHECK(restored == "keep");
+    CHECK(reader.Read("server_dep\\silkroad\\a.txt", restored, error) == ReadResult::Ok);
+    CHECK(restored == "alpha");
+    CHECK(reader.Read("server_dep\\silkroad\\textdata\\c.txt", restored, error) ==
+          ReadResult::Ok);
+    CHECK(restored == "gamma");
+    reader.Close();
+
+    // A rebuilt archive is itself a valid source and rebuilds to the same size.
+    RebuildStats again;
+    CHECK(RebuildArchive(rebuiltPath, secondPath, kDefaultPassword, again, error));
+    CHECK(again.files == stats.files);
+    CHECK(again.outputBytes == stats.outputBytes);
+    return 0;
+}
+
 int TestArchive() {
     TempDir temp;
     const fs::path dll = fs::path(PK2TOOL_TEST_DLL);
@@ -226,7 +346,8 @@ int TestArchive() {
 int main() {
     std::printf("pk2tool selftest\n");
     if (TestSvt() != 0 || TestPort() != 0 || TestDivisionInfo() != 0 ||
-        TestJson() != 0 || TestArchive() != 0) {
+        TestJson() != 0 || TestListing() != 0 || TestRebuild() != 0 ||
+        TestArchive() != 0) {
         return 1;
     }
     std::printf("all ok\n");

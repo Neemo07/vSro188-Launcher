@@ -2,11 +2,13 @@
 #include "GFXFileManager/CJArchiveFm.hpp"
 #include "GFXFileManager/GFXFileManagerAPI.hpp"
 #include "GFXFileManager/IFileManager.hpp"
+#include "GFXFileManager/PK2Format.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -19,6 +21,142 @@
             return 1;                                                              \
         }                                                                          \
     } while (false)
+
+namespace {
+
+namespace fs = std::filesystem;
+
+constexpr char kPassword[] = "169841";
+
+// Rewrites one root-block entry in place. The archive must be closed.
+template <typename Mutator>
+bool PatchRootEntry(const fs::path& archive, uint32_t index, Mutator mutate) {
+    std::fstream file(archive, std::ios::in | std::ios::out | std::ios::binary);
+    if (!file) return false;
+
+    std::array<uint8_t, CBlowFish::kMaxKeyLen> key{};
+    const size_t keyLen = CBlowFish::DerivePK2Key(kPassword, key);
+    if (keyLen == 0) return false;
+    CBlowFish bf;
+    bf.Initialize(key.data(), keyLen);
+
+    gfx::fm::SPK2Block block{};
+    file.seekg(static_cast<std::streamoff>(sizeof(gfx::fm::SPK2Header)));
+    file.read(reinterpret_cast<char*>(&block), sizeof(block));
+    if (!file) return false;
+
+    bf.Decode(reinterpret_cast<const uint8_t*>(&block),
+              reinterpret_cast<uint8_t*>(&block), sizeof(block));
+    mutate(block.entries[index]);
+    bf.Encode(reinterpret_cast<const uint8_t*>(&block),
+              reinterpret_cast<uint8_t*>(&block), sizeof(block));
+
+    file.seekp(static_cast<std::streamoff>(sizeof(gfx::fm::SPK2Header)));
+    file.write(reinterpret_cast<const char*>(&block), sizeof(block));
+    return static_cast<bool>(file);
+}
+
+int CheckChainFullCreate(IFileManager* fm) {
+    const fs::path archive = fs::temp_directory_path() / "test_gfx_fm_chain_full.pk2";
+    const std::string path = archive.string();
+    std::remove(path.c_str());
+
+    TEST_ASSERT(fm->CreateContainer(path.c_str(), kPassword, 1) == 1);
+    for (int index = 0; index < 20; ++index) {
+        char name[32]{};
+        std::snprintf(name, sizeof(name), "fill%02d.dat", index);
+        const int32_t handle = fm->Create(name, 0);
+        TEST_ASSERT(handle > 0);
+        const char byte = static_cast<char>('a' + index);
+        uint32_t written = 0;
+        TEST_ASSERT(fm->Write(handle, &byte, 1, &written) == 1 && written == 1);
+        TEST_ASSERT(fm->Close(handle) == 1);
+    }
+
+    const int32_t last = fm->Create("last.dat", 0);
+    TEST_ASSERT(last > 0);
+    const char payload[] = "last-payload";
+    uint32_t written = 0;
+    TEST_ASSERT(fm->Write(last, payload, sizeof(payload) - 1, &written) == 1);
+    TEST_ASSERT(written == sizeof(payload) - 1);
+    TEST_ASSERT(fm->Close(last) == 1);
+    TEST_ASSERT(fm->CloseContainer() == 1);
+
+    TEST_ASSERT(fm->OpenContainer(path.c_str(), kPassword, 0) == 1);
+    for (int index = 0; index < 20; ++index) {
+        char name[32]{};
+        std::snprintf(name, sizeof(name), "fill%02d.dat", index);
+        TEST_ASSERT(fm->FileExists(name, 0) == 0);
+    }
+    const int32_t read = fm->Open("last.dat", 0x80000000u, 0);
+    TEST_ASSERT(read > 0);
+    char readBack[sizeof(payload)]{};
+    uint32_t got = 0;
+    TEST_ASSERT(fm->Read(read, readBack, sizeof(payload) - 1, &got) == 1);
+    TEST_ASSERT(got == sizeof(payload) - 1 &&
+                std::memcmp(readBack, payload, sizeof(payload) - 1) == 0);
+    TEST_ASSERT(fm->Close(read) == 1);
+    TEST_ASSERT(fm->CloseContainer() == 1);
+
+    std::remove(path.c_str());
+    return 0;
+}
+
+int CheckChainCycle(IFileManager* fm) {
+    const fs::path archive = fs::temp_directory_path() / "test_gfx_fm_cycle.pk2";
+    const std::string path = archive.string();
+    std::remove(path.c_str());
+
+    TEST_ASSERT(fm->CreateContainer(path.c_str(), kPassword, 1) == 1);
+    const int32_t handle = fm->Create("cycle.dat", 0);
+    TEST_ASSERT(handle > 0);
+    uint32_t written = 0;
+    TEST_ASSERT(fm->Write(handle, "x", 1, &written) == 1 && written == 1);
+    TEST_ASSERT(fm->Close(handle) == 1);
+    TEST_ASSERT(fm->CloseContainer() == 1);
+
+    TEST_ASSERT(PatchRootEntry(archive, 19, [](gfx::fm::SPackObj& entry) {
+        entry.nextChain = sizeof(gfx::fm::SPK2Header);
+    }));
+
+    TEST_ASSERT(fm->OpenContainer(path.c_str(), kPassword, 0) == 1);
+    gfx::fm::SFindFileData data{};
+    void* search = fm->FindFirstFile(nullptr, "*", &data);
+    TEST_ASSERT(search != nullptr);
+    TEST_ASSERT(fm->FindClose(search) == 1);
+    TEST_ASSERT(fm->CloseContainer() == 1);
+
+    std::remove(path.c_str());
+    return 0;
+}
+
+int CheckEntryBounds(IFileManager* fm) {
+    const fs::path archive = fs::temp_directory_path() / "test_gfx_fm_bounds.pk2";
+    const std::string path = archive.string();
+    std::remove(path.c_str());
+
+    TEST_ASSERT(fm->CreateContainer(path.c_str(), kPassword, 1) == 1);
+    const int32_t handle = fm->Create("huge.bin", 0);
+    TEST_ASSERT(handle > 0);
+    uint32_t written = 0;
+    TEST_ASSERT(fm->Write(handle, "data", 4, &written) == 1 && written == 4);
+    TEST_ASSERT(fm->Close(handle) == 1);
+    TEST_ASSERT(fm->CloseContainer() == 1);
+
+    TEST_ASSERT(PatchRootEntry(archive, 1, [](gfx::fm::SPackObj& entry) {
+        entry.size = 0xFFFFFFFFu;
+    }));
+
+    TEST_ASSERT(fm->OpenContainer(path.c_str(), kPassword, 0) == 1);
+    TEST_ASSERT(fm->Open("huge.bin", 0x80000000u, 0) == -1);
+    TEST_ASSERT(fm->FileExists("huge.bin", 0) == 0);
+    TEST_ASSERT(fm->CloseContainer() == 1);
+
+    std::remove(path.c_str());
+    return 0;
+}
+
+} // namespace
 
 int main() {
     std::cout << std::unitbuf;
@@ -190,6 +328,13 @@ int main() {
         TEST_ASSERT(fm1->CloseContainer() == 1);
         std::cout << "    Real Media.pk2 read (" << divSize << " bytes of divisioninfo.txt) OK.\n";
     }
+
+    std::cout << "[5] Testing Create past a full 20-entry folder chain...\n";
+    TEST_ASSERT(CheckChainFullCreate(fm1) == 0);
+    std::cout << "[6] Testing chain-cycle guard...\n";
+    TEST_ASSERT(CheckChainCycle(fm1) == 0);
+    std::cout << "[7] Testing file-entry bounds validation...\n";
+    TEST_ASSERT(CheckEntryBounds(fm1) == 0);
 
     GFXDllReleaseObject(fm1);
     std::cout << "ALL TESTS PASSED!\n";

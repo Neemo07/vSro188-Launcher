@@ -11,6 +11,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <unordered_set>
 
 namespace {
 
@@ -34,6 +35,24 @@ FILETIME U64ToFileTime(uint64_t v) noexcept {
 uint64_t FileTimeToU64(const FILETIME& ft) noexcept {
     return (static_cast<uint64_t>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
 }
+
+// Guards a folder-chain walk against loops and out-of-range offsets.
+class FolderChainWalk {
+public:
+    explicit FolderChainWalk(uint64_t fileLength) : m_fileLength(fileLength) {}
+
+    bool Visit(uint64_t offset) {
+        if (offset < sizeof(gfx::fm::SPK2Header)) return false;
+        if (offset > m_fileLength || m_fileLength - offset < sizeof(gfx::fm::SPK2Block)) {
+            return false;
+        }
+        return m_visited.insert(offset).second;
+    }
+
+private:
+    uint64_t m_fileLength;
+    std::unordered_set<uint64_t> m_visited;
+};
 
 } // namespace
 
@@ -355,8 +374,11 @@ int32_t CPFileManager::MainFileHandleCount() {
 bool CPFileManager::FindEntryInFolder(uint64_t folderBlockOffset, const char* entryName,
                                       gfx::fm::SPackObj& outEntry, uint64_t* outBlockOffset,
                                       uint32_t* outEntryIdx) {
+    FolderChainWalk walk(GetContainerFileLength());
     uint64_t curBlockOff = folderBlockOffset;
     while (curBlockOff != 0) {
+        if (!walk.Visit(curBlockOff)) return false;
+
         gfx::fm::SPK2Block block{};
         if (!ReadBlock(curBlockOff, block)) return false;
 
@@ -377,8 +399,11 @@ bool CPFileManager::FindEntryInFolder(uint64_t folderBlockOffset, const char* en
 
 bool CPFileManager::InsertEntryInFolder(uint64_t folderBlockOffset, const gfx::fm::SPackObj& entry,
                                         uint64_t* outBlockOffset, uint32_t* outEntryIdx) {
+    FolderChainWalk walk(GetContainerFileLength());
     uint64_t curBlockOff = folderBlockOffset;
     while (curBlockOff != 0) {
+        if (!walk.Visit(curBlockOff)) return false;
+
         gfx::fm::SPK2Block block{};
         if (!ReadBlock(curBlockOff, block)) return false;
 
@@ -402,6 +427,33 @@ bool CPFileManager::InsertEntryInFolder(uint64_t folderBlockOffset, const gfx::f
             if (nextOff == 0) return false;
             block.entries[gfx::fm::kPK2EntriesPerBlock - 1].nextChain = nextOff;
             if (!WriteBlock(curBlockOff, block)) return false;
+        }
+        curBlockOff = nextOff;
+    }
+    return false;
+}
+
+bool CPFileManager::EnsureFolderHasFreeSlot(uint64_t folderBlockOffset) {
+    FolderChainWalk walk(GetContainerFileLength());
+    uint64_t curBlockOff = folderBlockOffset;
+    while (curBlockOff != 0) {
+        if (!walk.Visit(curBlockOff)) return false;
+
+        gfx::fm::SPK2Block block{};
+        if (!ReadBlock(curBlockOff, block)) return false;
+
+        for (uint32_t i = 0; i < gfx::fm::kPK2EntriesPerBlock; ++i) {
+            if (block.entries[i].type == static_cast<uint8_t>(gfx::fm::PK2EntryType::Empty)) {
+                return true;
+            }
+        }
+
+        uint64_t nextOff = block.entries[gfx::fm::kPK2EntriesPerBlock - 1].nextChain;
+        if (nextOff == 0) {
+            nextOff = AllocateBlock();
+            if (nextOff == 0) return false;
+            block.entries[gfx::fm::kPK2EntriesPerBlock - 1].nextChain = nextOff;
+            return WriteBlock(curBlockOff, block);
         }
         curBlockOff = nextOff;
     }
@@ -478,6 +530,14 @@ int32_t CPFileManager::OpenByEntry(const gfx::fm::SFindFileData* entry) {
         return -1;
     }
 
+    const uint64_t fileLength = GetContainerFileLength();
+    if (entry->entryPosition < sizeof(gfx::fm::SPK2Header) ||
+        entry->entryPosition > fileLength ||
+        static_cast<uint64_t>(entry->fileSizeLow) > fileLength - entry->entryPosition) {
+        ReportError("OpenByEntry: file entry range is outside the archive", entry->fileName);
+        return -1;
+    }
+
     auto f = std::make_unique<CFMFile2>();
     f->handleId   = m_nextHandleId++;
     f->dataOffset = entry->entryPosition;
@@ -540,6 +600,10 @@ int32_t CPFileManager::Create(const char* filename, uint32_t flags) {
     } else {
         existing.type = static_cast<uint8_t>(gfx::fm::PK2EntryType::File);
         std::snprintf(existing.name, sizeof(existing.name), "%s", leaf.c_str());
+        // The folder walk may append a directory block at EOF. Reserve that
+        // block before claiming the payload offset, or the first Write
+        // overwrites the freshly chained block.
+        if (!EnsureFolderHasFreeSlot(parentBlock)) return -1;
         existing.position   = GetContainerFileLength();
         existing.size       = 0;
         existing.createTime = now;
@@ -564,6 +628,16 @@ int32_t CPFileManager::Create(const char* filename, uint32_t flags) {
     m_openFiles.emplace(id, std::move(f));
     gfx::fm::detail::UpdateSharedSlotCount(m_sharedSlot, static_cast<uint32_t>(m_openFiles.size()));
     return id;
+}
+
+bool CPFileManager::IsValidFileEntry(const gfx::fm::SPackObj& entry) {
+    if (entry.type != static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) return false;
+
+    const uint64_t fileLength = GetContainerFileLength();
+    if (fileLength < sizeof(gfx::fm::SPK2Header) + sizeof(gfx::fm::SPK2Block)) return false;
+    if (entry.position < sizeof(gfx::fm::SPK2Header)) return false;
+    if (entry.position > fileLength) return false;
+    return static_cast<uint64_t>(entry.size) <= fileLength - entry.position;
 }
 
 int32_t CPFileManager::Open(const char* filename, uint32_t access, uint32_t flags) {
@@ -606,6 +680,10 @@ int32_t CPFileManager::Open(const char* filename, uint32_t access, uint32_t flag
         }
     }
     if (entry.type != static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) {
+        return -1;
+    }
+    if (!IsValidFileEntry(entry)) {
+        ReportError("Open: file entry range is outside the archive", filename);
         return -1;
     }
 
@@ -904,8 +982,11 @@ void* CPFileManager::FindFirstFile(void* searchHandle, const char* pattern, gfx:
 
     auto state = std::make_unique<PK2SearchState>();
     state->callerProvided = (searchHandle != nullptr);
+    FolderChainWalk walk(GetContainerFileLength());
     uint64_t curBlockOff = searchBlock;
     while (curBlockOff != 0) {
+        if (!walk.Visit(curBlockOff)) break;
+
         gfx::fm::SPK2Block block{};
         if (!ReadBlock(curBlockOff, block)) break;
         for (uint32_t i = 0; i < gfx::fm::kPK2EntriesPerBlock; ++i) {
@@ -1160,9 +1241,12 @@ int32_t CPFileManager::SetVirtualPath(const char* path) {
     return 1;
 }
 
-void CPFileManager::IndexFolderRecursive(uint64_t folderBlockOffset, const std::string& prefix) {
+void CPFileManager::IndexFolderRecursive(uint64_t folderBlockOffset, const std::string& prefix,
+                                         std::unordered_set<uint64_t>& visited) {
     uint64_t curBlockOff = folderBlockOffset;
     while (curBlockOff != 0) {
+        if (!visited.insert(curBlockOff).second) break;
+
         gfx::fm::SPK2Block block{};
         if (!ReadBlock(curBlockOff, block)) break;
         for (uint32_t i = 0; i < gfx::fm::kPK2EntriesPerBlock; ++i) {
@@ -1174,7 +1258,7 @@ void CPFileManager::IndexFolderRecursive(uint64_t folderBlockOffset, const std::
             for (char& ch : rel) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
             if (e.type == static_cast<uint8_t>(gfx::fm::PK2EntryType::Folder)) {
                 if (e.position != 0 && e.position != folderBlockOffset) {
-                    IndexFolderRecursive(e.position, rel);
+                    IndexFolderRecursive(e.position, rel, visited);
                 }
             } else if (e.type == static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) {
                 m_pathIndex[rel] = PK2IndexEntry{e, curBlockOff, i};
@@ -1190,7 +1274,8 @@ int32_t CPFileManager::PrepareIndex(int32_t /*flags*/) {
         return 0;
     }
     m_pathIndex.clear();
-    IndexFolderRecursive(m_rootBlockOffset, "");
+    std::unordered_set<uint64_t> visited;
+    IndexFolderRecursive(m_rootBlockOffset, "", visited);
     m_indexEnabled = true;
     return 1;
 }

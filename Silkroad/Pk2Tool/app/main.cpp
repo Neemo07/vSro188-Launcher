@@ -1,5 +1,6 @@
 #include "EditorWindow.h"
 #include "LauncherEntries.h"
+#include "Pk2Rebuild.h"
 
 #include <windows.h>
 
@@ -56,6 +57,7 @@ void Emit(const std::string& text, bool isError = false) {
 std::string UsageText() {
     return
         "usage: PK2ipinput [-h] [--pk2 PK2] [--dump ARCHIVE] [--restore ARCHIVE]\n"
+        "                     [--rebuild ARCHIVE [--out PATH] [--password PASS]]\n"
         "\n"
         "Edit the launcher entries inside Media.pk2.\n"
         "\n"
@@ -63,7 +65,37 @@ std::string UsageText() {
         "  -h, --help            show this help message and exit\n"
         "  --pk2 PK2             archive to open in the window\n"
         "  --dump ARCHIVE        print the entries as JSON\n"
-        "  --restore ARCHIVE     restore the last backup\n";
+        "  --restore ARCHIVE     restore the last backup\n"
+        "  --rebuild ARCHIVE     write a compacted copy of the archive\n"
+        "  --out PATH            rebuild destination (default: <archive>.rebuilt)\n"
+        "  --password PASS       archive password (default: 169841)\n";
+}
+
+int Rebuild(const std::filesystem::path& archive, const std::filesystem::path& output,
+            const std::string& password) {
+    pk2tool::RebuildStats stats;
+    std::string error;
+    try {
+        if (!pk2tool::RebuildArchive(archive, output, password, stats, error)) {
+            Emit("FAIL: " + error + "\n", true);
+            return 1;
+        }
+    } catch (const std::exception& exc) {
+        Emit("FAIL: " + std::string(exc.what()) + "\n", true);
+        return 1;
+    }
+
+    std::string json = "{\n";
+    json += "  \"source\": " + pk2tool::JsonQuote(archive.string()) + ",\n";
+    json += "  \"output\": " + pk2tool::JsonQuote(output.string()) + ",\n";
+    json += "  \"files\": " + std::to_string(stats.files) + ",\n";
+    json += "  \"folders\": " + std::to_string(stats.folders) + ",\n";
+    json += "  \"payload_bytes\": " + std::to_string(stats.payloadBytes) + ",\n";
+    json += "  \"source_bytes\": " + std::to_string(stats.sourceBytes) + ",\n";
+    json += "  \"output_bytes\": " + std::to_string(stats.outputBytes) + "\n";
+    json += "}\n";
+    Emit(json);
+    return 0;
 }
 
 int Dump(const std::filesystem::path& archive) {
@@ -152,9 +184,15 @@ int main(int argc, char** argv) {
     std::string pk2;
     std::string dump;
     std::string restore;
+    std::string rebuild;
+    std::string out;
+    std::string password = pk2tool::kDefaultPassword;
     bool havePk2 = false;
     bool haveDump = false;
     bool haveRestore = false;
+    bool haveRebuild = false;
+    bool haveOut = false;
+    bool havePassword = false;
 
     PrepareOutput();
     for (int index = 1; index < argc; ++index) {
@@ -166,7 +204,11 @@ int main(int argc, char** argv) {
         const Take pk2Take = TakeValue(argument, "--pk2", argc, argv, index, pk2);
         const Take dumpTake = TakeValue(argument, "--dump", argc, argv, index, dump);
         const Take restoreTake = TakeValue(argument, "--restore", argc, argv, index, restore);
-        if (pk2Take == Take::Error || dumpTake == Take::Error || restoreTake == Take::Error) {
+        const Take rebuildTake = TakeValue(argument, "--rebuild", argc, argv, index, rebuild);
+        const Take outTake = TakeValue(argument, "--out", argc, argv, index, out);
+        const Take passwordTake = TakeValue(argument, "--password", argc, argv, index, password);
+        if (pk2Take == Take::Error || dumpTake == Take::Error || restoreTake == Take::Error ||
+            rebuildTake == Take::Error || outTake == Take::Error || passwordTake == Take::Error) {
             return 2;
         }
         if (pk2Take == Take::Yes) {
@@ -181,11 +223,40 @@ int main(int argc, char** argv) {
             haveRestore = true;
             continue;
         }
+        if (rebuildTake == Take::Yes) {
+            haveRebuild = true;
+            continue;
+        }
+        if (outTake == Take::Yes) {
+            haveOut = true;
+            continue;
+        }
+        if (passwordTake == Take::Yes) {
+            havePassword = true;
+            continue;
+        }
         Emit("FAIL: unrecognized argument: " + std::string(argument) + "\n" + UsageText(),
              true);
         return 2;
     }
 
+    if (!haveRebuild && (haveOut || havePassword)) {
+        Emit("FAIL: --out and --password require --rebuild\n" + UsageText(), true);
+        return 2;
+    }
+    if (haveRebuild && (haveDump || haveRestore || havePk2)) {
+        Emit("FAIL: --rebuild cannot be combined with --pk2, --dump or --restore\n" +
+                 UsageText(),
+             true);
+        return 2;
+    }
+
+    if (haveRebuild) {
+        const std::filesystem::path source(rebuild);
+        const std::filesystem::path target = haveOut ? std::filesystem::path(out)
+                                                     : std::filesystem::path(rebuild + ".rebuilt");
+        return Rebuild(source, target, password);
+    }
     if (haveDump) {
         return Dump(std::filesystem::path(dump));
     }

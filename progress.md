@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (148/149 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 00:04:53Z
+**Progress: [###################-] 98% proven** (155/157 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 2 pending) - 2026-12-03 11:04:44Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -47,6 +47,7 @@
 | Phase 40: Layout editor — interactive canvas | 3 | 3 | 100% |
 | Phase 41: Layout editor — publish | 2 | 2 | 100% |
 | Phase 42: native launcher PNG alpha skins | 4 | 4 | 100% |
+| Phase 43: GFX port Tier 1 | 7 | 8 | 87% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -294,3 +295,19 @@
 - [2026-12-03 00:00:07Z] DONE T42.3 Repaint alpha controls over a black-based background slice | evidence: run
 - [2026-12-03 00:03:09Z] DONE T42.4 Refresh the docs, rebuild and publish | evidence: run
 - [2026-12-03 00:04:53Z] HANDOFF written
+- [2026-12-03 10:13:46Z] START T43.1 Record the desktop GFX evaluation and port decisions
+- [2026-12-03 10:14:09Z] DONE T43.1 Record the desktop GFX evaluation and port decisions | evidence: run
+- [2026-12-03 10:30:01Z] START T43.2 Fix the `Create` payload offset so a chain extension is not overwritten
+- [2026-12-03 10:30:01Z] DONE T43.2 Fix the `Create` payload offset so a chain extension is not overwritten | evidence: run
+- [2026-12-03 10:30:01Z] START T43.3 Bound every folder-chain walk with a visited set and a step cap
+- [2026-12-03 10:30:02Z] DONE T43.3 Bound every folder-chain walk with a visited set and a step cap | evidence: run
+- [2026-12-03 10:30:02Z] START T43.4 Reject file entries whose position or size lies outside the archive
+- [2026-12-03 10:30:03Z] DONE T43.4 Reject file entries whose position or size lies outside the archive | evidence: run
+- [2026-12-03 11:01:55Z] START T43.5 Add recursive archive enumeration to `Pk2Archive`
+- [2026-12-03 11:01:55Z] DONE T43.5 Add recursive archive enumeration to `Pk2Archive` | evidence: run
+- [2026-12-03 11:01:55Z] START T43.6 Port the canonical PK2 writer and add `--rebuild`, `--out`
+- [2026-12-03 11:01:56Z] DONE T43.6 Port the canonical PK2 writer and add `--rebuild`, `--out` | evidence: run
+- [2026-12-03 11:01:56Z] START T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest`
+- [2026-12-03 11:01:56Z] DONE T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | evidence: run
+- [2026-12-03 11:04:44Z] DONE T43.5 Add recursive archive enumeration to `Pk2Archive` | evidence: run
+- [2026-12-03 11:04:44Z] DONE T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | evidence: run

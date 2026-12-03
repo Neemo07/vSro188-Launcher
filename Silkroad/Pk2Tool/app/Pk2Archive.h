@@ -9,8 +9,11 @@
 
 #include <windows.h>
 
+#include <cstdint>
 #include <filesystem>
+#include <iosfwd>
 #include <string>
+#include <vector>
 
 class IFileManager;
 
@@ -20,6 +23,14 @@ enum class ReadResult {
     Ok,
     Missing,
     Failed,
+};
+
+struct ArchiveEntry {
+    std::string path;   // Relative, backslash-separated
+    uint8_t     type{0}; // 1 = folder, 2 = file
+    uint32_t    size{0};
+    FILETIME    creationTime{};
+    FILETIME    lastWriteTime{};
 };
 
 class Pk2Archive {
@@ -36,6 +47,13 @@ public:
 
     ReadResult Read(const std::string& name, std::string& out, std::string& error);
     bool Write(const std::string& name, const std::string& data, std::string& error);
+
+    // Depth-first pre-order listing of every folder and file.
+    bool List(std::vector<ArchiveEntry>& out, std::string& error);
+
+    // Streams one file to `out` without loading it whole.
+    bool CopyTo(const std::string& name, std::ostream& out, uint64_t& copied,
+                std::string& error);
 
     bool writable() const { return writable_; }
     const std::filesystem::path& archive() const { return archive_; }

@@ -3,6 +3,8 @@
 #include "GFXFileManager/GFXFileManagerAPI.hpp"
 #include "GFXFileManager/IFileManager.hpp"
 
+#include <algorithm>
+#include <ostream>
 #include <vector>
 
 namespace pk2tool {
@@ -15,6 +17,47 @@ using CreateFn = int32_t(__stdcall*)(int32_t, IFileManager**, int32_t);
 
 std::string Narrow(const std::filesystem::path& path) {
     return path.string();
+}
+
+bool ListFolder(IFileManager* files, const std::string& prefix,
+                std::vector<ArchiveEntry>& out, std::string& error) {
+    std::string pattern = "\\";
+    if (!prefix.empty()) {
+        pattern += prefix;
+        pattern += "\\";
+    }
+    pattern += "*";
+
+    gfx::fm::SFindFileData data{};
+    void* search = files->FindFirstFile(nullptr, pattern.c_str(), &data);
+    if (!search) {
+        // An existing but empty folder has no entries to return.
+        return true;
+    }
+
+    bool ok = true;
+    do {
+        const std::string name = data.fileName;
+        if (name == "." || name == "..") {
+            continue;
+        }
+
+        ArchiveEntry entry;
+        entry.path = prefix.empty() ? name : prefix + "\\" + name;
+        entry.type = data.entryType;
+        entry.size = data.fileSizeLow;
+        entry.creationTime = data.creationTime;
+        entry.lastWriteTime = data.lastWriteTime;
+        out.push_back(entry);
+
+        if (entry.type == 1 && !ListFolder(files, entry.path, out, error)) {
+            ok = false;
+            break;
+        }
+    } while (files->FindNextFile(search, &data));
+
+    files->FindClose(search);
+    return ok;
 }
 
 std::filesystem::path ExecutableDirectory() {
@@ -195,6 +238,60 @@ bool Pk2Archive::Write(const std::string& name, const std::string& data, std::st
         return false;
     }
     return true;
+}
+
+bool Pk2Archive::List(std::vector<ArchiveEntry>& out, std::string& error) {
+    out.clear();
+    if (!files_) {
+        error = "archive is not open";
+        return false;
+    }
+    return ListFolder(files_, "", out, error);
+}
+
+bool Pk2Archive::CopyTo(const std::string& name, std::ostream& out, uint64_t& copied,
+                        std::string& error) {
+    copied = 0;
+    if (!files_) {
+        error = "archive is not open";
+        return false;
+    }
+
+    const int32_t handle = files_->Open(name.c_str(), kAccessRead, 0);
+    if (handle < 0) {
+        error = "cannot open " + name;
+        return false;
+    }
+    const uint32_t size = files_->GetFileSize(handle, nullptr);
+    if (size == 0xFFFFFFFFu) {
+        files_->Close(handle);
+        error = "cannot size " + name;
+        return false;
+    }
+
+    std::vector<uint8_t> buffer(256 * 1024);
+    uint32_t remaining = size;
+    bool ok = true;
+    while (remaining > 0) {
+        const uint32_t want = std::min<uint32_t>(remaining, static_cast<uint32_t>(buffer.size()));
+        uint32_t got = 0;
+        if (files_->Read(handle, buffer.data(), want, &got) == 0 || got == 0) {
+            error = "read failed: " + name;
+            ok = false;
+            break;
+        }
+        out.write(reinterpret_cast<const char*>(buffer.data()), static_cast<std::streamsize>(got));
+        if (!out) {
+            error = "write failed: " + name;
+            ok = false;
+            break;
+        }
+        remaining -= got;
+        copied += got;
+    }
+
+    files_->Close(handle);
+    return ok && remaining == 0;
 }
 
 std::filesystem::path Pk2Archive::ResolveDll(const std::filesystem::path& archive) {
