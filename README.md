@@ -43,6 +43,24 @@ The unit test also generates version files for the patch pipeline:
 launcher_selftest.exe --make-svt 2 SV.T     # writes the Blowfish SV.T blob for version 2
 ```
 
+## PNG alpha skins
+
+The native launcher reads every asset either as BMP (the shipped `.dat`
+payloads) or as PNG. For an asset named `<name>.dat` it resolves, in order:
+
+1. `<clientRoot>\Launcher\<stem>.png` — a loose skin beside `Silkroad.exe`;
+2. `Launcher\<stem>.png` inside `Media.pk2`;
+3. `Launcher\<name>` — the native BMP entry.
+
+PNG payloads are decoded through WIC to premultiplied BGRA and drawn with
+`AlphaBlend` (`AC_SRC_ALPHA`), so soft edges and transparent areas composite
+over the launcher background; BMPs keep the original `StretchBlt` path. Frame
+strips and crops are sliced on the CPU, because copying a 32bpp DIB with
+`BitBlt` discards the alpha bytes. Child controls repaint their parent
+background slice over black before blending, so a translucent frame never
+ghosts the previous text or plate. `launcher_selftest` covers the decode,
+frame/crop slicing, resolution order and backdrop composition.
+
 ## Verifiers
 
 Each script prints `0 failures` / `missing=0 mismatch=0` on success and exits

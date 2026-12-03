@@ -31,6 +31,11 @@ public:
     // them from that cache. Dialogs created during a patch must use this.
     [[nodiscard]] const std::vector<std::byte>* CachedAsset(const char* name) const;
 
+    // Resolves Launcher\<stem>.png from the client folder, then Launcher\<stem>.png
+    // inside Media.pk2, then the native Launcher\<name> entry. PNG bytes decode
+    // with alpha; BMP bytes keep the old opaque path.
+    [[nodiscard]] bool ReadAssetBytes(const char* name, std::vector<std::byte>& out) const;
+
     void RefreshAssets();
 
 protected:

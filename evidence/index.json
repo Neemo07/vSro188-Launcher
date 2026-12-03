@@ -1673,6 +1673,50 @@
       "exit": 0,
       "log": "evidence/T40.3-002.log",
       "out_sha": "5af1fdb36f3a7fe3"
+    },
+    {
+      "task": "T42.1",
+      "n": 1,
+      "ts": "2026-12-02 23:59:54Z",
+      "git": "a7292c8",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T42.1-001.log",
+      "out_sha": "b74ee0baa11d5cc9"
+    },
+    {
+      "task": "T42.2",
+      "n": 1,
+      "ts": "2026-12-03 00:00:06Z",
+      "git": "a7292c8",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T42.2-001.log",
+      "out_sha": "26ed8d2582f37ee5"
+    },
+    {
+      "task": "T42.3",
+      "n": 1,
+      "ts": "2026-12-03 00:00:07Z",
+      "git": "a7292c8",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T42.3-001.log",
+      "out_sha": "167d8ab3094a7292"
+    },
+    {
+      "task": "T42.4",
+      "n": 1,
+      "ts": "2026-12-03 00:03:09Z",
+      "git": "a7292c8",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T42.4-001.log",
+      "out_sha": "8cdd0508d2257a09"
     }
   ],
   "blocked": {}

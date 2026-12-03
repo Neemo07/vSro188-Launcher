@@ -3,14 +3,18 @@
 // channels collapse into gateway candidates like sub_438330.
 #include "Managers.h"
 
+#include "AssetBytes.h"
 #include "BlowFish.h"
 #include "ClientProcess.h"
+#include "DIB.h"
+#include "LauncherControls.h"
 #include "FileSystem.h"
 #include "FileTransMgr.h"
 #include "Replacer.h"
 #include "third_party/zlib-1.1.4/zlib.h"
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -156,10 +160,391 @@ int CheckArticleParser() {
     return 0;
 }
 
-// Packed patch records go straight into their pk2 through CPackerFM. The
-// frozen GFXFileManager Create() corrupts the entry when the target folder
-// block is full, so this leg fills Media.pk2's root to its 20-entry limit and
-// imports one more file through the same path the download server uses.
+// A 4x2 PNG with a straight-alpha test pattern: opaque red, 50% green,
+// transparent blue and 25% white on the first row; opaque blue, 50% red,
+// opaque white and transparent white on the second. WIC has to hand it back as
+// premultiplied BGRA before AlphaBlend can composite it.
+constexpr uint8_t kAlphaPng[] = {
+    0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D,
+    0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x02,
+    0x08, 0x06, 0x00, 0x00, 0x00, 0x7F, 0xA8, 0x7D, 0x63, 0x00, 0x00, 0x00,
+    0x01, 0x73, 0x52, 0x47, 0x42, 0x00, 0xAE, 0xCE, 0x1C, 0xE9, 0x00, 0x00,
+    0x00, 0x04, 0x67, 0x41, 0x4D, 0x41, 0x00, 0x00, 0xB1, 0x8F, 0x0B, 0xFC,
+    0x61, 0x05, 0x00, 0x00, 0x00, 0x09, 0x70, 0x48, 0x59, 0x73, 0x00, 0x00,
+    0x0E, 0xC3, 0x00, 0x00, 0x0E, 0xC3, 0x01, 0xC7, 0x6F, 0xA8, 0x64, 0x00,
+    0x00, 0x00, 0x20, 0x49, 0x44, 0x41, 0x54, 0x18, 0x57, 0x63, 0xF8, 0xCF,
+    0x00, 0x44, 0xFF, 0x19, 0x1A, 0xC0, 0xD4, 0xFF, 0xFF, 0x0E, 0x0C, 0x40,
+    0xC6, 0x7F, 0xA0, 0x60, 0x03, 0x90, 0x04, 0x82, 0xFF, 0x0C, 0x00, 0x0D,
+    0x39, 0x12, 0x30, 0x44, 0xC5, 0x12, 0x69, 0x00, 0x00, 0x00, 0x00, 0x49,
+    0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
+
+int CheckPngBitmap() {
+    CDIB image;
+    if (!image.LoadFromMemory(kAlphaPng, sizeof(kAlphaPng))) {
+        std::printf("FAIL: WIC rejected the PNG fixture\n");
+        return 1;
+    }
+    if (image.Width() != 4 || image.Height() != 2 || image.BitsPerPixel() != 32 ||
+        !image.HasAlpha() || image.Pixels().size() != 4u * 2u * 4u) {
+        std::printf("FAIL: decoded PNG geometry %dx%d %dbpp alpha=%d pixels=%zu\n",
+                    image.Width(), image.Height(), image.BitsPerPixel(),
+                    image.HasAlpha() ? 1 : 0, image.Pixels().size());
+        return 2;
+    }
+
+    // Premultiplied BGRA: B, G, R, A.
+    const auto bgra = [](const CDIB& dib, size_t pixel, size_t part) {
+        return std::to_integer<int>(dib.Pixels()[pixel * 4 + part]);
+    };
+    if (bgra(image, 0, 2) != 255 || bgra(image, 0, 3) != 255) {
+        std::printf("FAIL: opaque red decoded as B=%d G=%d R=%d A=%d\n", bgra(image, 0, 0),
+                    bgra(image, 0, 1), bgra(image, 0, 2), bgra(image, 0, 3));
+        return 3;
+    }
+    if (bgra(image, 1, 3) != 128 || bgra(image, 1, 1) < 126 || bgra(image, 1, 1) > 129) {
+        std::printf("FAIL: 50%% green decoded as B=%d G=%d A=%d\n", bgra(image, 1, 0),
+                    bgra(image, 1, 1), bgra(image, 1, 3));
+        return 4;
+    }
+    if (bgra(image, 2, 0) != 0 || bgra(image, 2, 1) != 0 || bgra(image, 2, 2) != 0 ||
+        bgra(image, 2, 3) != 0) {
+        std::printf("FAIL: transparent blue is not fully zeroed\n");
+        return 5;
+    }
+    if (bgra(image, 3, 3) != 64 || bgra(image, 3, 1) < 62 || bgra(image, 3, 1) > 65) {
+        std::printf("FAIL: 25%% white decoded as B=%d G=%d A=%d\n", bgra(image, 3, 0),
+                    bgra(image, 3, 1), bgra(image, 3, 3));
+        return 6;
+    }
+    if (bgra(image, 4, 0) != 255 || bgra(image, 4, 3) != 255) {
+        std::printf("FAIL: opaque blue decoded as B=%d G=%d R=%d A=%d\n", bgra(image, 4, 0),
+                    bgra(image, 4, 1), bgra(image, 4, 2), bgra(image, 4, 3));
+        return 7;
+    }
+    if (bgra(image, 5, 3) != 128 || bgra(image, 5, 2) < 126 || bgra(image, 5, 2) > 129) {
+        std::printf("FAIL: 50%% red decoded as R=%d A=%d\n", bgra(image, 5, 2), bgra(image, 5, 3));
+        return 8;
+    }
+    if (bgra(image, 6, 3) != 255 || bgra(image, 6, 1) != 255 || bgra(image, 6, 2) != 255) {
+        std::printf("FAIL: opaque white decoded as %d/%d/%d/%d\n", bgra(image, 6, 0),
+                    bgra(image, 6, 1), bgra(image, 6, 2), bgra(image, 6, 3));
+        return 9;
+    }
+    if (bgra(image, 7, 3) != 0) {
+        std::printf("FAIL: transparent white kept alpha %d\n", bgra(image, 7, 3));
+        return 10;
+    }
+
+    // Frame 1 is columns 2..3 of the strip: transparent, 25% white / white,
+    // transparent. A GDI BitBlt slice would have lost exactly these alphas.
+    CDIB frame;
+    if (!frame.LoadFrameFromMemory(kAlphaPng, sizeof(kAlphaPng), 1, 2) ||
+        frame.Width() != 2 || frame.Height() != 2 || !frame.HasAlpha()) {
+        std::printf("FAIL: PNG frame slice did not produce a 2x2 alpha image\n");
+        return 11;
+    }
+    if (bgra(frame, 0, 3) != 0 || bgra(frame, 1, 3) != 64 || bgra(frame, 2, 3) != 255 ||
+        bgra(frame, 3, 3) != 0) {
+        std::printf("FAIL: frame alphas %d/%d/%d/%d\n", bgra(frame, 0, 3), bgra(frame, 1, 3),
+                    bgra(frame, 2, 3), bgra(frame, 3, 3));
+        return 12;
+    }
+
+    CDIB crop;
+    if (!crop.LoadFromMemory(kAlphaPng, sizeof(kAlphaPng)) || !crop.Crop(1, 0, 2, 2) ||
+        crop.Width() != 2 || crop.Height() != 2 || !crop.HasAlpha()) {
+        std::printf("FAIL: PNG crop did not produce a 2x2 alpha image\n");
+        return 13;
+    }
+    if (bgra(crop, 0, 3) != 128 || bgra(crop, 1, 3) != 0 || bgra(crop, 2, 3) != 128 ||
+        bgra(crop, 3, 3) != 255) {
+        std::printf("FAIL: crop alphas %d/%d/%d/%d\n", bgra(crop, 0, 3), bgra(crop, 1, 3),
+                    bgra(crop, 2, 3), bgra(crop, 3, 3));
+        return 14;
+    }
+
+    // Composite the first 2x2 frame over opaque blue. The half-alpha pixels
+    // must blend towards blue instead of punching opaque green/red holes.
+    BITMAPINFO targetInfo{};
+    targetInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    targetInfo.bmiHeader.biWidth = 2;
+    targetInfo.bmiHeader.biHeight = -2;
+    targetInfo.bmiHeader.biPlanes = 1;
+    targetInfo.bmiHeader.biBitCount = 32;
+    targetInfo.bmiHeader.biCompression = BI_RGB;
+    void* targetBits = nullptr;
+    HBITMAP target = ::CreateDIBSection(nullptr, &targetInfo, DIB_RGB_COLORS, &targetBits,
+                                        nullptr, 0);
+    if (!target || !targetBits) {
+        if (target) {
+            ::DeleteObject(target);
+        }
+        std::printf("FAIL: cannot create the blend target\n");
+        return 15;
+    }
+    auto* targetPixels = static_cast<uint32_t*>(targetBits);
+    for (int pixel = 0; pixel < 4; ++pixel) {
+        targetPixels[pixel] = 0xFF0000FFu; // opaque blue, BGRA
+    }
+
+    CDIB overlay;
+    if (!overlay.LoadFrameFromMemory(kAlphaPng, sizeof(kAlphaPng), 0, 2)) {
+        ::DeleteObject(target);
+        std::printf("FAIL: cannot slice the blend overlay\n");
+        return 16;
+    }
+    HDC screen = ::GetDC(nullptr);
+    HDC mem = ::CreateCompatibleDC(screen);
+    if (screen) {
+        ::ReleaseDC(nullptr, screen);
+    }
+    HGDIOBJ oldTarget = mem ? ::SelectObject(mem, target) : nullptr;
+    const bool drawn = mem != nullptr && oldTarget != nullptr &&
+                       overlay.DrawPart(mem, 0, 0, 2, 2, 0, 0, 2, 2);
+    const COLORREF red = drawn ? ::GetPixel(mem, 0, 0) : CLR_INVALID;
+    const COLORREF green = drawn ? ::GetPixel(mem, 1, 0) : CLR_INVALID;
+    const COLORREF blue = drawn ? ::GetPixel(mem, 0, 1) : CLR_INVALID;
+    const COLORREF halfRed = drawn ? ::GetPixel(mem, 1, 1) : CLR_INVALID;
+    if (mem) {
+        if (oldTarget) {
+            ::SelectObject(mem, oldTarget);
+        }
+        ::DeleteDC(mem);
+    }
+    ::DeleteObject(target);
+    if (!drawn) {
+        std::printf("FAIL: AlphaBlend rejected the PNG overlay\n");
+        return 17;
+    }
+    if (red != RGB(255, 0, 0) || blue != RGB(0, 0, 255)) {
+        std::printf("FAIL: opaque blend pixels %06lX/%06lX\n",
+                    static_cast<unsigned long>(red), static_cast<unsigned long>(blue));
+        return 18;
+    }
+    const auto withinTwo = [](int value, int expected) {
+        return value >= expected - 2 && value <= expected + 2;
+    };
+    if (!withinTwo(static_cast<int>(GetGValue(green)), 128) ||
+        !withinTwo(static_cast<int>(GetBValue(green)), 127) || GetRValue(green) != 0) {
+        std::printf("FAIL: 50%% green over blue is %06lX\n",
+                    static_cast<unsigned long>(green));
+        return 19;
+    }
+    if (!withinTwo(static_cast<int>(GetRValue(halfRed)), 128) ||
+        !withinTwo(static_cast<int>(GetBValue(halfRed)), 127) || GetGValue(halfRed) != 0) {
+        std::printf("FAIL: 50%% red over blue is %06lX\n",
+                    static_cast<unsigned long>(halfRed));
+        return 20;
+    }
+    return 0;
+}
+
+
+// A minimal opaque 1x1 24bpp BMP: the native Launcher\<name> fallback.
+constexpr uint8_t kOpaqueBmp[] = {
+    0x42, 0x4D, 0x3A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x36, 0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00, 0x01, 0x00,
+    0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x18, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x10, 0x20, 0x30, 0x00,
+};
+
+// Seeds a throwaway archive with an archived PNG skin and a BMP fallback, then
+// checks the resolution order: loose <root>\Launcher\<stem>.png, archived
+// Launcher\<stem>.png, then the native Launcher\<name> entry.
+int CheckAssetResolution() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_asset_resolution_selftest";
+    if (ec) {
+        std::printf("FAIL: temp directory unavailable (%s)\n", ec.message().c_str());
+        return 1;
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root / "Launcher", ec);
+    if (ec) {
+        std::printf("FAIL: cannot create %s (%s)\n", root.string().c_str(), ec.message().c_str());
+        return 2;
+    }
+    const auto fail = [&root, &ec](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        fs::remove_all(root, ec);
+        return code;
+    };
+    const auto matches = [](const std::vector<std::byte>& data, const void* expected,
+                             size_t size) {
+        return data.size() == size && std::memcmp(data.data(), expected, size) == 0;
+    };
+
+    IFileManager* writer = nullptr;
+    if (GFXDllCreateObject(1, &writer, gfx::fm::kDllVersion) != 0 || writer == nullptr) {
+        return fail(3, "cannot create a pk2 manager");
+    }
+    const auto writeEntry = [writer](const char* name, const void* data, size_t size) {
+        const int32_t handle = writer->Create(name, 1u);
+        if (handle < 0) {
+            return false;
+        }
+        uint32_t written = 0;
+        const bool ok = writer->Write(handle, data, static_cast<uint32_t>(size), &written) == 1 &&
+                        written == static_cast<uint32_t>(size);
+        writer->Close(handle);
+        return ok;
+    };
+    bool seeded = writer->CreateContainer((root / "Media.pk2").string().c_str(), "169841", 1) != 0;
+    seeded = seeded && writeEntry("Launcher\\start.png", kAlphaPng, sizeof(kAlphaPng));
+    seeded = seeded && writeEntry("Launcher\\start.dat", kOpaqueBmp, sizeof(kOpaqueBmp));
+    seeded = seeded && writeEntry("Launcher\\only.dat", kOpaqueBmp, sizeof(kOpaqueBmp));
+    writer->CloseContainer();
+    GFXDllReleaseObject(writer);
+    if (!seeded) {
+        return fail(4, "cannot seed the throwaway archive");
+    }
+
+    IFileManager* reader = nullptr;
+    if (GFXDllCreateObject(1, &reader, gfx::fm::kDllVersion) != 0 || reader == nullptr ||
+        reader->OpenContainer((root / "Media.pk2").string().c_str(), "169841", 0) == 0) {
+        if (reader != nullptr) {
+            GFXDllReleaseObject(reader);
+        }
+        return fail(5, "cannot reopen the seeded archive");
+    }
+
+    std::vector<std::byte> out;
+    if (!launcher::ReadAssetBytes(root.string(), reader, "start.dat", out) ||
+        !matches(out, kAlphaPng, sizeof(kAlphaPng))) {
+        GFXDllReleaseObject(reader);
+        return fail(6, "archived start.png did not win over start.dat");
+    }
+
+    // A loose skin beside the launcher must beat both archive entries. The
+    // trailing byte keeps it distinguishable from the archived PNG.
+    std::vector<std::byte> localPng(sizeof(kAlphaPng));
+    std::memcpy(localPng.data(), kAlphaPng, sizeof(kAlphaPng));
+    localPng.push_back(std::byte{0x5A});
+    {
+        std::ofstream loose(root / "Launcher" / "start.png", std::ios::binary);
+        loose.write(reinterpret_cast<const char*>(localPng.data()),
+                    static_cast<std::streamsize>(localPng.size()));
+    }
+    if (!launcher::ReadAssetBytes(root.string(), reader, "start.dat", out) ||
+        !matches(out, localPng.data(), localPng.size())) {
+        GFXDllReleaseObject(reader);
+        return fail(7, "loose Launcher\\start.png did not win over the archive");
+    }
+    fs::remove(root / "Launcher" / "start.png", ec);
+
+    if (!launcher::ReadAssetBytes(root.string(), reader, "only.dat", out) ||
+        !matches(out, kOpaqueBmp, sizeof(kOpaqueBmp))) {
+        GFXDllReleaseObject(reader);
+        return fail(8, "native Launcher\\only.dat fallback did not resolve");
+    }
+    if (launcher::ReadAssetBytes(root.string(), reader, "missing.dat", out)) {
+        GFXDllReleaseObject(reader);
+        return fail(9, "missing asset resolved to bytes");
+    }
+
+    GFXDllReleaseObject(reader);
+    fs::remove_all(root, ec);
+    return 0;
+}
+
+
+// Exposes the protected backdrop painter to the test.
+class CBackdropProbe : public CImageBackdrop {
+public:
+    using CImageBackdrop::PaintBackdrop;
+};
+
+// A child window DC keeps the control's previous frame. PaintBackdrop must
+// black the target area and composite the parent slice over it, otherwise a
+// translucent PNG ghosts the old text and plates.
+int CheckBackdropComposition() {
+    CDIB backdrop;
+    if (!backdrop.LoadFromMemory(kAlphaPng, sizeof(kAlphaPng))) {
+        std::printf("FAIL: backdrop fixture did not decode\n");
+        return 1;
+    }
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = 4;
+    info.bmiHeader.biHeight = -2;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+    void* bits = nullptr;
+    HBITMAP target = ::CreateDIBSection(nullptr, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (!target || !bits) {
+        if (target) {
+            ::DeleteObject(target);
+        }
+        std::printf("FAIL: cannot create the backdrop target\n");
+        return 2;
+    }
+    auto* pixels = static_cast<uint32_t*>(bits);
+    for (int pixel = 0; pixel < 8; ++pixel) {
+        pixels[pixel] = 0xFF0000FFu; // stale opaque blue frame
+    }
+
+    HDC mem = ::CreateCompatibleDC(nullptr);
+    HGDIOBJ old = mem ? ::SelectObject(mem, target) : nullptr;
+    CBackdropProbe probe;
+    probe.SetBackdrop(&backdrop, CPoint(0, 0));
+    CDC dc;
+    if (mem != nullptr) {
+        dc.Attach(mem);
+    }
+    const bool painted = mem != nullptr && old != nullptr &&
+                         probe.PaintBackdrop(dc, CRect(0, 0, 4, 2));
+    dc.Detach();
+    const COLORREF red = painted ? ::GetPixel(mem, 0, 0) : CLR_INVALID;
+    const COLORREF halfGreen = painted ? ::GetPixel(mem, 1, 0) : CLR_INVALID;
+    const COLORREF transparent = painted ? ::GetPixel(mem, 2, 0) : CLR_INVALID;
+    const COLORREF quarterWhite = painted ? ::GetPixel(mem, 3, 0) : CLR_INVALID;
+    const COLORREF blue = painted ? ::GetPixel(mem, 0, 1) : CLR_INVALID;
+    if (mem) {
+        if (old) {
+            ::SelectObject(mem, old);
+        }
+        ::DeleteDC(mem);
+    }
+    ::DeleteObject(target);
+    if (!painted) {
+        std::printf("FAIL: PaintBackdrop rejected the fixture\n");
+        return 3;
+    }
+    if (red != RGB(255, 0, 0) || blue != RGB(0, 0, 255)) {
+        std::printf("FAIL: opaque backdrop pixels %06lX/%06lX\n",
+                    static_cast<unsigned long>(red), static_cast<unsigned long>(blue));
+        return 4;
+    }
+    // The transparent pixel must expose the black base, not the stale blue.
+    if (transparent != RGB(0, 0, 0)) {
+        std::printf("FAIL: transparent pixel kept %06lX\n",
+                    static_cast<unsigned long>(transparent));
+        return 5;
+    }
+    const auto withinTwo = [](int value, int expected) {
+        return value >= expected - 2 && value <= expected + 2;
+    };
+    if (!withinTwo(static_cast<int>(GetGValue(halfGreen)), 128) ||
+        GetRValue(halfGreen) != 0 || GetBValue(halfGreen) != 0) {
+        std::printf("FAIL: half green over black is %06lX\n",
+                    static_cast<unsigned long>(halfGreen));
+        return 6;
+    }
+    if (!withinTwo(static_cast<int>(GetRValue(quarterWhite)), 64) ||
+        !withinTwo(static_cast<int>(GetGValue(quarterWhite)), 64) ||
+        !withinTwo(static_cast<int>(GetBValue(quarterWhite)), 64)) {
+        std::printf("FAIL: quarter white over black is %06lX\n",
+                    static_cast<unsigned long>(quarterWhite));
+        return 7;
+    }
+    return 0;
+}
+
+
 int CheckPk2Import(const std::filesystem::path& root) {
     namespace fs = std::filesystem;
     const fs::path archive = root / "Media.pk2";
@@ -716,6 +1101,15 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckArticleParser(); rc != 0) {
         return 30 + rc;
+    }
+    if (const int rc = CheckPngBitmap(); rc != 0) {
+        return 60 + rc;
+    }
+    if (const int rc = CheckAssetResolution(); rc != 0) {
+        return 70 + rc;
+    }
+    if (const int rc = CheckBackdropComposition(); rc != 0) {
+        return 80 + rc;
     }
     if (const int rc = CheckReplacer(); rc != 0) {
         return 30 + rc;

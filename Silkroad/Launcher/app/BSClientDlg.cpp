@@ -8,6 +8,7 @@
 
 #include "BSClientDlg.h"
 
+#include "AssetBytes.h"
 #include "GFXFileManager/GFXFileManagerAPI.hpp"
 
 #include <tlhelp32.h>
@@ -17,7 +18,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -177,6 +177,18 @@ BOOL CBSClientDlg::OnInitDialog() {
     // sub_437C70: patch.dat is blitted into the main buffer for state 2.
     LoadDib(m_patchOverlay, "patch.dat");
     ConfigureButtons();
+    // Alpha frames must composite over the scene bitmap, not over the button's
+    // previous frame. Origins are the dialog-client positions the buttons keep.
+    const auto attachBackdrop = [this](CDlgHoverButton& button) {
+        CRect rect;
+        button.GetWindowRect(&rect);
+        ScreenToClient(&rect);
+        button.SetBackdrop(&m_sceneBackground, CPoint(rect.left, rect.top));
+    };
+    attachBackdrop(m_startButton);
+    for (int i = 0; i < 5; ++i) {
+        attachBackdrop(m_toolbarButtons[i]);
+    }
     if (!LoadServerConfig()) {
         // sub_439E50: after the specific reason, the launcher adds "client
         // information cannot be confirmed" and terminates.
@@ -273,11 +285,10 @@ void CBSClientDlg::OnDestroy() {
 BOOL CBSClientDlg::OnEraseBkgnd(CDC* dc) {
     CRect rect;
     GetClientRect(&rect);
+    dc->FillSolidRect(&rect, RGB(0, 0, 0));
     if (m_sceneBackground.Bitmap()) {
         m_sceneBackground.Draw(dc->m_hDC, 0, 0, rect.Width(), rect.Height());
         DrawPatchStatus(dc->m_hDC);
-    } else {
-        dc->FillSolidRect(&rect, RGB(0, 0, 0));
     }
     return TRUE;
 }
@@ -753,20 +764,18 @@ LRESULT CBSClientDlg::OnGatewaySelect(WPARAM wParam, LPARAM) {
     return 0;
 }
 
+bool CBSClientDlg::ReadAssetBytes(const char* name, std::vector<std::byte>& out) const {
+    return launcher::ReadAssetBytes(m_clientRoot, m_files, name, out);
+}
+
 void CBSClientDlg::LoadLauncherAssets() {
+    m_assetBytes.clear();
     for (const auto* asset : kLauncherAssets) {
         const std::string path = std::string("Launcher\\") + asset;
-        const int32_t handle = m_files->Open(path.c_str(), 0, 0);
-        if (handle < 0) {
-            continue;
+        std::vector<std::byte> data;
+        if (ReadAssetBytes(asset, data)) {
+            m_assetBytes[path] = std::move(data);
         }
-        const uint32_t size = m_files->GetFileSize(handle, nullptr);
-        std::vector<std::byte> data(size);
-        uint32_t read = 0;
-        m_files->Read(handle, data.data(), size, &read);
-        data.resize(read);
-        m_files->Close(handle);
-        m_assetBytes[path] = std::move(data);
     }
     m_randomBackground = launcher::BackgroundVariant();
 }
@@ -778,8 +787,11 @@ const std::vector<std::byte>* CBSClientDlg::CachedAsset(const char* name) const 
 }
 
 bool CBSClientDlg::LoadDib(CDIB& target, const char* name) const {
-    const auto* bytes = CachedAsset(name);
-    return bytes != nullptr && target.LoadFromMemory(bytes->data(), bytes->size());
+    if (const auto* bytes = CachedAsset(name); bytes != nullptr && !bytes->empty()) {
+        return target.LoadFromMemory(bytes->data(), bytes->size());
+    }
+    std::vector<std::byte> bytes;
+    return ReadAssetBytes(name, bytes) && target.LoadFromMemory(bytes.data(), bytes.size());
 }
 
 bool CBSClientDlg::LoadBackground(CDIB& target) const {

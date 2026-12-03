@@ -155,6 +155,11 @@ std::vector<std::string> BrightnessLevels() {
 }
 
 bool ReadAsset(IFileManager* files, const char* name, std::vector<std::byte>& out) {
+    if (CBSClientDlg* launcher = CBSClientDlg::Instance()) {
+        if (launcher->ReadAssetBytes(name, out)) {
+            return true;
+        }
+    }
     if (!files) {
         return false;
     }
@@ -369,6 +374,28 @@ void CConfigWindow::CreateControls() {
             }
         }
     }
+
+    // The page reuses the launcher bitmap; give each alpha-capable control the
+    // same slice so it can repaint a clean backdrop before blending.
+    if (m_background != nullptr && m_background->Bitmap()) {
+        const auto attachBackdrop = [this](auto& control) {
+            CRect rect;
+            control.GetWindowRect(&rect);
+            ScreenToClient(&rect);
+            control.SetBackdrop(m_background,
+                                CPoint(m_backgroundOrigin.x + rect.left,
+                                       m_backgroundOrigin.y + rect.top));
+        };
+        attachBackdrop(m_ok);
+        attachBackdrop(m_soundOn);
+        attachBackdrop(m_soundOff);
+        attachBackdrop(m_graphic1Check);
+        attachBackdrop(m_graphic2Check);
+        attachBackdrop(m_resolution);
+        attachBackdrop(m_brightness);
+        attachBackdrop(m_graphic1);
+        attachBackdrop(m_graphic2);
+    }
 }
 
 void CConfigWindow::DrawCachedBackground() {
@@ -399,18 +426,13 @@ void CConfigWindow::DrawCachedBackground() {
     m_cacheOldBitmap = ::SelectObject(m_cacheDc, m_cacheBitmap);
 
     // sub_43A780: the config page reuses the launcher background at the
-    // window's own position inside the 700x419 main window.
+    // window's own position inside the 700x419 main window. PatBlt first so a
+    // transparent PNG still composites over a defined colour.
+    ::PatBlt(m_cacheDc, 0, 0, client.Width(), client.Height(), BLACKNESS);
     if (m_background != nullptr && m_background->Bitmap()) {
-        HDC backgroundDc = ::CreateCompatibleDC(m_cacheDc);
-        if (backgroundDc) {
-            HGDIOBJ oldBackground = ::SelectObject(backgroundDc, m_background->Bitmap());
-            if (oldBackground) {
-                ::BitBlt(m_cacheDc, 0, 0, client.Width(), client.Height(), backgroundDc,
-                         m_backgroundOrigin.x, m_backgroundOrigin.y, SRCCOPY);
-                ::SelectObject(backgroundDc, oldBackground);
-            }
-            ::DeleteDC(backgroundDc);
-        }
+        m_background->DrawPart(m_cacheDc, 0, 0, client.Width(), client.Height(),
+                               m_backgroundOrigin.x, m_backgroundOrigin.y,
+                               client.Width(), client.Height());
     }
 
     // sub_43A780 also blits window_option.dat at spec 3004 within spec 6.
@@ -605,6 +627,9 @@ void CDivisionWindow::BuildRows() {
                          kDivisionListTop + static_cast<int32_t>(i + 1) * kDivisionRowHeight);
         row->Create(_T(""), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, rect, this,
                     kDivisionRowIdBase + static_cast<int>(i));
+        if (m_background.Bitmap()) {
+            row->SetBackdrop(&m_background, CPoint(rect.left, rect.top));
+        }
         m_rows.push_back(std::move(row));
     }
 }
@@ -617,6 +642,7 @@ BOOL CDivisionWindow::OnEraseBkgnd(CDC* dc) {
 void CDivisionWindow::PaintBackground(CDC& dc) {
     CRect client;
     GetClientRect(&client);
+    dc.FillSolidRect(&client, RGB(0, 0, 0));
     if (m_background.Bitmap()) {
         m_background.Draw(dc.m_hDC, 0, 0, client.Width(), client.Height());
     }
@@ -881,6 +907,14 @@ BOOL CArticleWindow::OnInitDialog() {
                            kSpecArticleScroll.top + kSpecArticleScroll.height);
     if (m_scroll.Create(nullptr, nullptr, WS_CHILD, scrollRect, this, kIdArticleScroll)) {
         m_scroll.SetFrames(std::move(up), std::move(move), std::move(down), std::move(back));
+        if (m_background != nullptr && m_background->Bitmap()) {
+            CRect rect;
+            m_scroll.GetWindowRect(&rect);
+            ScreenToClient(&rect);
+            m_scroll.SetBackdrop(m_background,
+                                 CPoint(m_backgroundOrigin.x + rect.left,
+                                        m_backgroundOrigin.y + rect.top));
+        }
         m_scroll.ShowWindow(SW_HIDE);
     }
     return TRUE;
@@ -972,14 +1006,10 @@ void CArticleWindow::PaintPage(CDC& dc) {
         return;
     }
     if (m_background != nullptr && m_background->Bitmap()) {
-        HDC mem = CreateCompatibleDC(dc.m_hDC);
-        if (mem != nullptr) {
-            HGDIOBJ old = SelectObject(mem, m_background->Bitmap());
-            dc.BitBlt(0, 0, client.Width(), client.Height(), CDC::FromHandle(mem),
-                      m_backgroundOrigin.x, m_backgroundOrigin.y, SRCCOPY);
-            SelectObject(mem, old);
-            DeleteDC(mem);
-        }
+        dc.FillSolidRect(&client, RGB(0, 0, 0));
+        m_background->DrawPart(dc.m_hDC, 0, 0, client.Width(), client.Height(),
+                               m_backgroundOrigin.x, m_backgroundOrigin.y,
+                               client.Width(), client.Height());
     } else {
         dc.FillSolidRect(&client, RGB(0, 0, 0));
     }

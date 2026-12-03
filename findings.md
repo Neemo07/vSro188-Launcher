@@ -1870,3 +1870,44 @@ SpecDocument now classifies the "article viewer" row as bg_{v}.dat and gives it
 the self-crop on import, so imported refresources.txt files render the page and
 the round-trip keeps the crop. Selftest pins both templates, the VM one-gesture
 undo (drag + untouched click), and the imported article rows.
+
+
+### Native launcher PNG alpha skins
+
+`CDIB::LoadFromMemory` now dispatches on the PNG signature before the BMP
+check. PNG payloads go through WIC (`CLSID_WICImagingFactory`) to
+`GUID_WICPixelFormat32bppPBGRA` and are stored in a top-down 32bpp `BI_RGB`
+DIB section; `m_hasAlpha` selects `AlphaBlend` with `AC_SRC_ALPHA` instead of
+`StretchBlt`. COM is initialized lazily once per process and never
+uninitialized. Opaque BMP behavior is untouched.
+
+Frame strips and crops would lose alpha if sliced with `BitBlt`, so
+`LoadFrameFromMemory`, `LoadVerticalFrameFromMemory` and `Crop` call
+`ExtractRegion` for alpha images: tight top-down rows copied from the
+premultiplied pixels. The embedded 4x2 fixture (opaque red, 50% green,
+transparent blue, 25% white on row 0; blue, 50% red, white, transparent white
+on row 1) pins the channel values, frame 1 slice, crop and an `AlphaBlend` over
+opaque blue.
+
+Resolution moved to `launcher::ReadAssetBytes` (`AssetBytes.h`) so the selftest
+can drive it. Order: `<clientRoot>\Launcher\<stem>.png`, archived
+`Launcher\<stem>.png`, then the native `Launcher\<name>`. The selftest seeds a
+throwaway archive with both PNG and BMP entries, adds a loose file, and checks
+all three steps plus the missing-name miss. `CBSClientDlg::ReadAssetBytes` and
+`Dialogs.cpp::ReadAsset` delegate to it, so the cache, child pages and article
+backgrounds share one policy.
+
+Translucent skins exposed a repaint problem: a child window DC keeps the
+control's previous frame, so `AlphaBlend` over it ghosted old text and plates.
+`CImageBackdrop` (`LauncherControls.h`) stores the parent bitmap and origin;
+`PaintBackdrop` clips the slice to the bitmap, fills the drawn area black and
+blits the slice. Every alpha-capable child (start/toolbar buttons, config
+checks and combos, OK button, article scrollbar, division rows) gets a backdrop,
+and every parent surface composites over black first (`OnEraseBkgnd`,
+`PaintPage`, division `PaintBackground`, headline rows). `CImgStaticWnd` paints
+its row background before the hover/selection plate, and the selftest's
+`CheckBackdropComposition` starts from a stale blue target and requires the
+transparent pixel to read black, with half-alpha pixels blending.
+
+Build: `cmake --build --preset x64-release` clean, `ctest --preset x64-release`
+4/4. MSVC links `msimg32 ole32 windowscodecs` for the launcher UI.

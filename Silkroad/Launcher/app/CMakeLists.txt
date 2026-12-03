@@ -4,6 +4,8 @@ add_library(sro_launcher_app STATIC
     Resource.h
     Managers.h
     Managers.cpp
+    AssetBytes.h
+    AssetBytes.cpp
     ConfigModel.h
     ConfigModel.cpp
     HTMLDrawer.h

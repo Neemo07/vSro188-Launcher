@@ -126,8 +126,10 @@ a fallback so it never depends on the repo checkout.
 8. Disk full or crash mid-pack — the verify step fails and names the entry; the
    backup restores the previous state.
 9. Read-only attribute on `Media.pk2` — clear error before any write.
-10. PNG with alpha — BMP has no alpha channel; the studio drops it with a
-    warning rather than writing premultiplied garbage.
+10. PNG with alpha — the studio's BMP export has no alpha channel, so it
+    flattens PNG transparency onto the target background and warns. The native
+    launcher itself reads PNG skins with premultiplied-alpha compositing (see
+    `README.md`), so alpha designs ship as loose or archived PNG instead.
 11. Frame count changed after import — the project recomputes strip layout and
     refuses exports that would not slice evenly.
 12. `refresources.txt` missing — the embedded fallback copy is used and the

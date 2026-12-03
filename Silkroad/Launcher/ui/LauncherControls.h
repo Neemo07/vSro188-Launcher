@@ -20,6 +20,26 @@
 
 #include "DIB.h"
 
+// Shared backdrop for controls that paint alpha bitmaps. A child window DC
+// holds the dialog background but also the control's previous frame, so
+// blending a translucent PNG straight onto it ghosts text and old plates.
+// Repainting the background slice first gives AlphaBlend a clean surface.
+class CImageBackdrop {
+public:
+    void SetBackdrop(const CDIB* image, CPoint origin) noexcept {
+        m_backdrop = image;
+        m_backdropOrigin = origin;
+    }
+    void ClearBackdrop() noexcept { m_backdrop = nullptr; }
+
+protected:
+    bool PaintBackdrop(CDC& dc, const CRect& client) const;
+
+private:
+    const CDIB* m_backdrop{nullptr};
+    CPoint      m_backdropOrigin{0, 0};
+};
+
 class CLauncherImageControl : public CWnd {
 public:
     CLauncherImageControl() noexcept = default;
@@ -66,7 +86,7 @@ protected:
 // sub_444600: vertical image scroll bar. The up/down bitmaps hold three 16 px
 // animation frames (normal, focus, pressed); the move bitmap is the thumb and
 // the back bitmap paints the track.
-class CImgScrollBar : public CWnd {
+class CImgScrollBar : public CWnd, public CImageBackdrop {
 public:
     CImgScrollBar() noexcept = default;
     ~CImgScrollBar() override = default;
@@ -114,7 +134,7 @@ private:
     bool    m_trackingLeave{false};
 };
 
-class CImgComboBox : public CComboBox {
+class CImgComboBox : public CComboBox, public CImageBackdrop {
 public:
     CImgComboBox() noexcept = default;
     ~CImgComboBox() override = default;
@@ -204,7 +224,7 @@ protected:
     bool        m_hovered{false};
 };
 
-class CBitmapCheckButton : public CButton {
+class CBitmapCheckButton : public CButton, public CImageBackdrop {
 public:
     CBitmapCheckButton() noexcept = default;
     ~CBitmapCheckButton() override = default;
@@ -230,7 +250,7 @@ protected:
     CBitmapCheckButton* m_partner{nullptr};
 };
 
-class CDivisionInfoButton : public CButton {
+class CDivisionInfoButton : public CButton, public CImageBackdrop {
 public:
     CDivisionInfoButton() noexcept = default;
     ~CDivisionInfoButton() override = default;
@@ -263,7 +283,7 @@ protected:
     CDIB        m_selection;
 };
 
-class CDlgHoverButton : public CButton {
+class CDlgHoverButton : public CButton, public CImageBackdrop {
 public:
     CDlgHoverButton() noexcept = default;
     ~CDlgHoverButton() override = default;
@@ -288,7 +308,7 @@ protected:
     CDIB m_pressedImage;
 };
 
-class CToolBarButton : public CButton {
+class CToolBarButton : public CButton, public CImageBackdrop {
 public:
     CToolBarButton() noexcept = default;
     ~CToolBarButton() override = default;

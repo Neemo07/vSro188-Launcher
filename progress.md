@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (144/145 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-02 22:50:00Z
+**Progress: [###################-] 99% proven** (148/149 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 00:03:10Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -46,6 +46,7 @@
 | Phase 39: Layout editor — model layer | 4 | 4 | 100% |
 | Phase 40: Layout editor — interactive canvas | 3 | 3 | 100% |
 | Phase 41: Layout editor — publish | 2 | 2 | 100% |
+| Phase 42: native launcher PNG alpha skins | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -288,3 +289,7 @@
 - [2026-12-02 21:16:28Z] DONE T41.2 Commit and push | evidence: run
 - [2026-12-02 21:24:24Z] DONE T40.3 Colors and paddings polish | evidence: run
 - [2026-12-02 22:50:00Z] HANDOFF written
+- [2026-12-02 23:59:54Z] DONE T42.1 Decode PNG skins to premultiplied BGRA and blend them | evidence: run
+- [2026-12-03 00:00:06Z] DONE T42.2 Resolve loose, archived PNG and native BMP skins in order | evidence: run
+- [2026-12-03 00:00:07Z] DONE T42.3 Repaint alpha controls over a black-based background slice | evidence: run
+- [2026-12-03 00:03:09Z] DONE T42.4 Refresh the docs, rebuild and publish | evidence: run

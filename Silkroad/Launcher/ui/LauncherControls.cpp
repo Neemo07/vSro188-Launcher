@@ -38,15 +38,47 @@ void CLauncherImageControl::DrawImage(CDC& dc, int32_t x, int32_t y, int32_t wid
     if (!m_image.Bitmap()) {
         return;
     }
-    HDC mem = CreateCompatibleDC(dc.m_hDC);
-    if (!mem) {
-        return;
+    m_image.DrawPart(dc.m_hDC, x, y, width, height, 0, 0, m_image.Width(), m_image.Height());
+}
+
+bool CImageBackdrop::PaintBackdrop(CDC& dc, const CRect& client) const {
+    if (m_backdrop == nullptr || !m_backdrop->Bitmap() || client.IsRectEmpty()) {
+        return false;
     }
-    HGDIOBJ old = SelectObject(mem, m_image.Bitmap());
-    dc.StretchBlt(x, y, width, height, CDC::FromHandle(mem), 0, 0,
-                  m_image.Width(), m_image.Height(), SRCCOPY);
-    SelectObject(mem, old);
-    DeleteDC(mem);
+    const int32_t imageWidth = m_backdrop->Width();
+    const int32_t imageHeight = m_backdrop->Height();
+    if (imageWidth <= 0 || imageHeight <= 0) {
+        return false;
+    }
+
+    // Clip the requested slice to the bitmap; a control hanging off the edge
+    // keeps the dialog's own paint where the backdrop has no pixels.
+    int32_t x = 0;
+    int32_t y = 0;
+    int32_t width = client.Width();
+    int32_t height = client.Height();
+    int32_t sourceX = m_backdropOrigin.x;
+    int32_t sourceY = m_backdropOrigin.y;
+    if (sourceX < 0) {
+        x = -sourceX;
+        width -= x;
+        sourceX = 0;
+    }
+    if (sourceY < 0) {
+        y = -sourceY;
+        height -= y;
+        sourceY = 0;
+    }
+    width = std::min(width, imageWidth - sourceX);
+    height = std::min(height, imageHeight - sourceY);
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+    // The launcher composites every backdrop over black, so mirror that base
+    // here; it keeps an alpha backdrop from blending twice over the parent.
+    const CRect target(x, y, x + width, y + height);
+    dc.FillSolidRect(&target, RGB(0, 0, 0));
+    return m_backdrop->DrawPart(dc.m_hDC, x, y, width, height, sourceX, sourceY, width, height);
 }
 
 int32_t CProgress::Percentage() const noexcept {
@@ -177,16 +209,9 @@ void CImgScrollBar::DrawFrame(CDC& dc, const CDIB& strip, uint32_t frames, uint3
     if (frameWidth <= 0) {
         return;
     }
-    HDC mem = CreateCompatibleDC(dc.m_hDC);
-    if (!mem) {
-        return;
-    }
-    HGDIOBJ old = SelectObject(mem, strip.Bitmap());
     const int32_t sourceX = frameWidth * static_cast<int32_t>(frame);
-    dc.StretchBlt(x, y, frameWidth, strip.Height(), CDC::FromHandle(mem), sourceX, 0,
-                  frameWidth, strip.Height(), SRCCOPY);
-    SelectObject(mem, old);
-    DeleteDC(mem);
+    strip.DrawPart(dc.m_hDC, x, y, frameWidth, strip.Height(), sourceX, 0, frameWidth,
+                   strip.Height());
 }
 
 int32_t CImgScrollBar::TrackLength() const noexcept {
@@ -310,7 +335,9 @@ void CImgScrollBar::OnPaint() {
     if (rect.IsRectEmpty()) {
         return;
     }
-    dc.FillSolidRect(&rect, RGB(0, 0, 0));
+    if (!PaintBackdrop(dc, rect)) {
+        dc.FillSolidRect(&rect, RGB(0, 0, 0));
+    }
     if (m_back.Bitmap()) {
         m_back.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
     }
@@ -393,6 +420,7 @@ void CImgComboBox::OnPaint() {
         CComboBox::OnPaint();
         return;
     }
+    PaintBackdrop(dc, rect);
 
     // sub_4436E0 + sub_443030: the native control discards the system rcItem and
     // rebuilds it as (0, 0, rcButton.left, clientHeight); rcButton becomes
@@ -492,21 +520,25 @@ void CImgStaticWnd::OnPaint() {
         return;
     }
     const bool focusPlate = !m_selected && m_hovered && m_focus.Bitmap();
-    const CDIB& plate = m_selected ? m_selection : (focusPlate ? m_focus : m_background);
-    if (!plate.Bitmap()) {
+    const CDIB* plate = m_selected ? &m_selection : (focusPlate ? &m_focus : nullptr);
+    const bool hasPlate = plate != nullptr && plate->Bitmap();
+    if (!m_background.Bitmap() && !hasPlate) {
         dc.FillSolidRect(&rect, RGB(0, 0, 0));
         return;
     }
-    HDC mem = CreateCompatibleDC(dc.m_hDC);
-    if (!mem) {
-        return;
+
+    // The row always paints its background slice first. With an opaque plate
+    // the output is unchanged; with a translucent plate the blend has real
+    // pixels underneath instead of the previous hover/selection frame.
+    if (m_background.Bitmap()) {
+        dc.FillSolidRect(&rect, RGB(0, 0, 0));
+        m_background.DrawPart(dc.m_hDC, 0, 0, rect.Width(), rect.Height(),
+                              m_sliceOrigin.x, m_sliceOrigin.y, rect.Width(), rect.Height());
     }
-    HGDIOBJ old = SelectObject(mem, plate.Bitmap());
-    const int32_t sourceX = m_selected || focusPlate ? 0 : m_sliceOrigin.x;
-    const int32_t sourceY = m_selected || focusPlate ? 0 : m_sliceOrigin.y;
-    dc.BitBlt(0, 0, rect.Width(), rect.Height(), CDC::FromHandle(mem), sourceX, sourceY, SRCCOPY);
-    SelectObject(mem, old);
-    DeleteDC(mem);
+    if (hasPlate) {
+        plate->DrawPart(dc.m_hDC, 0, 0, rect.Width(), rect.Height(), 0, 0,
+                        rect.Width(), rect.Height());
+    }
 
     if (m_text.empty()) {
         return;
@@ -580,6 +612,7 @@ void CBitmapCheckButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
     GetClientRect(&rect);
+    PaintBackdrop(dc, rect);
     const CDIB& image = m_checked ? m_checkedImage : m_normal;
     if (image.Bitmap()) {
         image.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
@@ -607,6 +640,7 @@ void CDivisionInfoButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
     GetClientRect(&rect);
+    PaintBackdrop(dc, rect);
     if (m_normal.Bitmap()) {
         m_normal.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
     }
@@ -687,6 +721,7 @@ void CDlgHoverButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
     GetClientRect(&rect);
+    PaintBackdrop(dc, rect);
     const CDIB& image = m_pressed && m_pressedImage.Bitmap()
                             ? m_pressedImage
                             : (m_hover && m_focus.Bitmap() ? m_focus : m_normal);
@@ -703,6 +738,7 @@ void CToolBarButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
     GetClientRect(&rect);
+    PaintBackdrop(dc, rect);
     if (m_normal.Bitmap()) {
         m_normal.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
     }

@@ -225,3 +225,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 ## Phase 41: Layout editor — publish
 - [x] T41.1 Refresh verifier and docs | accept: `python tools\re\verify_launcher_studio.py` exits 0 end to end and `python tools\re\verify_docs.py` exits 0
 - [x] T41.2 Commit and push | accept: `plan.py verify` is clean and the tree is committed and pushed
+
+## Phase 42: native launcher PNG alpha skins
+- [x] T42.1 Decode PNG skins to premultiplied BGRA and blend them | accept: `ctest --preset x64-release` passes and `launcher_selftest` proves WIC decode, premultiplied channels, frame slicing, crop and `AlphaBlend` over opaque blue
+- [x] T42.2 Resolve loose, archived PNG and native BMP skins in order | accept: `ctest --preset x64-release` passes and `CheckAssetResolution` seeds a throwaway archive, proving the loose PNG, archived PNG and native `.dat` precedence plus the miss
+- [x] T42.3 Repaint alpha controls over a black-based background slice | accept: `ctest --preset x64-release` passes and `CheckBackdropComposition` proves a transparent pixel exposes the black base instead of the stale frame while half-alpha pixels blend
+- [x] T42.4 Refresh the docs, rebuild and publish | accept: zero-warning build, `ctest --preset x64-release` 4/4, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
