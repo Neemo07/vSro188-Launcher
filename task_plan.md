@@ -240,4 +240,4 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T43.5 Add recursive archive enumeration to `Pk2Archive` | accept: `pk2tool_selftest` lists a seeded multi-folder archive with names, types, sizes and times
 - [x] T43.6 Port the canonical PK2 writer and add `--rebuild`, `--out` | accept: `PK2ipinput --rebuild` turns a seeded archive into a compacted one with identical entries
 - [x] T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | accept: every seeded file reads back byte-identical and the rebuilt archive is no larger than the source
-- [ ] T43.8 Refresh docs, rebuild, verify and publish | accept: zero-warning build, `ctest --preset x64-release` passes, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
+- [x] T43.8 Refresh docs, rebuild, verify and publish | accept: zero-warning build, `ctest --preset x64-release` passes, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed

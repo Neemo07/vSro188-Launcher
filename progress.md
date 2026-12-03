@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 98% proven** (155/157 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 2 pending) - 2026-12-03 11:04:44Z
+**Progress: [###################-] 99% proven** (156/157 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 11:06:36Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -47,7 +47,7 @@
 | Phase 40: Layout editor — interactive canvas | 3 | 3 | 100% |
 | Phase 41: Layout editor — publish | 2 | 2 | 100% |
 | Phase 42: native launcher PNG alpha skins | 4 | 4 | 100% |
-| Phase 43: GFX port Tier 1 | 7 | 8 | 87% |
+| Phase 43: GFX port Tier 1 | 8 | 8 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -311,3 +311,6 @@
 - [2026-12-03 11:01:56Z] DONE T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | evidence: run
 - [2026-12-03 11:04:44Z] DONE T43.5 Add recursive archive enumeration to `Pk2Archive` | evidence: run
 - [2026-12-03 11:04:44Z] DONE T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | evidence: run
+- [2026-12-03 11:06:05Z] START T43.8 Refresh docs, rebuild, verify and publish
+- [2026-12-03 11:06:05Z] DONE T43.8 Refresh docs, rebuild, verify and publish | evidence: run
+- [2026-12-03 11:06:37Z] HANDOFF written

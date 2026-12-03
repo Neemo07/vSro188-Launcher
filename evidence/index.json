@@ -1816,6 +1816,17 @@
       "exit": 0,
       "log": "evidence/T43.7-002.log",
       "out_sha": "71572e05d91dd2e9"
+    },
+    {
+      "task": "T43.8",
+      "n": 1,
+      "ts": "2026-12-03 11:06:05Z",
+      "git": "7ab6642",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T43.8-001.log",
+      "out_sha": "8cdd0508d2257a09"
     }
   ],
   "blocked": {}
