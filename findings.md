@@ -2015,3 +2015,16 @@ became 76,047, the JSON report matched, `--out` without `--rebuild` exited 2,
 and the rebuilt archive read back through the DLL. The default destination is
 `<archive>.rebuilt`.
 
+### Launcher Studio frame strip
+
+The asset editor's `<` / `>` paging pair is gone. Selecting an asset now fills
+a `ListBox` with one row per frame (`FrameTileViewModel`, a 72x40 thumbnail
+plus `Frame N`); the list is capped at 180 px so it scrolls vertically when a
+strip has more frames than fit, and picking a row drives the large preview
+through `SelectedFrame`. `RebuildFrames` rebuilds the rows after a selection,
+import or revert, so edits never leave stale thumbnails. The paging commands,
+the `FrameIndex` setter and `MoveFrame` were removed with the buttons.
+`StudioSelftest` pins the strip with the golden `soundbox.dat`: two rows, the
+first row selected, picking the second changes the preview, and clearing the
+selection empties both.
+

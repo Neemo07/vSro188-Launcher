@@ -658,6 +658,29 @@ internal static class Program {
         Check(placedHeadline.X == 17 && placedHeadline.Y == 21 &&
               placedHeadline.Width == 332 && placedHeadline.Height == 17,
               "the article headline was not placed at its native rect");
+
+        // The frame strip: selecting an asset lists every frame, and the
+        // picked frame drives the large preview.
+        var frameEntry = new AssetEntry {
+            Info = new AssetInfo("soundbox.dat", "sound checkbox frames",
+                                 2, StripDirection.Horizontal),
+            Present = true,
+            Bytes = FromHex(GoldenAssets.soundbox_dat),
+        };
+        var frameBrowser = new BrowserViewModel();
+        frameBrowser.Selected = new AssetTileViewModel(frameEntry);
+        Check(frameBrowser.Frames.Count == 2 &&
+              frameBrowser.SelectedFrame == frameBrowser.Frames[0] &&
+              frameBrowser.Preview != null,
+              "selecting an asset did not build the frame strip");
+        var firstPreview = frameBrowser.Preview;
+        frameBrowser.SelectedFrame = frameBrowser.Frames[1];
+        Check(frameBrowser.SelectedFrame?.Index == 1 &&
+              !ReferenceEquals(frameBrowser.Preview, firstPreview),
+              "picking a frame did not refresh the preview");
+        frameBrowser.Selected = null;
+        Check(frameBrowser.Frames.Count == 0 && frameBrowser.Preview == null,
+              "clearing the selection left stale frames");
     }
 
     /// <summary>The synthetic asset set shared by the render and layout tests.</summary>

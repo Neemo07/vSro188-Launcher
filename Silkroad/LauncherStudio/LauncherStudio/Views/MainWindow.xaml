@@ -262,17 +262,31 @@
                                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
                         </Border>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Button Command="{Binding PreviousFrame}" Width="42"
-                                    Content="&lt;" />
-                            <TextBlock VerticalAlignment="Center" Margin="8,0"
-                                       Text="{Binding FrameIndex, Mode=OneWay}" />
-                            <Button Command="{Binding NextFrame}" Width="42"
-                                    Content="&gt;" />
-                            <TextBlock Style="{StaticResource MutedText}"
-                                       VerticalAlignment="Center" Margin="8,0,0,0"
-                                       Text="frame" />
-                        </StackPanel>
+                        <Border Margin="0,0,0,10" Background="#FF17181C"
+                                CornerRadius="6" Padding="6,4">
+                            <ListBox ItemsSource="{Binding Frames, Mode=OneWay}"
+                                     SelectedItem="{Binding SelectedFrame, Mode=TwoWay}"
+                                     MaxHeight="180"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Width="72" Height="40"
+                                                    Background="#FF0F1013"
+                                                    CornerRadius="3"
+                                                    Margin="0,0,8,0">
+                                                <Image Source="{Binding Thumbnail, Mode=OneWay}"
+                                                       Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Label, Mode=OneWay}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
 
                         <TextBlock Style="{StaticResource MutedText}" Text="Fit mode" />
                         <ComboBox Margin="0,4,0,10" SelectedIndex="{Binding FitIndex}">

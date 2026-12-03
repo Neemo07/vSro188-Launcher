@@ -94,6 +94,18 @@ public sealed class AssetTileViewModel : ObservableObject {
     }
 }
 
+/// <summary>One frame in the selected asset's strip.</summary>
+public sealed class FrameTileViewModel {
+    public FrameTileViewModel(int index, ImageSource? thumbnail) {
+        Index = index;
+        Thumbnail = thumbnail;
+    }
+
+    public int Index { get; }
+    public string Label => $"Frame {Index}";
+    public ImageSource? Thumbnail { get; }
+}
+
 /// <summary>Drives the asset browser and editor window.</summary>
 public sealed class BrowserViewModel : ObservableObject {
     private readonly Dictionary<string, AssetEntry> _entries = [];
@@ -101,6 +113,7 @@ public sealed class BrowserViewModel : ObservableObject {
     private string _status = "Open a Media.pk2 to begin.";
     private string _projectPath = string.Empty;
     private AssetTileViewModel? _selected;
+    private FrameTileViewModel? _selectedFrame;
     private int _frameIndex;
     private ImageSource? _preview;
     private string _editWarning = string.Empty;
@@ -156,10 +169,6 @@ public sealed class BrowserViewModel : ObservableObject {
             _ => RevertSelected(), _ => Selected != null && Selected.Entry.HasEdit);
         SaveProject = new RelayCommand(_ => SaveProjectFile(), _ => Assets.Count > 0);
         OpenProject = new RelayCommand(_ => OpenProjectFile());
-        PreviousFrame = new RelayCommand(
-            _ => MoveFrame(-1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
-        NextFrame = new RelayCommand(
-            _ => MoveFrame(1), _ => Selected != null && Selected.Entry.Info.Frames > 1);
         ToggleLayout = new RelayCommand(
             _ => LayoutVisible = !LayoutVisible, _ => Assets.Count > 0);
         AddObject = new RelayCommand(_ => AddTemplateObject());
@@ -199,8 +208,21 @@ public sealed class BrowserViewModel : ObservableObject {
         set {
             if (Set(ref _selected, value)) {
                 _frameIndex = 0;
+                RebuildFrames();
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(FitIndex));
+            }
+        }
+    }
+
+    /// <summary>Every frame of the selection, stacked for direct picking.</summary>
+    public ObservableCollection<FrameTileViewModel> Frames { get; } = [];
+
+    public FrameTileViewModel? SelectedFrame {
+        get => _selectedFrame;
+        set {
+            if (Set(ref _selectedFrame, value) && value != null) {
+                _frameIndex = value.Index;
                 RefreshPreview();
             }
         }
@@ -226,18 +248,6 @@ public sealed class BrowserViewModel : ObservableObject {
         private set => Set(ref _editWarning, value);
     }
 
-    public int FrameIndex {
-        get => _frameIndex;
-        set {
-            if (Selected == null || value < 0 || value >= Selected.Entry.Info.Frames) {
-                return;
-            }
-            if (Set(ref _frameIndex, value)) {
-                RefreshPreview();
-            }
-        }
-    }
-
     public ImageSource? Preview {
         get => _preview;
         private set => Set(ref _preview, value);
@@ -248,8 +258,6 @@ public sealed class BrowserViewModel : ObservableObject {
     public RelayCommand RevertEdit { get; }
     public RelayCommand SaveProject { get; }
     public RelayCommand OpenProject { get; }
-    public RelayCommand PreviousFrame { get; }
-    public RelayCommand NextFrame { get; }
     public RelayCommand ToggleLayout { get; }
     public RelayCommand AddObject { get; }
     public RelayCommand AddSelectedAsset { get; }
@@ -775,7 +783,7 @@ public sealed class BrowserViewModel : ObservableObject {
         tile.Refresh();
         if (tile == Selected) {
             _frameIndex = 0;
-            RefreshPreview();
+            RebuildFrames();
         }
         RenderPage();
     }
@@ -795,6 +803,26 @@ public sealed class BrowserViewModel : ObservableObject {
         }
         var bytes = AssetEditor.FrameBytes(Selected.Entry, _frameIndex);
         Preview = MakeImage(bytes);
+    }
+
+    /// <summary>Rebuilds the frame strip and previews the first frame.</summary>
+    private void RebuildFrames() {
+        Frames.Clear();
+        if (Selected == null) {
+            SelectedFrame = null;
+            Preview = null;
+            return;
+        }
+        for (int index = 0; index < Selected.Entry.Info.Frames; index++) {
+            Frames.Add(new FrameTileViewModel(
+                index, MakeImage(AssetEditor.FrameBytes(Selected.Entry, index))));
+        }
+        if (Frames.Count == 0) {
+            SelectedFrame = null;
+            Preview = null;
+        } else {
+            SelectedFrame = Frames[0];
+        }
     }
 
     private void ReplaceSelectedImage() {
@@ -822,10 +850,6 @@ public sealed class BrowserViewModel : ObservableObject {
         EditWarning = string.Empty;
         RefreshTile(entry.Info.Name);
         Status = $"{entry.Info.Name}: reverted to the archive bytes.";
-    }
-
-    private void MoveFrame(int delta) {
-        FrameIndex += delta;
     }
 
     private void PackArchive() {
