@@ -241,3 +241,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T43.6 Port the canonical PK2 writer and add `--rebuild`, `--out` | accept: `PK2ipinput --rebuild` turns a seeded archive into a compacted one with identical entries
 - [x] T43.7 Prove rebuild round-trip and compaction in `pk2tool_selftest` | accept: every seeded file reads back byte-identical and the rebuilt archive is no larger than the source
 - [x] T43.8 Refresh docs, rebuild, verify and publish | accept: zero-warning build, `ctest --preset x64-release` passes, `python tools\re\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed
+
+## Phase 44: Launcher Studio asset UI
+- [x] T44.1 Replace the frame paging buttons with a scrollable frame list | accept: `dotnet run --project Silkroad\LauncherStudio\StudioSelftest -c Release` exits 0 with the frame strip section on the golden `soundbox.dat` (two rows, first row selected, picking frame 2 changes the preview, clearing empties both)
+- [x] T44.2 Rebuild the asset browser as a searchable wrapping card grid | accept: `python tools\re\verify_launcher_studio.py` exits 0 with the filter selftest and the window smoke test, and a 1280x760 capture shows six cards across with no clipped column

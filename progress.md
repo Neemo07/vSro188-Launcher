@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (156/157 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 12:45:32Z
+**Progress: [###################-] 99% proven** (158/159 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-03 13:42:31Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -48,6 +48,7 @@
 | Phase 41: Layout editor — publish | 2 | 2 | 100% |
 | Phase 42: native launcher PNG alpha skins | 4 | 4 | 100% |
 | Phase 43: GFX port Tier 1 | 8 | 8 | 100% |
+| Phase 44: Launcher Studio asset UI | 2 | 2 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -315,3 +316,5 @@
 - [2026-12-03 11:06:05Z] DONE T43.8 Refresh docs, rebuild, verify and publish | evidence: run
 - [2026-12-03 11:06:37Z] HANDOFF written
 - [2026-12-03 12:45:15Z] HANDOFF written
+- [2026-12-03 13:41:55Z] DONE T44.1 Replace the frame paging buttons with a scrollable frame list | evidence: run
+- [2026-12-03 13:42:18Z] DONE T44.2 Rebuild the asset browser as a searchable wrapping card grid | evidence: run

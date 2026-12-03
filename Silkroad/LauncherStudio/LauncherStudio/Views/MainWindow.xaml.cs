@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using LauncherStudio.Interop;
 using LauncherStudio.ViewModels;
 
 namespace LauncherStudio.Views;
@@ -16,6 +17,7 @@ public partial class MainWindow : Window {
     public MainWindow(string? archivePath) {
         InitializeComponent();
         DataContext = ViewModel;
+        SourceInitialized += (_, _) => WindowTheme.ApplyDarkTitleBar(this);
         Loaded += (_, _) => {
             if (!string.IsNullOrWhiteSpace(archivePath)) {
                 ViewModel.LoadArchive(archivePath);

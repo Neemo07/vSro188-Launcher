@@ -681,6 +681,41 @@ internal static class Program {
         frameBrowser.Selected = null;
         Check(frameBrowser.Frames.Count == 0 && frameBrowser.Preview == null,
               "clearing the selection left stale frames");
+
+        // The browser filter narrows the card grid and reports an empty state.
+        var filterBrowser = new BrowserViewModel();
+        var homeTile = new AssetTileViewModel(new AssetEntry {
+            Info = new AssetInfo("homepage_1.dat", "HOME button frames, variant 1",
+                                 3, StripDirection.Horizontal),
+            Present = true,
+            Width = 444,
+            Height = 33,
+            Bytes = Strip(444, 33, 3, 100),
+        });
+        filterBrowser.Assets.Add(homeTile);
+        filterBrowser.Assets.Add(new AssetTileViewModel(new AssetEntry {
+            Info = new AssetInfo("start.dat", "START button frames",
+                                 3, StripDirection.Horizontal),
+            Present = true,
+        }));
+        Check(filterBrowser.VisibleCount == 2 &&
+              filterBrowser.VisibleSummary == "2 assets" &&
+              filterBrowser.HasVisibleAssets,
+              "the browser did not show every asset before filtering");
+        Check(homeTile.IsMultiFrame && homeTile.FrameBadge == "3 frames" &&
+              homeTile.Dimensions == "444 × 33",
+              "the asset card metadata is wrong");
+        filterBrowser.Search = "home";
+        Check(filterBrowser.VisibleCount == 1 &&
+              filterBrowser.VisibleSummary == "1 of 2 assets",
+              "search did not narrow the browser to the HOME asset");
+        filterBrowser.Search = "zzz";
+        Check(filterBrowser.HasNoVisibleAssets &&
+              filterBrowser.EmptyMessage.Contains("No assets match"),
+              "an empty filter did not report the empty state");
+        filterBrowser.Search = string.Empty;
+        Check(filterBrowser.VisibleCount == 2 && filterBrowser.HasVisibleAssets,
+              "clearing the search did not restore the grid");
     }
 
     /// <summary>The synthetic asset set shared by the render and layout tests.</summary>

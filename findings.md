@@ -2028,3 +2028,31 @@ the `FrameIndex` setter and `MoveFrame` were removed with the buttons.
 first row selected, picking the second changes the preview, and clearing the
 selection empties both.
 
+### Launcher Studio asset browser
+
+The card grid used to run off the right edge because the `ListBox` sat inside
+an outer `ScrollViewer`. The inner scroll viewer measured the `WrapPanel` at
+infinite width, so `WrapPanel` never wrapped. The browser is now a plain
+`Grid`: the `ListBox` owns the scroll (`HorizontalScrollBarVisibility=Disabled`,
+`CanContentScroll=False`, pixel scrolling) and the panel wraps against the
+real viewport. Cards are 190 px wide with a 102 px preview well, which lands
+six across at 1280 px and four across when the 380 px editor pane is open.
+
+The header is one row (mark, title, archive path, actions) and the footer is a
+single status bar with Pack/Restore/Export on the right. The search box filters
+`Assets` through an `ICollectionView` (`AssetsView`) over name and role; the
+same row reports `N assets` or `N of M assets`, and an empty result shows
+`No assets match this filter.` instead of a blank panel. Card thumbnails slice
+frame 0 through `AssetEditor.FrameBytes`, so a multi-frame strip reads as its
+first button rather than a squashed panorama; badges mark `EDITED`, `MISSING`
+and `N frames`, and the metadata line carries `W × H` plus a short `KB`/`MB`
+size.
+
+Selecting a card opens the editor; clearing the selection (`×` or reselecting
+nothing) collapses the `Auto` column, and `EditorVisible` now requires a
+selection, so the browser takes the full width again. `App.xaml` carries a dark
+`ScrollBar` template and `Interop/WindowTheme.cs` sets DWM attribute 20 for the
+dark title bar. `StudioSelftest` covers the filter: two seeded cards, `home`
+narrows to one with `1 of 2 assets`, `zzz` reports the empty state, and
+clearing restores both.
+

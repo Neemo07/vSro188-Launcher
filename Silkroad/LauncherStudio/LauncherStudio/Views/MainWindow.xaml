@@ -15,6 +15,17 @@
     </Window.InputBindings>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <Style x:Key="AssetCardItem" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="HandleThumb" TargetType="Thumb">
             <Setter Property="Width" Value="8" />
             <Setter Property="Height" Value="8" />
@@ -35,90 +46,237 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <Grid Grid.Row="0" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-                <TextBlock Style="{StaticResource TitleText}"
-                           Text="Silkroad Launcher Studio" />
-                <TextBlock Style="{StaticResource MutedText}"
+            <Border Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0"
+                    Background="{StaticResource AccentDim}"
+                    BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                    VerticalAlignment="Center">
+                <TextBlock Text="S" FontSize="19" FontWeight="Bold"
+                           Foreground="#FFFFFFFF"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <Grid Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           Text="Silkroad Launcher Studio"
+                           FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Grid.Row="1" Margin="0,2,0,0"
+                           Style="{StaticResource MutedText}"
                            Text="{Binding ArchivePath, Mode=OneWay}"
-                           TextTrimming="CharacterEllipsis" />
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel Grid.Column="2" Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Button Command="{Binding OpenArchive}" Content="Open archive..." />
+                <Button Command="{Binding OpenProject}" Margin="6,0,0,0"
+                        Content="Open project" />
+                <Button Command="{Binding SaveProject}" Margin="6,0,0,0"
+                        Content="Save project" />
+                <Button Command="{Binding ToggleLayout}" Margin="6,0,0,0"
+                        Content="Layout" />
             </StackPanel>
-            <Button Grid.Column="1" Command="{Binding OpenArchive}"
-                    VerticalAlignment="Center" Margin="6,0,0,0"
-                    Content="Open archive..." />
-            <Button Grid.Column="2" Command="{Binding OpenProject}"
-                    VerticalAlignment="Center" Margin="6,0,0,0"
-                    Content="Open project" />
-            <Button Grid.Column="3" Command="{Binding SaveProject}"
-                    VerticalAlignment="Center" Margin="6,0,0,0"
-                    Content="Save project" />
-            <Button Grid.Column="4" Command="{Binding ToggleLayout}"
-                    VerticalAlignment="Center" Margin="6,0,0,0"
-                    Content="Layout" />
         </Grid>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="380" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <!-- Asset browser (asset mode) -->
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          Visibility="{Binding EditorVisible, Converter={StaticResource BoolToVis}}">
-                <ListBox ItemsSource="{Binding Assets}"
-                         SelectedItem="{Binding Selected}"
-                         Background="Transparent" BorderThickness="0">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Border Width="168" Margin="0,0,10,10"
-                                    Background="{StaticResource CardBackground}"
-                                    BorderBrush="{StaticResource CardBorder}"
-                                    BorderThickness="1" CornerRadius="8"
-                                    Padding="10">
-                                <StackPanel>
-                                    <Border Height="96"
-                                            Background="#FF17181C" CornerRadius="4"
-                                            Margin="0,0,0,8">
-                                        <Image Source="{Binding Thumbnail, Mode=OneWay}"
-                                               Stretch="Uniform"
-                                               RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                                    </Border>
-                                    <TextBlock Text="{Binding Name, Mode=OneWay}"
-                                               FontWeight="SemiBold"
-                                               TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding Name, Mode=OneWay}" />
-                                    <TextBlock Style="{StaticResource MutedText}"
-                                               Text="{Binding Role, Mode=OneWay}"
-                                               TextTrimming="CharacterEllipsis"
-                                               ToolTip="{Binding Role, Mode=OneWay}" />
-                                    <TextBlock Style="{StaticResource MutedText}"
-                                               Text="{Binding Summary, Mode=OneWay}" />
-                                    <StackPanel Orientation="Horizontal">
+            <Grid Grid.Column="0"
+                  Visibility="{Binding BrowserVisible, Converter={StaticResource BoolToVis}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource FieldBackground}"
+                            BorderThickness="1" CornerRadius="6">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush"
+                                        Value="{StaticResource CardBorder}" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush"
+                                                Value="{StaticResource AccentBrush}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="14" Height="14" Margin="10,0,8,0"
+                                  VerticalAlignment="Center">
+                                <Ellipse Width="9" Height="9"
+                                         Stroke="{StaticResource MutedForeground}"
+                                         StrokeThickness="1.4"
+                                         HorizontalAlignment="Left"
+                                         VerticalAlignment="Top" />
+                                <Line X1="8.5" Y1="8.5" X2="13" Y2="13"
+                                      Stroke="{StaticResource MutedForeground}"
+                                      StrokeThickness="1.4" />
+                            </Grid>
+                            <Grid Grid.Column="1">
+                                <TextBox Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="Transparent" BorderThickness="0"
+                                         Padding="0,6,8,6" FontSize="13" />
+                                <TextBlock Text="Search by name or role"
+                                           Margin="2,0,0,0"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           FontSize="12"
+                                           Foreground="{StaticResource MutedForeground}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SearchEmpty}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <TextBlock Grid.Column="1" Margin="10,0,0,0"
+                               VerticalAlignment="Center"
+                               Style="{StaticResource MutedText}"
+                               Text="{Binding VisibleSummary, Mode=OneWay}" />
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <ListBox ItemsSource="{Binding AssetsView}"
+                             SelectedItem="{Binding Selected, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource AssetCardItem}"
+                             Background="Transparent" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.CanContentScroll="False">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="190" Margin="0,0,8,8" Padding="9"
+                                        CornerRadius="8" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background"
+                                                    Value="{StaticResource CardBackground}" />
+                                            <Setter Property="BorderBrush"
+                                                    Value="{StaticResource CardBorder}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="#FF2B2E36" />
+                                                    <Setter Property="BorderBrush" Value="#FF4A4E59" />
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                             Value="True">
+                                                    <Setter Property="Background" Value="#FF242C3C" />
+                                                    <Setter Property="BorderBrush"
+                                                            Value="{StaticResource AccentBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <Border Height="102" Background="#FF101116"
+                                                CornerRadius="5" ClipToBounds="True">
+                                            <Grid>
+                                                <Image Source="{Binding Thumbnail, Mode=OneWay}"
+                                                       Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                                                <Border HorizontalAlignment="Left"
+                                                        VerticalAlignment="Top" Margin="5"
+                                                        Background="#D91C1610"
+                                                        BorderBrush="#FF6B5424" BorderThickness="1"
+                                                        CornerRadius="3" Padding="4,1"
+                                                        Visibility="{Binding IsEdited, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="EDITED" FontSize="8"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#FFFFC46B" />
+                                                </Border>
+                                                <Border HorizontalAlignment="Right"
+                                                        VerticalAlignment="Top" Margin="5"
+                                                        Background="#D90B0D12" CornerRadius="3"
+                                                        Padding="5,1"
+                                                        Visibility="{Binding IsMultiFrame, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="{Binding FrameBadge, Mode=OneWay}"
+                                                               FontSize="9"
+                                                               Foreground="#FFBFD4FF" />
+                                                </Border>
+                                                <Border HorizontalAlignment="Left"
+                                                        VerticalAlignment="Bottom" Margin="5"
+                                                        Background="#D93A1F1B"
+                                                        BorderBrush="#FF7A3A2D" BorderThickness="1"
+                                                        CornerRadius="3" Padding="4,1"
+                                                        Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="MISSING" FontSize="8"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#FFFF9C8A" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Text="{Binding Name, Mode=OneWay}"
+                                                   FontWeight="SemiBold" Margin="0,8,0,0"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Name, Mode=OneWay}" />
                                         <TextBlock Style="{StaticResource MutedText}"
-                                                   Text="{Binding SizeText, Mode=OneWay}" />
-                                        <TextBlock Foreground="#FFD08A5A" Margin="6,0,0,0"
-                                                   Text="{Binding MissingText, Mode=OneWay}" />
+                                                   Text="{Binding Role, Mode=OneWay}"
+                                                   Margin="0,1,0,0"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Role, Mode=OneWay}" />
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Dimensions, Mode=OneWay}"
+                                                       FontSize="10"
+                                                       Foreground="{StaticResource MutedForeground}" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding SizeShort, Mode=OneWay}"
+                                                       FontSize="10"
+                                                       Foreground="{StaticResource MutedForeground}" />
+                                        </Grid>
                                     </StackPanel>
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </ScrollViewer>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Margin="24" IsHitTestVisible="False"
+                                Visibility="{Binding HasNoVisibleAssets, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding EmptyMessage, Mode=OneWay}"
+                                   Style="{StaticResource MutedText}"
+                                   FontSize="13" TextAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
 
             <!-- Interactive layout canvas (layout mode) -->
             <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto"
@@ -242,18 +400,31 @@
             </ScrollViewer>
 
             <!-- Asset editor (asset mode) -->
-            <Border Grid.Column="1" Margin="10,0,0,0"
+            <Border Grid.Column="1" Width="380" Margin="10,0,0,0"
                     Background="{StaticResource PanelBackground}"
                     BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
                     CornerRadius="8" Padding="14"
                     Visibility="{Binding EditorVisible, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource TitleText}"
-                                   Text="{Binding Selected.Name, Mode=OneWay, FallbackValue='Asset'}" />
-                        <TextBlock Style="{StaticResource MutedText}"
-                                   Text="{Binding Selected.Role, Mode=OneWay, FallbackValue='Select an asset on the left.'}"
-                                   TextWrapping="Wrap" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TitleText}"
+                                           Text="{Binding Selected.Name, Mode=OneWay}" />
+                                <TextBlock Style="{StaticResource MutedText}"
+                                           Text="{Binding Selected.Role, Mode=OneWay}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Command="{Binding ClearSelection}"
+                                    Content="×" Width="26" Height="26" Padding="0"
+                                    Margin="8,0,0,0" FontSize="15"
+                                    VerticalAlignment="Top"
+                                    ToolTip="Clear selection" />
+                        </Grid>
 
                         <Border Height="220" Margin="0,12,0,10"
                                 Background="#FF17181C" CornerRadius="6">
@@ -501,19 +672,28 @@
             </Border>
         </Grid>
 
-        <StackPanel Grid.Row="2">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <Button Command="{Binding Pack}" Width="150" Content="Pack into archive..." />
-                <Button Command="{Binding RestoreBackup}" Width="130" Margin="8,0,0,0"
-                        Content="Restore backup" />
-                <Button Command="{Binding ExportFolder}" Width="130" Margin="8,0,0,0"
-                        Content="Export folder..." />
-            </StackPanel>
-            <Border Background="{StaticResource PanelBackground}"
-                    BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
-                    CornerRadius="6" Padding="10,6">
-                <TextBlock Text="{Binding Status, Mode=OneWay}" />
-            </Border>
-        </StackPanel>
+        <Border Grid.Row="2" Margin="0,12,0,0"
+                Background="{StaticResource PanelBackground}"
+                BorderBrush="{StaticResource CardBorder}" BorderThickness="1"
+                CornerRadius="8" Padding="12,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Status, Mode=OneWay}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Button Command="{Binding Pack}" Content="Pack archive" />
+                    <Button Command="{Binding RestoreBackup}" Margin="8,0,0,0"
+                            Content="Restore" />
+                    <Button Command="{Binding ExportFolder}" Margin="8,0,0,0"
+                            Content="Export folder" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

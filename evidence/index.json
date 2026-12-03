@@ -1827,6 +1827,28 @@
       "exit": 0,
       "log": "evidence/T43.8-001.log",
       "out_sha": "8cdd0508d2257a09"
+    },
+    {
+      "task": "T44.1",
+      "n": 1,
+      "ts": "2026-12-03 13:41:55Z",
+      "git": "fade913",
+      "kind": "run",
+      "cmd": "dotnet run --project Silkroad\\LauncherStudio\\StudioSelftest -c Release",
+      "exit": 0,
+      "log": "evidence/T44.1-001.log",
+      "out_sha": "afde6afaa5193598"
+    },
+    {
+      "task": "T44.2",
+      "n": 1,
+      "ts": "2026-12-03 13:42:18Z",
+      "git": "fade913",
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_launcher_studio.py",
+      "exit": 0,
+      "log": "evidence/T44.2-001.log",
+      "out_sha": "5af1fdb36f3a7fe3"
     }
   ],
   "blocked": {}

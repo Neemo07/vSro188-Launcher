@@ -1,0 +1,32 @@
+$ python tools\re\verify_launcher_studio.py
+(exit 0)
+
+studio selftest
+ golden round-trip
+ malformed input
+ frame slicing
+ conversion
+ import conversion matrix
+ image files
+ project files
+ editor pipeline
+ render mock
+ layout editing
+ pack and restore
+ archive round-trip
+  locate dll
+  create container
+  write entries
+  import catalog
+  compare entries
+all ok
+inventory: 61 assets, 25 extra: ['com_mid_button_cancel.dat', 'com_mid_button_ok.dat', 'config_box_02.dat', 'gauge_back.dat', 'left.dat', 'ok.dat', 'right.dat', 'scroll_back_02.dat', 'scroll_back_03.dat', 'sf_language_big_img04.dat', 'sf_language_big_img06.dat', 'sf_language_big_img07.dat', 'sf_language_big_img10.dat', 'sf_language_big_img11.dat', 'sf_language_big_no_img.dat', 'sf_language_button.dat', 'sf_language_select_frame_bottom.dat', 'sf_language_select_frame_mid.dat', 'sf_language_select_frame_top.dat', 'sf_language_small_img04.dat', 'sf_language_small_img06.dat', 'sf_language_small_img07.dat', 'sf_language_small_img10.dat', 'sf_language_small_img11.dat', 'sf_radiobutton.dat']
+selfcheck: start.dat 501x30 8bpp -> 16196 bytes, layout kept
+packselfcheck: wrote division_select.dat, verified and restored byte-exact
+render: main and download pages match the archive pixels
+window: the asset browser opens and closes cleanly
+copy: C:\Users\ImPro\Downloads\Client\launcher_studio_proof\Media.pk2
+apply: start.dat -> verified (start.dat)
+restore: start.dat is byte-identical to the shipped entry
+cleanup: proof copy removed
+Launcher Studio asset pipeline verified

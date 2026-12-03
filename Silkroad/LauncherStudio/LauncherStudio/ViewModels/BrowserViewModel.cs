@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -22,14 +24,11 @@ public sealed class AssetTileViewModel : ObservableObject {
 
     public string Name => _entry.Info.Name;
     public string Role => _entry.Info.Role;
-    public bool Known => _entry.Known;
     public AssetEntry Entry => _entry;
 
     private bool _present;
     private int _sizeBytes;
     private string _dimensions = "?";
-    private string _summary = "";
-    private string _missingText = "";
 
     public bool Present {
         get => _present;
@@ -46,37 +45,35 @@ public sealed class AssetTileViewModel : ObservableObject {
         private set => Set(ref _dimensions, value);
     }
 
-    public string Summary {
-        get => _summary;
-        private set => Set(ref _summary, value);
-    }
-
-    public string MissingText {
-        get => _missingText;
-        private set => Set(ref _missingText, value);
-    }
-
     public ImageSource? Thumbnail {
         get => _thumbnail;
         private set => Set(ref _thumbnail, value);
     }
 
-    public string SizeText => $"{SizeBytes:N0} bytes";
+    public bool IsMissing => !Present;
+    public bool IsEdited => _entry.HasEdit;
+    public bool IsMultiFrame => _entry.Info.Frames > 1;
+    public string FrameBadge => IsMultiFrame ? $"{_entry.Info.Frames} frames" : "";
+    public string SizeShort => FormatSize(SizeBytes);
 
     /// <summary>Re-reads the entry after an edit or a fresh import.</summary>
     public void Refresh() {
         var bytes = _entry.CurrentBytes;
         Present = _entry.Present || _entry.HasEdit;
         SizeBytes = bytes?.Length ?? 0;
-        Dimensions = _entry.Width > 0 ? $"{_entry.Width} x {_entry.Height}" : "?";
-        var frames = _entry.Info.Frames == 1
-            ? "single"
-            : $"{_entry.Info.Frames} x {_entry.Info.Direction.ToString().ToLowerInvariant()}";
-        var edited = _entry.HasEdit ? " - edited" : "";
-        Summary = $"{Dimensions} - {frames}{edited}";
-        MissingText = Present ? "" : "missing";
-        Thumbnail = MakeThumbnail(bytes);
+        Dimensions = _entry.Width > 0 ? $"{_entry.Width} × {_entry.Height}" : "?";
+        OnPropertyChanged(nameof(IsMissing));
+        OnPropertyChanged(nameof(IsEdited));
+        OnPropertyChanged(nameof(SizeShort));
+        Thumbnail = MakeThumbnail(AssetEditor.FrameBytes(_entry, 0));
     }
+
+    private static string FormatSize(int bytes) => bytes switch {
+        <= 0 => "-",
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
+        _ => $"{bytes / (1024.0 * 1024.0):0.##} MB",
+    };
 
     private static ImageSource? MakeThumbnail(byte[]? bytes) {
         if (bytes == null) {
@@ -111,6 +108,7 @@ public sealed class BrowserViewModel : ObservableObject {
     private readonly Dictionary<string, AssetEntry> _entries = [];
     private string _archivePath = string.Empty;
     private string _status = "Open a Media.pk2 to begin.";
+    private string _search = string.Empty;
     private string _projectPath = string.Empty;
     private AssetTileViewModel? _selected;
     private FrameTileViewModel? _selectedFrame;
@@ -162,6 +160,8 @@ public sealed class BrowserViewModel : ObservableObject {
     ];
 
     public BrowserViewModel() {
+        AssetsView = CollectionViewSource.GetDefaultView(Assets);
+        AssetsView.Filter = MatchesSearch;
         OpenArchive = new RelayCommand(_ => BrowseArchive());
         ReplaceImage = new RelayCommand(
             _ => ReplaceSelectedImage(), _ => Selected != null && Selected.Present);
@@ -169,6 +169,7 @@ public sealed class BrowserViewModel : ObservableObject {
             _ => RevertSelected(), _ => Selected != null && Selected.Entry.HasEdit);
         SaveProject = new RelayCommand(_ => SaveProjectFile(), _ => Assets.Count > 0);
         OpenProject = new RelayCommand(_ => OpenProjectFile());
+        ClearSelection = new RelayCommand(_ => Selected = null);
         ToggleLayout = new RelayCommand(
             _ => LayoutVisible = !LayoutVisible, _ => Assets.Count > 0);
         AddObject = new RelayCommand(_ => AddTemplateObject());
@@ -203,6 +204,39 @@ public sealed class BrowserViewModel : ObservableObject {
 
     public ObservableCollection<AssetTileViewModel> Assets { get; } = [];
 
+    /// <summary>The browser's filtered view over <see cref="Assets"/>.</summary>
+    public ICollectionView AssetsView { get; }
+
+    public string Search {
+        get => _search;
+        set {
+            if (Set(ref _search, value)) {
+                AssetsView.Refresh();
+                NotifyAssetViewChanged();
+            }
+        }
+    }
+
+    public bool SearchEmpty => string.IsNullOrWhiteSpace(_search);
+
+    public int VisibleCount => AssetsView.Cast<object>().Count();
+
+    public string VisibleSummary => Assets.Count == 0
+        ? "No archive"
+        : SearchEmpty
+            ? $"{Assets.Count} assets"
+            : $"{VisibleCount} of {Assets.Count} assets";
+
+    public bool HasVisibleAssets => VisibleCount > 0;
+
+    public bool HasNoVisibleAssets => !HasVisibleAssets;
+
+    public string EmptyMessage => Assets.Count == 0
+        ? "Open a Media.pk2 to browse launcher assets."
+        : SearchEmpty
+            ? "This archive has no launcher assets."
+            : "No assets match this filter.";
+
     public AssetTileViewModel? Selected {
         get => _selected;
         set {
@@ -211,6 +245,7 @@ public sealed class BrowserViewModel : ObservableObject {
                 RebuildFrames();
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(FitIndex));
+                OnPropertyChanged(nameof(EditorVisible));
             }
         }
     }
@@ -258,6 +293,7 @@ public sealed class BrowserViewModel : ObservableObject {
     public RelayCommand RevertEdit { get; }
     public RelayCommand SaveProject { get; }
     public RelayCommand OpenProject { get; }
+    public RelayCommand ClearSelection { get; }
     public RelayCommand ToggleLayout { get; }
     public RelayCommand AddObject { get; }
     public RelayCommand AddSelectedAsset { get; }
@@ -282,13 +318,16 @@ public sealed class BrowserViewModel : ObservableObject {
         get => _layoutVisible;
         set {
             if (Set(ref _layoutVisible, value)) {
+                OnPropertyChanged(nameof(BrowserVisible));
                 OnPropertyChanged(nameof(EditorVisible));
                 RenderPage();
             }
         }
     }
 
-    public bool EditorVisible => !LayoutVisible;
+    public bool BrowserVisible => !LayoutVisible;
+
+    public bool EditorVisible => !LayoutVisible && Selected != null;
 
     public string SelectedPage {
         get => _selectedPage;
@@ -687,6 +726,8 @@ public sealed class BrowserViewModel : ObservableObject {
             ResetHistory();
             Status = $"{Path.GetFileName(catalog.ArchivePath)}: " +
                      $"{Assets.Count} asset(s), {missing} known missing, {extra} extra";
+            AssetsView.Refresh();
+            NotifyAssetViewChanged();
         } catch (Exception exception) {
             Status = "Cannot read the archive: " + exception.Message;
         }
@@ -773,6 +814,25 @@ public sealed class BrowserViewModel : ObservableObject {
         } catch (Exception exception) {
             Status = "Cannot open the project: " + exception.Message;
         }
+    }
+
+    private bool MatchesSearch(object item) {
+        if (item is not AssetTileViewModel tile) {
+            return false;
+        }
+        var query = _search.Trim();
+        return query.Length == 0 ||
+               tile.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+               tile.Role.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void NotifyAssetViewChanged() {
+        OnPropertyChanged(nameof(SearchEmpty));
+        OnPropertyChanged(nameof(VisibleCount));
+        OnPropertyChanged(nameof(VisibleSummary));
+        OnPropertyChanged(nameof(HasVisibleAssets));
+        OnPropertyChanged(nameof(HasNoVisibleAssets));
+        OnPropertyChanged(nameof(EmptyMessage));
     }
 
     private void RefreshTile(string assetName) {
