@@ -1849,6 +1849,17 @@
       "exit": 0,
       "log": "evidence/T44.2-001.log",
       "out_sha": "5af1fdb36f3a7fe3"
+    },
+    {
+      "task": "T44.3",
+      "n": 1,
+      "ts": "2026-12-04 03:35:22Z",
+      "git": "d5baf2f",
+      "kind": "run",
+      "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\ImPro\\AppData\\Local\\Temp\\opencode\\capture_studio_layout.ps1",
+      "exit": 0,
+      "log": "evidence/T44.3-001.log",
+      "out_sha": "132f75cf9c0e7474"
     }
   ],
   "blocked": {}

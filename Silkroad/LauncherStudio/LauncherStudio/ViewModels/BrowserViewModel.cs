@@ -116,6 +116,7 @@ public sealed class BrowserViewModel : ObservableObject {
     private ImageSource? _preview;
     private string _editWarning = string.Empty;
     private bool _layoutVisible;
+    private double _sidePaneWidth = 380;
     private string _selectedPage = LayoutDocument.MainPage;
     private int _previewVariant;
     private int _previewPercent = 60;
@@ -246,6 +247,9 @@ public sealed class BrowserViewModel : ObservableObject {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(FitIndex));
                 OnPropertyChanged(nameof(EditorVisible));
+                OnPropertyChanged(nameof(SidePaneVisible));
+                OnPropertyChanged(nameof(SidePaneWidth));
+                OnPropertyChanged(nameof(SidePaneMinWidth));
             }
         }
     }
@@ -320,6 +324,9 @@ public sealed class BrowserViewModel : ObservableObject {
             if (Set(ref _layoutVisible, value)) {
                 OnPropertyChanged(nameof(BrowserVisible));
                 OnPropertyChanged(nameof(EditorVisible));
+                OnPropertyChanged(nameof(SidePaneVisible));
+                OnPropertyChanged(nameof(SidePaneWidth));
+                OnPropertyChanged(nameof(SidePaneMinWidth));
                 RenderPage();
             }
         }
@@ -328,6 +335,20 @@ public sealed class BrowserViewModel : ObservableObject {
     public bool BrowserVisible => !LayoutVisible;
 
     public bool EditorVisible => !LayoutVisible && Selected != null;
+
+    public bool SidePaneVisible => EditorVisible || LayoutVisible;
+
+    /// <summary>Side-pane width; zero while both editor panes are hidden.</summary>
+    public GridLength SidePaneWidth {
+        get => new(SidePaneVisible ? _sidePaneWidth : 0);
+        set {
+            if (value.GridUnitType == GridUnitType.Pixel && value.Value > 0) {
+                _sidePaneWidth = value.Value;
+            }
+        }
+    }
+
+    public double SidePaneMinWidth => SidePaneVisible ? 320 : 0;
 
     public string SelectedPage {
         get => _selectedPage;

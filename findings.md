@@ -2049,10 +2049,25 @@ and `N frames`, and the metadata line carries `W × H` plus a short `KB`/`MB`
 size.
 
 Selecting a card opens the editor; clearing the selection (`×` or reselecting
-nothing) collapses the `Auto` column, and `EditorVisible` now requires a
-selection, so the browser takes the full width again. `App.xaml` carries a dark
+nothing) collapses its column, and `EditorVisible` now requires a selection, so
+the browser takes the full width again. `App.xaml` carries a dark
 `ScrollBar` template and `Interop/WindowTheme.cs` sets DWM attribute 20 for the
 dark title bar. `StudioSelftest` covers the filter: two seeded cards, `home`
 narrows to one with `1 of 2 assets`, `zzz` reports the empty state, and
 clearing restores both.
+
+### Resizable studio side pane
+
+The asset editor and layout editor share one side column. It is the third
+column of the mode grid and its `Width` is two-way bound to
+`BrowserViewModel.SidePaneWidth`; a `GridSplitter` sits in the gutter between
+the canvas and the pane. Drag left to widen, right to narrow. The column floor
+is 320 px and the cap 600 px, which keeps the 320 px canvas minimum intact at
+the 980 px window minimum.
+
+`SidePaneVisible` collapses the splitter and the column to zero when nothing is
+selected and layout mode is off, and the stored width comes back when either
+pane reopens. The setter only accepts pixel lengths, so an `Auto` or star pass
+from the layout engine cannot corrupt the saved width. `StudioSelftest` covers
+the closed, open and closed-again cycle plus the 320 px floor.
 

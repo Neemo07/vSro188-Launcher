@@ -1,0 +1,5 @@
+$ powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\ImPro\AppData\Local\Temp\opencode\capture_studio_layout.ps1
+(exit 0)
+
+C:\Users\ImPro\AppData\Local\Temp\opencode\studio_layout_before.png 1280 x 760
+C:\Users\ImPro\AppData\Local\Temp\opencode\studio_layout_after.png 1280 x 760

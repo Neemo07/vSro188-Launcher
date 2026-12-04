@@ -716,6 +716,24 @@ internal static class Program {
         filterBrowser.Search = string.Empty;
         Check(filterBrowser.VisibleCount == 2 && filterBrowser.HasVisibleAssets,
               "clearing the search did not restore the grid");
+
+        // The side pane collapses with no selection and returns at its width.
+        Check(!filterBrowser.SidePaneVisible &&
+              filterBrowser.SidePaneWidth.Value == 0,
+              "the side pane reserved width with no selection");
+        filterBrowser.Selected = homeTile;
+        Check(filterBrowser.SidePaneVisible &&
+              filterBrowser.SidePaneWidth.Value >= 320 &&
+              filterBrowser.SidePaneMinWidth == 320,
+              "selecting an asset did not open the side pane");
+        filterBrowser.LayoutVisible = true;
+        Check(filterBrowser.SidePaneVisible && !filterBrowser.BrowserVisible,
+              "layout mode did not keep the side pane open");
+        filterBrowser.LayoutVisible = false;
+        filterBrowser.Selected = null;
+        Check(!filterBrowser.SidePaneVisible &&
+              filterBrowser.SidePaneWidth.Value == 0,
+              "clearing the selection left the side pane open");
     }
 
     /// <summary>The synthetic asset set shared by the render and layout tests.</summary>
