@@ -1860,6 +1860,17 @@
       "exit": 0,
       "log": "evidence/T44.3-001.log",
       "out_sha": "132f75cf9c0e7474"
+    },
+    {
+      "task": "T45.1",
+      "n": 1,
+      "ts": "2026-12-04 15:07:54Z",
+      "git": "c399f54",
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_deploy.py && python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T45.1-001.log",
+      "out_sha": "9b8fe8a15424198d"
     }
   ],
   "blocked": {}

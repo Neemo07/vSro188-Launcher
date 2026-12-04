@@ -1187,8 +1187,8 @@ trees are gone and the client root holds only `original 32x`, `Setting`,
 `TempPath`.
 
 ### Deployed hashes
-Launcher `B24BFD6B6AB0AE1E91564B0587FA21FC6177DD7CEB98A4ABA91EE71D338BE79D`
-(533,504 bytes), helper `D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4
+Launcher `9216887EFDE3DD0CC962ACEC9CFC182FB4E8454BD46A28A3FAE2C4F02E0B27B7`
+(544,768 bytes, the PNG alpha skin build), helper `D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4
 FCC24C540C` (258,048 bytes); protected hashes unchanged: `GFXFileManager.dll`
 `E5943B31...33DC`, `silkcfg.dat` `B0D83206...121D08`, `Replacer.exe.vendor`
 `B568F205...E9BF`. The phase-31 clean rebuild again changed only the PE link
@@ -2071,3 +2071,20 @@ pane reopens. The setter only accepts pixel lengths, so an `Auto` or star pass
 from the layout engine cannot corrupt the saved width. `StudioSelftest` covers
 the closed, open and closed-again cycle plus the 320 px floor.
 
+
+### Deployed launcher drift closed
+
+The client copy of `Silkroad.exe` was still the pre-PNG build: deployed
+`1797990C...786D72CE2` at 533,504 bytes against a built `9216887E...0B27B7` at
+544,768 bytes, so `verify_deploy.py` failed on the launcher only. The README
+also carried a third, older value (`B24BFD6B...38BE79D`) that no file matched.
+
+`cmake --build --preset x64-release` rebuilt every target with no warnings,
+`ctest --preset x64-release` stayed 4/4, the previous client binary was kept as
+`Silkroad.exe.prev-1797990C`, and the new build was copied over
+`C:\Users\ImPro\Downloads\Client\Silkroad.exe`. `verify_deploy.py` now reports
+built == deployed at 544,768 bytes with the helper, vendor backup and
+`GFXFileManager.dll` hashes unchanged; the README deployment table and status
+line plus the findings hash block carry the new value. This closes the
+deployment half of the 99% figure; only T31.5 (server-side patch metadata)
+remains open.

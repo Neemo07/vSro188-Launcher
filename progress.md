@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (159/160 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-04 07:43:12Z
+**Progress: [###################-] 99% proven** (160/161 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-04 15:10:34Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -49,6 +49,7 @@
 | Phase 42: native launcher PNG alpha skins | 4 | 4 | 100% |
 | Phase 43: GFX port Tier 1 | 8 | 8 | 100% |
 | Phase 44: Launcher Studio asset UI | 3 | 3 | 100% |
+| Phase 45: Ship the PNG alpha launcher build | 1 | 1 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -321,3 +322,4 @@
 - [2026-12-03 13:43:42Z] HANDOFF written
 - [2026-12-04 03:35:22Z] DONE T44.3 Make the studio side pane resizable | evidence: run
 - [2026-12-04 07:43:09Z] HANDOFF written
+- [2026-12-04 15:07:54Z] DONE T45.1 Deploy the current launcher build and refresh the recorded hash | evidence: run
