@@ -2088,3 +2088,54 @@ built == deployed at 544,768 bytes with the helper, vendor backup and
 line plus the findings hash block carry the new value. This closes the
 deployment half of the 99% figure; only T31.5 (server-side patch metadata)
 remains open.
+
+### Phase 46: Client config editor
+
+Two files sit beside `Silkroad.exe` and neither had a standalone tool.
+
+`silkcfg.dat` is a 23-byte record. `sub_43B5C0` reads the `u32` format first,
+then branches: format 1 re-reads 16 raw bytes into the struct (a second `u32`
+that must also be 1, width, height, then `graphic`, `brightness`, `changed`,
+`sound`), formats 2 and 3 read version/width/height plus five or seven tail
+bytes. `+409` and `+410` keep their constructor defaults (`1`, `1`) unless the
+format is 3. `sub_43B850` always writes all 23 bytes regardless of the format
+value, so a format-1 save produces a format-3 image. The live client file is
+`03 00 00 00 | 01 00 00 00 | 00 04 00 00 | 00 03 00 00 | 00 02 01 01 04 02 01`
+(1024x768, graphic 0, brightness 2, sound on, language 4).
+
+`SilkRoadGlobal.ini` is not text. The 404-byte live file splits as
+
+| region | bytes | contents |
+| --- | --- | --- |
+| payload | 0..304 (305) | high-entropy blob, entropy 7.33 |
+| embedded name | 305..323 (19) | `SilkRoadGlobal.ini` + NUL |
+| trailer | 324..387 (64) | entropy 5.78, 4-byte-ish structure at the end |
+| footer | 388..403 (16) | `u32 0x32812622`, `19`, `64`, `u32 0x32812621` |
+
+The footer is self-describing, which the tool uses to locate every region. The
+payload cipher is not recoverable from the shipped artifacts: `silkcfg.dat` is
+the only config file the client binaries touch, `sro_client.exe` contains no
+`.ini` or `SilkRoad` strings at all, and the vendor launcher's single
+`WritePrivateProfileStringA` call site (`0x464D6A`, reached from `0x45DA09`)
+writes its unrelated preview-pages setting. Blowfish with PK2-derived
+`169841`-style keys, AES/RC4 with wordlist keys, zlib/bzip2/LZMA and a
+SHA-512-comparison attempt all failed to produce anything structured. So the
+tool exposes, renames and byte-swaps the container but never claims the payload
+is decoded, and the README says so.
+
+The first parser draft rejected the name region because the shipped file
+terminates the name with a NUL, which would have classified the real client file
+as `unknown`. The selftest caught it (`ini.nameLen == 19`); the parser now
+accepts one trailing NUL, records `nameTerminated`, and keeps that exact style
+on rebuild.
+
+`--restore` is a one-step undo, matching `PK2ipinput`: each save replaces
+`<file>.bak` with the bytes that were current at that moment. The verifier
+originally asserted a whole-session undo and failed correctly; the test now
+asserts the real contract.
+
+One defect was found and fixed while writing the verifier: `--ini PATH` alone
+did not count as a command, so the process fell through to the window and the
+verifier hung for the full timeout. `--ini` is now a terminal command, every
+verifier subprocess call is bounded, and `--ini` is rejected alongside
+`--dump`/`--restore`/`--set`.

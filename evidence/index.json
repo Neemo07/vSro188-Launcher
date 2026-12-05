@@ -1871,6 +1871,78 @@
       "exit": 0,
       "log": "evidence/T45.1-001.log",
       "out_sha": "9b8fe8a15424198d"
+    },
+    {
+      "task": "T46.1",
+      "n": 1,
+      "ts": "2026-12-05 22:44:34Z",
+      "git": "7127d7b",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_config_tool.py",
+      "exit": 0,
+      "log": "evidence/T46.1-001.log",
+      "out_sha": "041c29544b61de7c"
+    },
+    {
+      "task": "T46.2",
+      "n": 1,
+      "ts": "2026-12-05 22:45:50Z",
+      "git": "7127d7b",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R ConfigTool_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T46.2-001.log",
+      "out_sha": "cb90bbd993fbc033"
+    },
+    {
+      "task": "T46.3",
+      "n": 1,
+      "ts": "2026-12-05 22:46:36Z",
+      "git": "7127d7b",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_config_tool.py",
+      "exit": 0,
+      "log": "evidence/T46.3-001.log",
+      "out_sha": "bbf6568ba3003bc2"
+    },
+    {
+      "task": "T46.4",
+      "n": 1,
+      "ts": "2026-12-05 22:46:50Z",
+      "git": "7127d7b",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py && python -X utf8 tools\\re\\verify_config_tool.py",
+      "exit": 0,
+      "log": "evidence/T46.4-001.log",
+      "out_sha": "722cc4111a432e28"
+    },
+    {
+      "task": "T46.3",
+      "n": 2,
+      "ts": "2026-12-05 22:49:43Z",
+      "git": "7127d7b",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_config_tool.py",
+      "exit": 0,
+      "log": "evidence/T46.3-002.log",
+      "out_sha": "6f07786d96c2f689"
+    },
+    {
+      "task": "T46.4",
+      "n": 2,
+      "ts": "2026-12-05 22:49:45Z",
+      "git": "7127d7b",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py && python -X utf8 tools\\re\\verify_config_tool.py",
+      "exit": 0,
+      "log": "evidence/T46.4-002.log",
+      "out_sha": "b6b05bd21ddd903b"
     }
   ],
   "blocked": {}

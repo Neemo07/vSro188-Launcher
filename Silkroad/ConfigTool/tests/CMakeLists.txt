@@ -1,0 +1,5 @@
+add_executable(configtool_selftest configtool_selftest.cpp)
+
+target_link_libraries(configtool_selftest PRIVATE sro_configtool_core)
+
+add_test(NAME ConfigTool_UnitTest COMMAND configtool_selftest)

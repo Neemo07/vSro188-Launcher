@@ -1,0 +1,7 @@
+$ python -X utf8 tools\re\verify_docs.py && python -X utf8 tools\re\verify_config_tool.py
+(exit 0)
+
+verifiers=27 todo done=37 open=0
+docs consistent
+window: srocfg_ccrra71v: silkcfg.dat ok, SilkRoadGlobal.ini encoded
+failures=0

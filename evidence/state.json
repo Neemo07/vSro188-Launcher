@@ -1,0 +1,664 @@
+{
+  "tasks": {
+    "T1.1": {
+      "proven": true,
+      "line": "Decode native config control creation and drawing anchors | accept: exact recoverable specs, rects, assets, and translated keys recorded in findings.md"
+    },
+    "T1.2": {
+      "proven": true,
+      "line": "Replace text config with native binary silkcfg.dat layout and committed parent message | accept: CConfigWindow reads/writes 23-byte format and posts WM_USER+0x470, wParam=2"
+    },
+    "T1.3": {
+      "proven": true,
+      "line": "Build dynamic asset-backed config controls and native text rendering | accept: controls at captured rects, asset images loaded, zero warnings in strict build"
+    },
+    "T1.4": {
+      "proven": true,
+      "line": "Verify config build/tests/resource integrity | accept: `cmake --build --preset x64-release --clean-first`, `ctest --preset x64-release`, `python tools\\re\\verify_res.py` all pass"
+    },
+    "T2.1": {
+      "proven": true,
+      "line": "Fix CDivisionWindow message map and native list/destroy behavior | accept: WM_USER+0x464 and WM_USER+0xBD0 handlers plus native destroy semantics"
+    },
+    "T2.2": {
+      "proven": true,
+      "line": "Align CArticleWindow and CDownloadWindow with native message maps | accept: WM_SETCURSOR/WM_TIMER/WM_LBUTTONDOWN/WM_COMMAND and WM_PAINT/WM_DESTROY behavior implemented"
+    },
+    "T2.3": {
+      "proven": true,
+      "line": "Verify dialog build/tests | accept: strict build and ctest pass"
+    },
+    "T3.1": {
+      "proven": true,
+      "line": "Decode native CBSClientDlg message map and handler bodies | accept: handlers 5104-5115, 2024, 1135-1137, 0x470, and guide/movie/home-page routes recorded"
+    },
+    "T3.2": {
+      "proven": true,
+      "line": "Implement event flow and config commit handling in CBSClientDlg | accept: message-map entries added and no speculative dialogs fabricated"
+    },
+    "T3.3": {
+      "proven": true,
+      "line": "Final build, tests, resources, deployment, and hash verification | accept: build/ctest/verify_res pass, deploy to Downloads\\Client\\Silkroad.exe, GFXFileManager hash unchanged"
+    },
+    "T4.1": {
+      "proven": true,
+      "line": "Verify missing assets and text source remain absent | accept: PK2 probe confirms LauncherReview.dat is missing while division assets and textuisystem.txt are present"
+    },
+    "T4.2": {
+      "proven": true,
+      "line": "Record unresolved visible-content gaps in findings and handoff | accept: findings.md records evidence-backed blockers and no fabricated UI"
+    },
+    "T5.1": {
+      "proven": true,
+      "line": "Decode SV.T/GATEPORT.TXT loading and gateway startup path | accept: sub_439AD0 field offsets, sub_438CA0/sub_439000 startup call, and 0x13F1..0x13FB handler bodies recorded in findings.md"
+    },
+    "T5.2": {
+      "proven": true,
+      "line": "Implement native startup validation and version/port decode | accept: UILM_MSG_FAILED_LOAD_VERSION and UILM_MSG_FAILED_LOAD_CONNECT_PORT paths plus SV.T unit test"
+    },
+    "T5.3": {
+      "proven": true,
+      "line": "Wire CClientNet gateway connection into CBSClientDlg | accept: StartupAndConnect called with \"SR_Client\", SV.T version, GATEPORT.TXT port, division channels; failure shows UILM_MSG_GATEWAY_NOT_IN_SERVICE / UILM_MSG_FAILED_INIT_NETENGINE"
+    },
+    "T5.4": {
+      "proven": true,
+      "line": "Map native client notifications 0x13F0..0x13FB | accept: message map matches native ids, download/patch messages drive CDownloadWindow, 0x7E8 starts the handshake"
+    },
+    "T5.5": {
+      "proven": true,
+      "line": "Verify gateway handshake, tests, resources, and deployment | accept: live TCP session to GATEPORT.TXT host, ctest 2/2, verify_res 65/65, deployed Silkroad.exe hash recorded"
+    },
+    "T6.1": {
+      "proven": true,
+      "line": "Decode the persistent option/article child pages and page-switch anchors | accept: sub_434590/sub_4346C0/sub_434A30/sub_434670/sub_434B80/sub_433750/sub_434550 bodies recorded in findings.md"
+    },
+    "T6.2": {
+      "proven": true,
+      "line": "Implement the persistent pages and the native page messages | accept: both pages created hidden at (15,99,332x231), WM_USER+0x46F/0x470/0x471 route to ShowPage/HidePage, command 1006 shows the option page after reloading silkcfg.dat"
+    },
+    "T6.3": {
+      "proven": true,
+      "line": "Implement native window identity and input routing | accept: caption \"Silkroad Online Launcher\", WM_NCHITTEST returns HTCLIENT, wheel forwarded to the article page"
+    },
+    "T6.4": {
+      "proven": true,
+      "line": "Verify pages, build, tests, resources, and deployment | accept: verify_pages.py passes, ctest 2/2, verify_res 65/65, verify_deploy.py clean with the new hash"
+    },
+    "T7.1": {
+      "proven": true,
+      "line": "Decode the patch strip anchors | accept: sub_43E8D0/sub_441020/sub_440EC0/sub_440B80/sub_445A00/sub_445E00/sub_441060/sub_43E740/sub_440380/sub_43F9A0 behavior recorded in findings.md"
+    },
+    "T7.2": {
+      "proven": true,
+      "line": "Implement the spec-2 strip and its two gauges | accept: CDownloadWindow moves to (0,376,700,43), paints bitmap_g.dat, hosts CProgress children 145/146 at specs 7/8 with gauge.dat"
+    },
+    "T7.3": {
+      "proven": true,
+      "line": "Implement the native gauge paint and progress routing | accept: CProgress draws black cell + stretched gauge + centred caption, 0x13F5/0x13F6/0x13F7/0x13F8 update it"
+    },
+    "T7.4": {
+      "proven": true,
+      "line": "Verify the strip, build, tests, resources, and deployment | accept: verify_download.py passes, ctest 2/2, verify_res 65/65, verify_deploy.py clean with the new hash"
+    },
+    "T8.1": {
+      "proven": true,
+      "line": "Decode the spec-5 headline list and selection protocol | accept: sub_44C7C0/sub_44C4A0/sub_444E80/sub_44BEE0/sub_44C910/sub_444D00/sub_434AD0 behavior and the raw message-id convention recorded in findings.md"
+    },
+    "T8.2": {
+      "proven": true,
+      "line": "Implement the four headline rows | accept: CBSClientDlg creates four hidden CImgStaticWnd rows at spec 5 (17,21,332,17) stride 18 with the bg_N slice and update_select.dat plate"
+    },
+    "T8.3": {
+      "proven": true,
+      "line": "Route 0x13F4, 0x471 and the row selection message | accept: 0x13F4 fills \"%d.%d %s\" captions, shows page 1 and selects row 0; 0x471 selects the clicked row; all launcher notifications use the raw native ids"
+    },
+    "T8.4": {
+      "proven": true,
+      "line": "Verify the rows, build, tests, resources, and deployment | accept: verify_article.py passes, ctest 2/2, verify_res 65/65, verify_dialogs 70/70, verify_gateway 34/34, verify_pages/verify_download pass, verify_deploy.py clean with the new hash"
+    },
+    "T9.1": {
+      "proven": true,
+      "line": "Decode the 0xA104 article list and retire the 0xA101/abort reading | accept: count/u16 title/u16 body/6x u16 timestamp/u32 checksum format proven on the 1356-byte capture and the correction recorded in findings.md"
+    },
+    "T9.2": {
+      "proven": true,
+      "line": "Implement the article list path end to end | accept: CClientProcess::OnMsgArticleList + ParseArticleList fill ClientSharedState::articles, CClientNet::GetArticleList exposes them, and 0x13F4 captions read \"%d.%d title\""
+    },
+    "T9.3": {
+      "proven": true,
+      "line": "Rebuild the article page against the shipped launcher | accept: window_update.dat caption, background slice, 12 px UIC_STT_FONTNAME body on a 19 px pitch wrapped at page width, CImgScrollBar composed from the scroll_* dat files"
+    },
+    "T9.4": {
+      "proven": true,
+      "line": "Verify the article flow, build, tests, resources, and deployment | accept: verify_article.py 0 failures with populated rows and body pixels, ctest 2/2, verify_res 65/65, all page verifiers pass, verify_deploy.py clean with the new hash"
+    },
+    "T10.1": {
+      "proven": true,
+      "line": "Decode and match the 0xA100 patch error paths against the live gateway | accept: result=2/errCode=5 renders the same full-client prompt as the shipped launcher, errCode mapping recorded in findings.md"
+    },
+    "T10.2": {
+      "proven": true,
+      "line": "Hand the completed download sink to the transfer manager | accept: OnMsgDownloadComplete passes CNetEngine::GetOpenFile(sessionId) into CFileTransMgr::OnFileTransferEvent instead of nullptr"
+    },
+    "T10.3": {
+      "proven": true,
+      "line": "Prove the import and decompression legs offline | accept: launcher_selftest imports plain and zlib-packed payloads into a temporary client root and compares the written bytes"
+    },
+    "T10.4": {
+      "proven": true,
+      "line": "Verify build, tests, verifiers, and deployment | accept: ctest 2/2 with the transfer test, verify_article/verify_pages/verify_download green, verify_deploy.py clean with the new hash"
+    },
+    "T11.1": {
+      "proven": true,
+      "line": "Capture the real 0xA100 patch reply and confirm the parsed file list | accept: result=2/errCode=2 with ip/port/target version and one 304-byte record parsed as patch_test.txt, recorded in findings.md"
+    },
+    "T11.2": {
+      "proven": true,
+      "line": "Fix the client root and container mode used by the transfer manager | accept: Initialize falls back to ClientNetSharedState::clientRootDir and CPackerFM::MountRoot mounts the client dir plus all pk2 archives"
+    },
+    "T11.3": {
+      "proven": true,
+      "line": "Open the download-server session from the patch reply | accept: OnMsgPatchInfo connects to the advertised address and the DownloadServer identify path becomes reachable"
+    },
+    "T11.4": {
+      "proven": true,
+      "line": "Verify build, tests, verifiers, and deployment after the patch-leg fixes | accept: ctest 2/2, all verifiers green, verify_deploy.py clean with the new hash"
+    },
+    "T12.1": {
+      "proven": true,
+      "line": "Complete the 0x6004 exchange against the real patch payloads | accept: 55 of 55 records requested and received from the download server, each decoded from [u32 size][zlib] and imported"
+    },
+    "T12.2": {
+      "proven": true,
+      "line": "Fix the sink lifetime and per-file dispatch in the transfer leg | accept: the sink stays open until 0xA004, CloseFileOrSession uses the session id, and every completion dispatches the next 0x6004"
+    },
+    "T12.3": {
+      "proven": true,
+      "line": "Prove the imported bytes match the published patch | accept: python tools/re/verify_patch_transfer.py --run reports patched files=55 checked=55 missing=0 mismatch=0"
+    },
+    "T12.4": {
+      "proven": true,
+      "line": "Verify build, tests, verifiers, and deployment after the patch leg | accept: ctest 2/2 with zero warnings, verify_res/verify_dialogs/verify_gateway/verify_pages/verify_download/verify_article/verify_article_wire green, verify_deploy.py clean"
+    },
+    "T12.5": {
+      "proven": true,
+      "line": "Re-verify against the regenerated patch payloads | accept: python tools/re/verify_patch_transfer.py --run reports 55/55 byte-identical after the operator re-uploaded the patch"
+    },
+    "T13.1": {
+      "proven": true,
+      "line": "Publish the client version file inside the patch | accept: packed _ModuleVersionFile record for Media/SV.T plus download_files\\9_22\\media\\sv.t; Media.pk2 grows by the 12-byte blob"
+    },
+    "T13.2": {
+      "proven": true,
+      "line": "Let the launcher write packed records into the pk2 archive | accept: MountRoot opens mounts read/write with a read-only fallback and the launcher releases Media.pk2 through SetPatchContainerHook"
+    },
+    "T13.3": {
+      "proven": true,
+      "line": "Prove the loop is closed | accept: python tools/re/verify_patch_transfer.py --run reports 55/55 loose files identical and a second launch does not patch"
+    },
+    "T13.4": {
+      "proven": true,
+      "line": "Verify build, tests, verifiers and deployment after the version-file change | accept: ctest 2/2 with the --make-svt mode, all verifiers green, verify_deploy.py clean"
+    },
+    "T14.1": {
+      "proven": true,
+      "line": "Write the README with build, verifier inventory, deployment rules and the patch-pipeline runbook | accept: README.md covers every verifier, the deploy hashes and the version-bump sequence"
+    },
+    "T14.2": {
+      "proven": true,
+      "line": "Keep a live todo list beside the plan | accept: horus_todo.py list reports the finished milestones and the open gaps"
+    },
+    "T15.1": {
+      "proven": true,
+      "line": "Restart the launcher through Replacer.exe after the gateway-select prompt | accept: sub_435380 port with the native argument list, both failure texts, unit check plus a live dialog run"
+    },
+    "T16.1": {
+      "proven": true,
+      "line": "Prove the mid-patch guard instead of leaving it unexercised | accept: one shared predicate with a four-case truth table, used by both UI verifiers"
+    },
+    "T17.1": {
+      "proven": true,
+      "line": "Prove the review-page asset is absent from every archive | accept: Launcher\\\\LauncherReview.dat probed in all client and pristine archives, all absent"
+    },
+    "T18.1": {
+      "proven": true,
+      "line": "Align every 0x13F0-0x13FB handler and launcher text with the native map | accept: error code taken from wParam, connect-IP and failed-execute texts restored, verify_launcher_texts.py green"
+    },
+    "T18.2": {
+      "proven": true,
+      "line": "Exercise the patch-failure branch live | accept: interrupted transfer reports [Error Code(4)] and the launcher exits"
+    },
+    "T19.1": {
+      "proven": true,
+      "line": "Prove the relaunch with the shipped Replacer.exe | accept: a new launcher process appears and the relaunched client requests no patch"
+    },
+    "T19.2": {
+      "proven": true,
+      "line": "Harden the patch payload decompressor against a torn-down transfer | accept: no access violation at zlib.c:DecodeDeflateStream when DownloadServer dies mid-file"
+    },
+    "T19.3": {
+      "proven": true,
+      "line": "Hand Replacer.exe the client version, not the gate port | accept: the command slot carries the version decoded from SV.T and a relaunch no longer leaves a port in the version entry"
+    },
+    "T20.1": {
+      "proven": true,
+      "line": "Build a GUI editor for SV.T, GATEPORT.TXT and DIVISIONINFO.TXT | accept: `python tools\\re\\verify_pk2_editor.py` passes: shipped entries decode, byte-exact shipped payloads round-trip through a throwaway archive, malformed input is rejected, and save/backup/restore work"
+    },
+    "T20.2": {
+      "proven": true,
+      "line": "Prove save/restore on a full-size copy of the shipped Media.pk2 | accept: a copied archive accepts edited values, `--restore` returns all three entries byte-for-byte to the shipped values, and the copy is removed afterwards"
+    },
+    "T21.1": {
+      "proven": true,
+      "line": "Set the client version to 2 with the PK2 editor | accept: `SV.T` decodes to 2, port/content/divisions are unchanged, a backup exists beside the archive, and the protected file hashes are unchanged"
+    },
+    "T21.2": {
+      "proven": true,
+      "line": "Rerun the live verifiers after a stack restart | accept: page/article/download, replacer, restart, patch-failure and patch-transfer runs pass against the serving gateway"
+    },
+    "T21.3": {
+      "proven": true,
+      "line": "Refresh status files and publish the final state | accept: `.todo.md` and `README.md` reflect 62+ proven tasks, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T22.1": {
+      "proven": true,
+      "line": "Map the vendor helper into the native tree map and record its contract | accept: `native_map/REPLACER_TREE.md` and `native_map/replacer_function_index.tsv` cover the app/dialog split and `sub_404680`/`sub_403980`; `findings.md` records the 4-token command line, the 1024-byte SV.T blob and the Replace.pk record layout"
+    },
+    "T22.2": {
+      "proven": true,
+      "line": "Port the native command-line contract and message set | accept: ctest replacer cases cover the 4-token split, error codes 3/4/5/6, `Abnormal execute detected.` and every native message text"
+    },
+    "T22.3": {
+      "proven": true,
+      "line": "Rebuild SV.T through GFXFileManager.dll | accept: a golden `[u32 8][Blowfish \"2\"]` 1024-byte entry plus a throwaway archive written and read back through `GFXDllCreateObject` mode 1 with password `169841`"
+    },
+    "T22.4": {
+      "proven": true,
+      "line": "Port the Replace.pk replacement pipeline | accept: ctest covers record order, the final record before the `[3]` marker, `Replacer.exe` filtering, missing source, delete/move retries and `client.exe` removal"
+    },
+    "T22.5": {
+      "proven": true,
+      "line": "Add the sandbox verifier for the full helper run | accept: `python tools\\re\\verify_replacer_port.py` proves replacements, Replace.pk cleanup, the SV.T rewrite, client.exe removal and the launcher relaunch in a temporary client tree"
+    },
+    "T22.6": {
+      "proven": true,
+      "line": "Keep the build and evidence gate green | accept: `x64-release` build has zero warnings, ctest passes, `plan.py verify` is clean, and README/todo/findings are updated"
+    },
+    "T22.7": {
+      "proven": true,
+      "line": "Deploy the x64 helper over the vendor client copy and prove the live restart | accept: the installed `Replacer.exe` is the x64 build with the vendor binary backed up, `verify_restart.py` passes against the serving gateway, and the relaunched client requests no patch"
+    },
+    "T22.8": {
+      "proven": true,
+      "line": "Align the served patch payload with the declared 1\u21922 version | accept: `download_files\\9_22\\media\\sv.t` serves the version-2 blob, a real `verify_patch_transfer.py --run` ends with the client at version 2, and the live sweep still passes"
+    },
+    "T23.1": {
+      "proven": true,
+      "line": "Extract the vendor dialog, string and icon resources into the port | accept: `tools\\re\\extract_replacer_resources.py` emits `Silkroad\\Replacer\\app\\Replacer.res` and proves dialogs 100/102, string block 7, icons 1..6, group icon 129 and the manifest are byte-identical to `Replacer.exe.vendor`"
+    },
+    "T23.2": {
+      "proven": true,
+      "line": "Drive the UI from the native dialog and timer | accept: the built helper shows class `#32770` titled `Silkroad Online Updater` with child 1000, runs the update on the first `WM_TIMER` ID 0, opens dialog 100 on command `0x10`, and keeps the ownerless native message boxes"
+    },
+    "T23.3": {
+      "proven": true,
+      "line": "Rebuild, redeploy and prove the live path | accept: zero-warning build, ctest 3/3, `verify_replacer_resources.py` 11/11, `verify_replacer_port.py`, `verify_replacer.py` and `verify_restart.py` pass with the deployed helper, and the new hash is recorded in README/findings"
+    },
+    "T24.1": {
+      "proven": true,
+      "line": "Rebuild the reported launcher interaction set | accept: `verify_pages`, `verify_article` and `verify_download` pass, and the real-input probe reports `WM_NCHITTEST=2`, a drag that moves the window and a headline click that opens the article page"
+    },
+    "T24.2": {
+      "proven": true,
+      "line": "Apply the final Replace.pk record and write the manifest on 0x13F8 | accept: ctest 3/3, `verify_replacer_port.py` proves writer -> reader, and `findings.md` records the `0x4388A9` call and the `[1]/[2]/[3]` layout"
+    },
+    "T24.3": {
+      "proven": true,
+      "line": "Redeploy both binaries and prove the boundary hashes | accept: `verify_deploy.py` matches the launcher and helper builds, the vendor backup, `GFXFileManager.dll` and `silkcfg.dat` stay untouched, and the static verifier sweep passes"
+    },
+    "T25.1": {
+      "proven": true,
+      "line": "Fix the reported launcher interaction defects | accept: checkbox clicks reflect `BN_CLICKED` with native pairs 1/2 and 7/8, config OK subclasses template 1009, headline rows are `SS_NOTIFY`, `HTCAPTION` is 2, and the article bar is id 1005 at 18x194, hidden until overflow"
+    },
+    "T25.2": {
+      "proven": true,
+      "line": "Write the Replace.pk manifest and exit through the helper on 0x13F8 | accept: the `sub_4388A0`/`sub_437C00`/`sub_4375F0` disassembly is recorded and `verify_replacer_port.py` proves writer -> reader"
+    },
+    "T25.3": {
+      "proven": true,
+      "line": "Prove the final live patch tree and handoff | accept: `verify_patch_transfer.py --final` reports 55 checked, 0 missing, 0 mismatch and the live probe relaunches the launcher at SV.T 2"
+    },
+    "T25.4": {
+      "proven": true,
+      "line": "Refresh the docs and publish the state | accept: `findings.md` carries the timeline and hashes, `plan.py verify` is clean, the full verifier sweep passes and the tree is committed"
+    },
+    "T26.1": {
+      "proven": true,
+      "line": "Fix the headline-row dialog exit | accept: rows carry ids from `kHeadlineRowIdBase = 0xE900` and `python tools\\re\\probe_article_click.py` exits 0 with `exit_after: null` for all four rows"
+    },
+    "T26.2": {
+      "proven": true,
+      "line": "Port the native START lifecycle and notification rule | accept: the live probe reports `start_during_patch=false` and `start_after_relaunch=true`, and `OnMsgArticleList` posts 0x13F1/1|2 per `sub_40BB50`"
+    },
+    "T26.3": {
+      "proven": true,
+      "line": "Import patched files into the pk2 archives | accept: `python tools\\re\\verify_replacer_port.py` proves the archive-import sandbox leg and `python tools\\re\\verify_patch_transfer.py --final` reports 55 checked, 0 missing, 0 mismatch with no loose payload trees"
+    },
+    "T26.4": {
+      "proven": true,
+      "line": "Decompile the whole vendor Replacer | accept: `Replacer.full.c` holds every function of `Replacer.exe.i64` (1880/1881, ExFilterRethrow documented) generated headlessly from the vendor database"
+    },
+    "T26.5": {
+      "proven": true,
+      "line": "Refresh docs, sweep the verifiers and publish | accept: findings/README/todo updated, `plan.py verify` clean, the verifier sweep passes and the tree is committed and pushed"
+    },
+    "T27.1": {
+      "proven": true,
+      "line": "Paint the client version and the patch plate like `sub_4359B0` | accept: `python tools\\re\\verify_download.py` exits 0, requiring 141 background-differing pixels in spec 2006 and 0 `patch.dat` mismatches at patch state 2"
+    },
+    "T27.2": {
+      "proven": true,
+      "line": "Capture the patch window live | accept: `evidence/live-patch-20261201/report.json` reports `strip_seen=true`, `gauges_seen=true`, `start_during_patch=false`, `start_after_relaunch=true`, and `ui-0.bmp` shows the version line, plate and gauges"
+    },
+    "T27.3": {
+      "proven": true,
+      "line": "Repair the Media.pk2 root directory block | accept: `evidence/live-patch-20261201/repair-report.json` reports 21 clean root entries, `SV.T` 2 and the `TESTAT.txt` hash match, with both block backups present"
+    },
+    "T27.4": {
+      "proven": true,
+      "line": "Refresh docs and redeploy the rebuilt binaries | accept: `verify_docs.py` and `verify_deploy.py` exit 0 with the new launcher/helper hashes, and the protected hashes are unchanged"
+    },
+    "T28.1": {
+      "proven": true,
+      "line": "Port and prove the native hover plate | accept: `python tools\\re\\verify_row_hover.py` exits 0 with at least 85% of the 332x17 row in RGB(124,54,27), the caption kept, an exact background restore and 0 plate pixels on an unselected neighbour; `evidence/row-hover/report.json` records 5443/5644"
+    },
+    "T28.2": {
+      "proven": true,
+      "line": "Record the asset inventory and refresh the docs | accept: `findings.md` names `update_focus.dat` as the hover plate, `gauge_back.dat` as unused and the six handlers IDA missed; the README lists `verify_row_hover.py`; `verify_docs.py` exits 0"
+    },
+    "T28.3": {
+      "proven": true,
+      "line": "Redeploy and prove the hover build | accept: zero-warning build, `ctest` 3/3, `verify_deploy.py` matches the deployed launcher to the new hash, the verifier sweep and `plan.py verify` are clean, and the tree is committed and pushed"
+    },
+    "T29.1": {
+      "proven": true,
+      "line": "Write the native matching source and prove byte equality | accept: `python tools\\re\\verify_match_handlers.py` exits 0 with 3/3 handlers identical to `Silkroad.exe` (only the DIR32 IAT slots masked and shape-checked), the report records the MSVC 8.0 version and `evidence/matching-handlers/report.json`"
+    },
+    "T29.2": {
+      "proven": true,
+      "line": "Record the matching-lane decision and refresh the docs | accept: `findings.md` names the MSVC 8.0 toolchain, the `/O2 /GS-` flags, the `mspdb80.dll` path requirement and the disk constraint that ruled out the WSL decomp.anything install; the README lists `native_match/` and `verify_match_handlers.py`; `verify_docs.py` exits 0"
+    },
+    "T29.3": {
+      "proven": true,
+      "line": "Prove the sweep and publish | accept: zero-warning build, `ctest` 3/3, the full verifier sweep passes, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T30.1": {
+      "proven": true,
+      "line": "Extend the verifier and match three more handlers | accept: `python tools\\re\\verify_match_handlers.py` exits 0 with 6/6 handlers identical to `Silkroad.exe`, every DIR32 IAT slot and REL32 external call target validated against its recorded address, and `evidence/matching-handlers/report.json` carrying the `iat_targets` / `call_targets` fields"
+    },
+    "T30.2": {
+      "proven": true,
+      "line": "Record the parked OnClose handler and refresh the docs | accept: `findings.md` names `0x444E20` as instruction-identical except the 8-byte argument-setup register scheduling, lists the formulations and compiler flags tried, and names `0x444E80` (`WM_PAINT`) as the only unclaimed entry; the README states 6/6 and the REL32 rule; `verify_docs.py` exits 0"
+    },
+    "T30.3": {
+      "proven": true,
+      "line": "Prove the sweep and publish | accept: zero-warning build, `ctest` 3/3, the full verifier sweep passes, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T31.1": {
+      "proven": true,
+      "line": "Fix the reported download gauges and drop the IE launch | accept: `python tools\\re\\verify_download.py` exits 0 with synthetic `0x13F6` frames covering the reset, multi-file, no-directory and single-file cases (8/6, 283/350, 240, 627), the caption is the native `dirPath\\fileName`, `Complete()` sets both gauges to 100 on `0x13F8`, and every launcher `OpenLink` site calls `ShellExecuteA` so no `IEXPLORE` reference remains"
+    },
+    "T31.2": {
+      "proven": true,
+      "line": "Close the matching lane with `0x444E20` and `CToolBarButton` | accept: `python tools\\re\\verify_match_handlers.py` exits 0 with 14/14 functions identical to `Silkroad.exe`, the report carries `data_targets` for `0x4CB03C`, `native_match/mfc_handlers.cpp` compiles against the VS2005 MFC headers, and `0x444E80` is recorded as a 787-vs-772-byte semantic match with identical instruction flow"
+    },
+    "T31.3": {
+      "proven": true,
+      "line": "Prove all 66 launcher spec rows | accept: `python tools\\re\\verify_launcher_specs.py` reports `rows=66 applied=42 superseded=20 inert=3 retired=1` with 0 failures, the committed CP949 fixture `tools\\re\\fixtures\\refresources.txt` is the only geometry source, every superseded row is proven unresolved by `sub_448A00`, every inert and retired row re-reads its native anchor, and a deliberate `kSpecGaugePercent` drift fails the gate"
+    },
+    "T31.4": {
+      "proven": true,
+      "line": "Refresh the docs, rebuild and publish | accept: `findings.md` covers the per-chunk progress, the default-browser launch, the spec dispositions and the two new handler sets, the README lists the spec/progress verifiers and 14/14, `verify_docs.py` and `verify_deploy.py` exit 0, the zero-warning build and `ctest` 3/3 pass, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T31.5": {
+      "proven": false,
+      "line": "Re-prove the live patch on a reconciled server state | accept: `_ModuleVersion` module 9 and `_ModuleVersionFile` agree with `LastFullVersion_SR_Client`, `python tools\\re\\verify_patch_failure.py` and `python tools\\re\\verify_patch_transfer.py --final` pass on a real transfer, and the client ends at `SV.T` version 2"
+    },
+    "T31.6": {
+      "proven": true,
+      "line": "Restore the homepage button and feed the patch strip from the startup cache | accept: `python -X utf8 tools\\re\\verify_download.py` exits 0 with the homepage button 1001 visible at (540, 13, 148, 33) painting the background-matched `homepage_N.dat` frame 0, and both gauges plus `bitmap_g.dat` load through `LoadCachedAsset` so the strip survives the Media.pk2 release during a patch"
+    },
+    "T32.1": {
+      "proven": true,
+      "line": "Port the entry codecs and archive access to C++20 | accept: `build\\x64-release\\Silkroad\\Pk2Tool\\tests\\Release\\pk2tool_selftest.exe` prints `all ok` with golden `SV.T`/port/`DIVISIONINFO.TXT` vectors, malformed input rejected, and a throwaway archive saved, backed up and restored"
+    },
+    "T32.2": {
+      "proven": true,
+      "line": "Build the Win32 editor window with the Python validation rules | accept: `python tools\\re\\verify_pk2_gui.py` exits 0 with the status line, content/version/port fields, division list and address list matching the decoded archive"
+    },
+    "T32.3": {
+      "proven": true,
+      "line": "Keep `--dump`/`--restore` compatible with the Python tool | accept: `python tools\\re\\verify_pk2_editor.py` exits 0 with `failures=0`, `Pk2Editor --dump` equals the Python state and `--restore` consumes a Python-written backup"
+    },
+    "T32.4": {
+      "proven": true,
+      "line": "Prove save and restore on a full-size archive copy | accept: `python tools\\re\\verify_pk2_real_copy.py` prints `PASS` after the C++ dump matches the edit and `Pk2Editor --restore` returns the shipped entries"
+    },
+    "T32.5": {
+      "proven": true,
+      "line": "Refresh the docs, rebuild and publish | accept: zero-warning `x64-release` build, `ctest --preset x64-release` 4/4, `python tools\\re\\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T33.1": {
+      "proven": true,
+      "line": "Rename the editor to `PK2ipinput` and link it without a console | accept: `cmake --build --preset x64-release --target PK2ipinput` produces `build\\x64-release\\Silkroad\\Pk2Tool\\app\\Release\\PK2ipinput.exe` and no console window can open because the PE subsystem is 2"
+    },
+    "T33.2": {
+      "proven": true,
+      "line": "Prove the window and the GUI subsystem field | accept: `python tools\\re\\verify_pk2_gui.py` exits 0, reports `PE subsystem=2`, and the window fields and lists match the archive"
+    },
+    "T33.3": {
+      "proven": true,
+      "line": "Keep dump/restore parity under the new name | accept: `python tools\\re\\verify_pk2_editor.py` exits 0 with `failures=0` and `PK2ipinput --restore` consumes a Python-written backup"
+    },
+    "T33.4": {
+      "proven": true,
+      "line": "Re-prove save/restore on a full-size archive copy | accept: `python tools\\re\\verify_pk2_real_copy.py` prints `PASS` and `PK2ipinput --restore` returns the pre-edit entries"
+    },
+    "T33.5": {
+      "proven": true,
+      "line": "Refresh the docs and publish | accept: zero-warning build, `ctest --preset x64-release` 4/4, `python tools\\re\\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T34.1": {
+      "proven": true,
+      "line": "Create the .NET 8 WPF solution skeleton with the zero-warning gate | accept: `dotnet build Silkroad\\LauncherStudio\\LauncherStudio.sln -c Release -warnaserror` exits 0 with the `LauncherStudio` app and `StudioSelftest` console projects, no external NuGet packages"
+    },
+    "T34.2": {
+      "proven": true,
+      "line": "Write the BMP codec and frame slicing | accept: `StudioSelftest` decodes and re-encodes golden BMP vectors extracted from the shipped archive byte-exactly, slices horizontal and vertical strips like `CDIB::LoadFrameFromMemory`, and rejects malformed headers and truncated pixels"
+    },
+    "T34.3": {
+      "proven": true,
+      "line": "Import launcher assets through the shipped DLL | accept: `StudioSelftest` seeds a throwaway archive via `GFXDllCreateObject`, imports `Launcher\\*.dat` entries through the real interface, decodes them back byte-exact, and refuses entry names outside `Launcher\\`"
+    },
+    "T34.4": {
+      "proven": true,
+      "line": "Build the asset browser and the `--check` inventory | accept: `LauncherStudio.exe --check <archive>` prints the JSON inventory of every `Launcher\\*.dat` entry with its size and frame layout, the 24 `kLauncherAssets` names are all reported present for the shipped `Media.pk2`, and `python tools\\re\\verify_launcher_studio.py` exits 0"
+    },
+    "T35.1": {
+      "proven": true,
+      "line": "Import images with explicit fit conversion | accept: the selftest `import conversion matrix` and `image files` sections pass: nearest-neighbor scale, center crop and letterbox land on exact pixels, alpha loss is reported, and a PNG round-trips through the WIC decoder"
+    },
+    "T35.2": {
+      "proven": true,
+      "line": "Save and re-apply `.lstudio.json` projects | accept: the selftest `project files` section round-trips a project with an adopted image beside it and resolves the source path"
+    },
+    "T35.3": {
+      "proven": true,
+      "line": "Apply edits through the editor pipeline | accept: the selftest `editor pipeline` section packs an 8bpp edit with the original palette preserved and reverts byte-exact, and `LauncherStudio.exe --selfcheck <archive>` reports `size_bpp_palette_kept: true` for `start.dat`"
+    },
+    "T35.4": {
+      "proven": true,
+      "line": "Refresh the verifier and docs | accept: `python tools\\re\\verify_launcher_studio.py` exits 0 with the selfcheck and window sections, and `python tools\\re\\verify_docs.py` exits 0"
+    },
+    "T36.1": {
+      "proven": true,
+      "line": "Parse the native spec table | accept: the selftest render section runs with the embedded `refresources.txt` copy, including the `274-22` row expression"
+    },
+    "T36.2": {
+      "proven": true,
+      "line": "Render the launcher mock from the assets | accept: the selftest `render mock` section proves the background, button frames at the ButtonRect rects, START hidden with the patch plate on the download page, the gauge fill boundary at 50%, and the division window rows and select plate"
+    },
+    "T36.3": {
+      "proven": true,
+      "line": "Prove the render against the shipped archive | accept: `LauncherStudio.exe --render <archive> out.bmp` output matches `bg_1`/`homepage_1`/`option`/`patch`/`gauge` pixels at the native rectangles, checked by `python tools\\re\\verify_launcher_studio.py`"
+    },
+    "T36.4": {
+      "proven": true,
+      "line": "Wire the preview into the window and docs | accept: the Preview pane toggles in the browser window (window smoke test still exits 0) and `python tools\\re\\verify_docs.py` exits 0"
+    },
+    "T37.1": {
+      "proven": true,
+      "line": "Write the pack path with backup and fresh-handle verify | accept: the selftest `pack and restore` section packs an edited asset, leaves `<archive>.launcher_assets.json`, and reports failure without a backup restore path when the write does not verify"
+    },
+    "T37.2": {
+      "proven": true,
+      "line": "Restore and export | accept: the selftest restores the backup byte-exact after a second pack overwrote it, exports the asset folder, and refuses a backup naming entries outside `Launcher\\*.dat`"
+    },
+    "T37.3": {
+      "proven": true,
+      "line": "Prove the pack end to end through the app | accept: `LauncherStudio.exe --packselfcheck` reports `verified: true` and `restored_byte_exact: true` on a throwaway archive"
+    },
+    "T37.4": {
+      "proven": true,
+      "line": "Wire the pack buttons and docs | accept: `python tools\\re\\verify_launcher_studio.py` exits 0 with the packselfcheck section and `python tools\\re\\verify_docs.py` exits 0"
+    },
+    "T38.1": {
+      "proven": true,
+      "line": "Apply a saved project headlessly | accept: `LauncherStudio.exe --apply <project> <archive>` packs a project with the backup/verify path and prints `verified: true`"
+    },
+    "T38.2": {
+      "proven": true,
+      "line": "Prove pack and restore on a full-size archive copy | accept: `python tools\\re\\verify_launcher_studio.py` copies the shipped `Media.pk2`, applies a project to the copy, requires the entry to change and the backup to exist, then `--restore` returns the shipped entry byte-identical"
+    },
+    "T38.3": {
+      "proven": true,
+      "line": "Refresh the docs and publish | accept: zero-warning build, `python tools\\re\\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T39.1": {
+      "proven": true,
+      "line": "LayoutDocument/LayoutObject data model with native templates | accept: the selftest `layout editing` section renders the native template data-driven and byte-matches the legacy page render on all three pages"
+    },
+    "T39.2": {
+      "proven": true,
+      "line": "Data-driven renderer (background/button/image/gauge, source-rect crops, custom canvas) | accept: the selftest proves a custom 800x500 canvas paints its background and a moved/resized start button follows its rect while the old position shows background"
+    },
+    "T39.3": {
+      "proven": true,
+      "line": "refresources.txt read/save + import/export | accept: the selftest round-trips the embedded 66-row fixture (including the `274-22` row), imports it into pages with the native offsets, and export->import reproduces the same geometry"
+    },
+    "T39.4": {
+      "proven": true,
+      "line": "Project schema v2 with canvas + pages | accept: the selftest project section still passes with version 2 projects and version 1 projects load with the native layout"
+    },
+    "T40.1": {
+      "proven": true,
+      "line": "Canvas with select/move/resize by drag | accept: zero-warning build and the window smoke test passes with the layout mode wired (object rects, 8 resize handles, zoom)"
+    },
+    "T40.2": {
+      "proven": true,
+      "line": "Add/delete objects, custom sizes, spec import/export buttons | accept: the layout pane offers the named control templates plus any archive asset, deletes objects, sets custom canvas sizes, and imports/saves refresources.txt"
+    },
+    "T40.3": {
+      "proven": true,
+      "line": "Colors and paddings polish | accept: App.xaml dark styles for TextBox/ListBox/Buttons with a consistent spacing ramp, zero-warning build, window smoke test exits 0"
+    },
+    "T41.1": {
+      "proven": true,
+      "line": "Refresh verifier and docs | accept: `python tools\\re\\verify_launcher_studio.py` exits 0 end to end and `python tools\\re\\verify_docs.py` exits 0"
+    },
+    "T41.2": {
+      "proven": true,
+      "line": "Commit and push | accept: `plan.py verify` is clean and the tree is committed and pushed"
+    },
+    "T42.1": {
+      "proven": true,
+      "line": "Decode PNG skins to premultiplied BGRA and blend them | accept: `ctest --preset x64-release` passes and `launcher_selftest` proves WIC decode, premultiplied channels, frame slicing, crop and `AlphaBlend` over opaque blue"
+    },
+    "T42.2": {
+      "proven": true,
+      "line": "Resolve loose, archived PNG and native BMP skins in order | accept: `ctest --preset x64-release` passes and `CheckAssetResolution` seeds a throwaway archive, proving the loose PNG, archived PNG and native `.dat` precedence plus the miss"
+    },
+    "T42.3": {
+      "proven": true,
+      "line": "Repaint alpha controls over a black-based background slice | accept: `ctest --preset x64-release` passes and `CheckBackdropComposition` proves a transparent pixel exposes the black base instead of the stale frame while half-alpha pixels blend"
+    },
+    "T42.4": {
+      "proven": true,
+      "line": "Refresh the docs, rebuild and publish | accept: zero-warning build, `ctest --preset x64-release` 4/4, `python tools\\re\\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T43.1": {
+      "proven": true,
+      "line": "Record the desktop GFX evaluation and port decisions | accept: `findings.md` contains a `Phase 43` section with the Tier 1/2/3 evidence"
+    },
+    "T43.2": {
+      "proven": true,
+      "line": "Fix the `Create` payload offset so a chain extension is not overwritten | accept: `test_gfx_fm` fills a folder past 20 entries, creates and writes the 21st file, then reopens the archive and reads it back intact"
+    },
+    "T43.3": {
+      "proven": true,
+      "line": "Bound every folder-chain walk with a visited set and a step cap | accept: `test_gfx_fm` opens a crafted self-looping chain and the walk returns instead of hanging"
+    },
+    "T43.4": {
+      "proven": true,
+      "line": "Reject file entries whose position or size lies outside the archive | accept: `test_gfx_fm` opens an archive with a forged 0xFFFFFFFF size and `Open` returns -1"
+    },
+    "T43.5": {
+      "proven": true,
+      "line": "Add recursive archive enumeration to `Pk2Archive` | accept: `pk2tool_selftest` lists a seeded multi-folder archive with names, types, sizes and times"
+    },
+    "T43.6": {
+      "proven": true,
+      "line": "Port the canonical PK2 writer and add `--rebuild`, `--out` | accept: `PK2ipinput --rebuild` turns a seeded archive into a compacted one with identical entries"
+    },
+    "T43.7": {
+      "proven": true,
+      "line": "Prove rebuild round-trip and compaction in `pk2tool_selftest` | accept: every seeded file reads back byte-identical and the rebuilt archive is no larger than the source"
+    },
+    "T43.8": {
+      "proven": true,
+      "line": "Refresh docs, rebuild, verify and publish | accept: zero-warning build, `ctest --preset x64-release` passes, `python tools\\re\\verify_docs.py` exits 0, `plan.py verify` is clean, and the tree is committed and pushed"
+    },
+    "T44.1": {
+      "proven": true,
+      "line": "Replace the frame paging buttons with a scrollable frame list | accept: `dotnet run --project Silkroad\\LauncherStudio\\StudioSelftest -c Release` exits 0 with the frame strip section on the golden `soundbox.dat` (two rows, first row selected, picking frame 2 changes the preview, clearing empties both)"
+    },
+    "T44.2": {
+      "proven": true,
+      "line": "Rebuild the asset browser as a searchable wrapping card grid | accept: `python tools\\re\\verify_launcher_studio.py` exits 0 with the filter selftest and the window smoke test, and a 1280x760 capture shows six cards across with no clipped column"
+    },
+    "T44.3": {
+      "proven": true,
+      "line": "Make the studio side pane resizable | accept: `dotnet run --project Silkroad\\LauncherStudio\\StudioSelftest -c Release` exits 0 with the side-pane visibility/width checks, `python tools\\re\\verify_launcher_studio.py` exits 0, and a drag capture at 1280x760 shows the layout pane wider than 380 px with the canvas narrowed"
+    },
+    "T45.1": {
+      "proven": true,
+      "line": "Deploy the current launcher build and refresh the recorded hash | accept: `python tools\\re\\verify_deploy.py` exits 0 with built and deployed both at `9216887E...0B27B7` / 544,768 bytes, the helper and vendor hashes unchanged, and `python tools\\re\\verify_docs.py` exits 0"
+    },
+    "T46.1": {
+      "proven": true,
+      "line": "Decode both client config files and record the layouts | accept: `python -X utf8 tools\\re\\verify_config_tool.py` matches the tool's JSON against independent Python decodes of the live silkcfg.dat and SilkRoadGlobal.ini"
+    },
+    "T46.2": {
+      "proven": true,
+      "line": "Build the standalone ConfigTool core with backup, atomic write and verified read-back | accept: `ctest --preset x64-release -R ConfigTool_UnitTest --output-on-failure` covers format 1/2/3 decode, save normalization, backup and restore, and refused invalid input"
+    },
+    "T46.3": {
+      "proven": true,
+      "line": "Add the SroCfg CLI and Win32 window | accept: `python -X utf8 tools\\re\\verify_config_tool.py` exits 0 with the argument and window sections, and the window shows the decoded silkcfg.dat fields and the container sizes for the folder it opened"
+    },
+    "T46.4": {
+      "proven": true,
+      "line": "Refresh the docs and prove the tool end to end | accept: `python -X utf8 tools\\re\\verify_config_tool.py` and `python -X utf8 tools\\re\\verify_docs.py` both exit 0 with the ConfigTool verifier listed in the README"
+    }
+  }
+}

@@ -62,3 +62,8 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Pk2Tool/CMakeLists.txt")
     add_subdirectory(Silkroad/Pk2Tool)
 endif()
+
+# Client configuration editor (silkcfg.dat + SilkRoadGlobal.ini)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/ConfigTool/CMakeLists.txt")
+    add_subdirectory(Silkroad/ConfigTool)
+endif()

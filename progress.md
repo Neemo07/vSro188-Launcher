@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (160/161 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-04 15:11:41Z
+**Progress: [###################-] 99% proven** (164/165 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-05 22:49:46Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -50,6 +50,7 @@
 | Phase 43: GFX port Tier 1 | 8 | 8 | 100% |
 | Phase 44: Launcher Studio asset UI | 3 | 3 | 100% |
 | Phase 45: Ship the PNG alpha launcher build | 1 | 1 | 100% |
+| Phase 46: Client config editor (SroCfg) | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -324,3 +325,9 @@
 - [2026-12-04 07:43:09Z] HANDOFF written
 - [2026-12-04 15:07:54Z] DONE T45.1 Deploy the current launcher build and refresh the recorded hash | evidence: run
 - [2026-12-04 15:11:41Z] HANDOFF written
+- [2026-12-05 22:44:34Z] DONE T46.1 Decode both client config files and record the layouts | evidence: run
+- [2026-12-05 22:45:50Z] DONE T46.2 Build the standalone ConfigTool core with backup, atomic write and verified read-back | evidence: run
+- [2026-12-05 22:46:36Z] DONE T46.3 Add the SroCfg CLI and Win32 window | evidence: run
+- [2026-12-05 22:46:50Z] DONE T46.4 Refresh the docs and prove the tool end to end | evidence: run
+- [2026-12-05 22:49:44Z] DONE T46.3 Add the SroCfg CLI and Win32 window | evidence: run
+- [2026-12-05 22:49:45Z] DONE T46.4 Refresh the docs and prove the tool end to end | evidence: run

@@ -249,3 +249,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 
 ## Phase 45: Ship the PNG alpha launcher build
 - [x] T45.1 Deploy the current launcher build and refresh the recorded hash | accept: `python tools\re\verify_deploy.py` exits 0 with built and deployed both at `9216887E...0B27B7` / 544,768 bytes, the helper and vendor hashes unchanged, and `python tools\re\verify_docs.py` exits 0
+
+## Phase 46: Client config editor (SroCfg)
+- [x] T46.1 Decode both client config files and record the layouts | accept: `python -X utf8 tools\re\verify_config_tool.py` matches the tool's JSON against independent Python decodes of the live silkcfg.dat and SilkRoadGlobal.ini
+- [x] T46.2 Build the standalone ConfigTool core with backup, atomic write and verified read-back | accept: `ctest --preset x64-release -R ConfigTool_UnitTest --output-on-failure` covers format 1/2/3 decode, save normalization, backup and restore, and refused invalid input
+- [x] T46.3 Add the SroCfg CLI and Win32 window | accept: `python -X utf8 tools\re\verify_config_tool.py` exits 0 with the argument and window sections, and the window shows the decoded silkcfg.dat fields and the container sizes for the folder it opened
+- [x] T46.4 Refresh the docs and prove the tool end to end | accept: `python -X utf8 tools\re\verify_config_tool.py` and `python -X utf8 tools\re\verify_docs.py` both exit 0 with the ConfigTool verifier listed in the README

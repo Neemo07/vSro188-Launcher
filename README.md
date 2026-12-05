@@ -17,6 +17,7 @@ the original binary can be replaced by this build.
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
 | `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
 | `Silkroad/Pk2Tool` | x64 editor for the three launcher entries (Win32 window, `--dump`, `--restore`, `--rebuild`), port of `tools/pk2/pk2_editor.py` |
+| `Silkroad/ConfigTool` | `SroCfg.exe`, editor for the two client config files beside `Silkroad.exe` (`silkcfg.dat`, `SilkRoadGlobal.ini`); window plus `--dump`/`--set`/`--restore` and INI container switches |
 | `Silkroad/LauncherStudio` | .NET 8 WPF skin studio for the launcher assets (see `PRD.md`); build with `dotnet build Silkroad\LauncherStudio -c Release -warnaserror` |
 | `native_map` | extracted maps: functions, RTTI, message ids, strings, resources |
 | `native_match` | byte-exact native layouts and handlers for the shipped 32-bit binary (MSVC 8.0 lane) |
@@ -35,7 +36,8 @@ Output: `build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe`
 (and `GFXFileManager.dll`, copied next to the test binary by the test target).
 The launcher-entry editor builds to
 `build\x64-release\Silkroad\Pk2Tool\app\Release\PK2ipinput.exe` with the shipped
-interface copied beside it.
+interface copied beside it. The client config editor builds to
+`build\x64-release\Silkroad\ConfigTool\app\Release\SroCfg.exe`.
 
 The unit test also generates version files for the patch pipeline:
 
@@ -101,6 +103,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_pk2_gui.py` | `PK2ipinput` is a GUI-subsystem binary (PE subsystem 2, no console window) and its status line, numeric fields, division list and address list match the decoded archive |
 | `python tools\re\verify_launcher_studio.py` | the WPF studio: zero-warning build, `StudioSelftest` (golden BMP vectors, slicing, conversion, project, editor, render, layout, pack), `--check` inventory, `--selfcheck`, `--packselfcheck`, `--render` pixel checks against the archive, the window smoke test, and a full-size copy pack + restore proof |
 | `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `PK2ipinput --restore` returns all three entries byte-for-byte |
+| `python tools\re\verify_config_tool.py` | `SroCfg` and its selftest: `silkcfg.dat` decode/save/backup/restore against an independent Python decode of the same bytes, the encoded `SilkRoadGlobal.ini` container (rename, payload/trailer export and re-import, plain-text mode, refused malformed input), argument rejection, and the window showing the files it opened |
 
 `verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
 copy even when a check fails.
@@ -144,6 +147,53 @@ Save backs the previous bytes up to `<archive>.launcher_entries.json` (the JSON
 native 1024-byte entry, an 8-byte `GATEPORT.TXT` and the exact
 `DIVISIONINFO.TXT`, and decodes everything back through a fresh handle before it
 reports success. The archive must not be held by a running launcher.
+
+## Client config editor
+
+`Silkroad/ConfigTool` builds `SroCfg.exe`, a standalone editor for the two
+configuration files the client keeps beside `Silkroad.exe`. It is not part of
+the launcher.
+
+```powershell
+SroCfg.exe                                        # window, executable's folder
+SroCfg.exe --dir C:\path\to\Client --dump         # both files as JSON
+SroCfg.exe --dir C:\path\to\Client --set width=1280 --set height=720
+SroCfg.exe --dir C:\path\to\Client --restore      # put both .bak copies back
+SroCfg.exe --ini C:\path\to\SilkRoadGlobal.ini    # one container as JSON
+```
+
+`silkcfg.dat` is fully decoded. The reader mirrors the launcher's
+`sub_43B5C0`: format 1 reads 20 bytes (a second `u32` tag, width, height, four
+tail bytes), formats 2 and 3 read 21 and 23 (version, width, height, five or
+seven tail bytes), and anything past the read size is ignored. The writer always
+emits the 23-byte format-3 image, forces `changed=1`, and resets the tail fields
+that the format-1/2 readers never load to the values the client actually uses.
+`--set` accepts `format version width height graphic brightness sound language
+graphic2 graphic1_check`; out-of-range values, unknown keys and non-numeric
+values are refused before the file is opened.
+
+`SilkRoadGlobal.ini` in the shipped client is not plain text. It is a
+self-describing container:
+
+```
+[payload 305 B][embedded name 19 B][trailer 64 B][magic1 nameLen trailerLen magic2]
+```
+
+The footer holds four little-endian `u32`s: `0x32812622`, the name length, the
+trailer length and `0x32812621`. The name region is `SilkRoadGlobal.ini` plus a
+NUL. No binary in the client folder references the file, so the payload cipher
+is not recoverable from the shipped artifacts and this tool does not claim to
+decode it. What it does offer: rename the embedded name, export and re-import
+the payload and trailer byte-for-byte, replace the whole file with another
+container or a plain-text INI, and edit a plain-text INI directly if a server
+ships one. Any other layout is reported as `unknown` and refused rather than
+guessed at.
+
+Every save copies the previous bytes to `<file>.bak`, writes a temporary file
+and moves it into place, re-reads the result, and puts the backup back if the
+read-back does not match. `--restore` is a one-step undo, matching
+`PK2ipinput`. Close the client first; a running `sro_client.exe` keeps
+`silkcfg.dat` open.
 
 ## Launcher Studio (WPF skin designer)
 
