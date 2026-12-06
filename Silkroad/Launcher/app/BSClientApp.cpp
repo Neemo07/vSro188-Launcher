@@ -120,7 +120,12 @@ private:
                         "Silkroad Online", MB_ICONSTOP);
             return false;
         }
-        m_fileManager->OpenContainer(containerPath.c_str(), kMediaPassword, 0);
+        if (m_fileManager->OpenContainer(containerPath.c_str(), kMediaPassword, 0) == 0) {
+            MessageBoxA(nullptr,
+                        " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
+                        "Silkroad Online", MB_ICONSTOP);
+            return false;
+        }
         return true;
     }
 

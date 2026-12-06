@@ -6,6 +6,7 @@
 #include "AssetBytes.h"
 #include "BlowFish.h"
 #include "ClientProcess.h"
+#include "ConfigModel.h"
 #include "DIB.h"
 #include "LauncherControls.h"
 #include "FileSystem.h"
@@ -878,6 +879,126 @@ int CheckReplacePackage() {
 
 } // namespace
 
+// ConfigModel.cpp mirrors sub_43B5C0 / sub_43B850. The save is asserted against
+// a golden 23-byte image (a swapped field order or a dropped byte fails here),
+// the format-1 reader against the 20-byte record it actually consumes, and the
+// format-2 reader against the five tail bytes it loads while +409/+410 keep
+// their defaults. The path comes from GetModuleFileNameA, so the probe writes
+// beside this test binary and restores whatever was there.
+int CheckLauncherConfig() {
+    char self[MAX_PATH]{};
+    if (::GetModuleFileNameA(nullptr, self, MAX_PATH) == 0) {
+        std::printf("FAIL: cannot resolve the test binary path\n");
+        return 9;
+    }
+    const std::filesystem::path path =
+        std::filesystem::path(self).parent_path() / "silkcfg.dat";
+    const bool hadFile = std::filesystem::exists(path);
+    std::vector<uint8_t> previous;
+    if (hadFile) {
+        previous = ReadAllBytes(path);
+    }
+    const auto cleanup = [&](int code) {
+        if (hadFile) {
+            std::ofstream out(path, std::ios::binary | std::ios::trunc);
+            out.write(reinterpret_cast<const char*>(previous.data()),
+                      static_cast<std::streamsize>(previous.size()));
+        } else {
+            std::error_code ec;
+            std::filesystem::remove(path, ec);
+        }
+        return code;
+    };
+
+    SLauncherConfig config;
+    config.format = 3;
+    config.version = 7;
+    config.width = 1280;
+    config.height = 720;
+    config.graphic = 4;
+    config.brightness = 3;
+    config.changed = 0;
+    config.sound = 0;
+    config.language = 9;
+    config.graphic2 = 2;
+    config.graphic1Check = 2;
+    if (!SaveLauncherConfig(config)) {
+        std::printf("FAIL: SaveLauncherConfig could not write silkcfg.dat\n");
+        return cleanup(1);
+    }
+    // format, version, width, height, then +404..+410 in struct order.
+    const std::vector<uint8_t> expected{
+        3, 0, 0, 0, 7, 0, 0, 0, 0, 5, 0, 0, 208, 2, 0, 0,
+        4, 3, 0, 0, 9, 2, 2};
+    const std::vector<uint8_t> written = ReadAllBytes(path);
+    if (written != expected) {
+        std::printf("FAIL: silkcfg.dat is %zu bytes, expected the 23-byte golden image\n",
+                    written.size());
+        return cleanup(2);
+    }
+
+    SLauncherConfig loaded{};
+    if (!LoadLauncherConfig(loaded)) {
+        std::printf("FAIL: LoadLauncherConfig rejected the format-3 record\n");
+        return cleanup(3);
+    }
+    if (loaded.format != 3 || loaded.version != 7 || loaded.width != 1280 ||
+        loaded.height != 720 || loaded.Tail() != config.Tail()) {
+        std::printf("FAIL: format-3 record did not load back field for field\n");
+        return cleanup(4);
+    }
+
+    // Format 1: sub_43B5C0 re-reads 16 bytes over the block, so the tail comes
+    // from bytes 16..19 and +408..+410 keep their constructor defaults.
+    const std::vector<uint8_t> format1{
+        1, 0, 0, 0, 1, 0, 0, 0, 0, 4, 0, 0, 0, 3, 0, 0,
+        2, 1, 1, 0};
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(format1.data()),
+                  static_cast<std::streamsize>(format1.size()));
+    }
+    // LoadLauncherConfig only overwrites the fields a format reads, so the
+    // probe starts from the constructor defaults before each read.
+    loaded = SLauncherConfig{};
+    if (!LoadLauncherConfig(loaded)) {
+        std::printf("FAIL: LoadLauncherConfig rejected the format-1 record\n");
+        return cleanup(5);
+    }
+    if (loaded.format != 1 || loaded.width != 1024 || loaded.height != 768 ||
+        loaded.graphic != 2 || loaded.brightness != 1 || loaded.changed != 1 ||
+        loaded.sound != 0 || loaded.language != 0 || loaded.graphic2 != 1 ||
+        loaded.graphic1Check != 1) {
+        std::printf("FAIL: format-1 record decoded into the wrong fields\n");
+        return cleanup(6);
+    }
+
+    // Format 2 reads five tail bytes; +409/+410 keep their defaults (1, 1).
+    const std::vector<uint8_t> format2{
+        2, 0, 0, 0, 5, 0, 0, 0, 0, 4, 0, 0, 0, 3, 0, 0,
+        0, 4, 3, 1, 0};
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(format2.data()),
+                  static_cast<std::streamsize>(format2.size()));
+    }
+    loaded = SLauncherConfig{};
+    if (!LoadLauncherConfig(loaded)) {
+        std::printf("FAIL: LoadLauncherConfig rejected the format-2 record\n");
+        return cleanup(7);
+    }
+    if (loaded.format != 2 || loaded.version != 5 || loaded.width != 1024 ||
+        loaded.height != 768 || loaded.graphic != 0 || loaded.brightness != 4 ||
+        loaded.changed != 3 || loaded.sound != 1 || loaded.language != 0 ||
+        loaded.graphic2 != 1 || loaded.graphic1Check != 1) {
+        std::printf("FAIL: format-2 record decoded into the wrong fields\n");
+        return cleanup(8);
+    }
+
+    std::printf("launcher config ok (23-byte save, format 1 and 2 reads)\n");
+    return cleanup(0);
+}
+
 // Acts as the shipped Replacer.exe: the launcher starts it with
 // "<exe> Silkroad.exe <module base> <gate port> <client dir>", so the stub
 // records that argv beside its own copy for the relaunch check in main().
@@ -1110,6 +1231,9 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckBackdropComposition(); rc != 0) {
         return 80 + rc;
+    }
+    if (const int rc = CheckLauncherConfig(); rc != 0) {
+        return 90 + rc;
     }
     if (const int rc = CheckReplacer(); rc != 0) {
         return 30 + rc;

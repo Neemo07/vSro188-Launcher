@@ -255,3 +255,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T46.2 Build the standalone ConfigTool core with backup, atomic write and verified read-back | accept: `ctest --preset x64-release -R ConfigTool_UnitTest --output-on-failure` covers format 1/2/3 decode, save normalization, backup and restore, and refused invalid input
 - [x] T46.3 Add the SroCfg CLI and Win32 window | accept: `python -X utf8 tools\re\verify_config_tool.py` exits 0 with the argument and window sections, and the window shows the decoded silkcfg.dat fields and the container sizes for the folder it opened
 - [x] T46.4 Refresh the docs and prove the tool end to end | accept: `python -X utf8 tools\re\verify_config_tool.py` and `python -X utf8 tools\re\verify_docs.py` both exit 0 with the ConfigTool verifier listed in the README
+
+## Phase 47: audit remediation for the launcher and Replacer scope
+- [x] T47.1 Restore the native Media.pk2 open check in the launcher startup path | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure` passes with the zero-warning build
+- [x] T47.2 Cover the launcher silkcfg.dat codec with a golden-image round trip | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure` passes and the section asserts the 23-byte golden image plus the format-1 and format-2 reads
+- [x] T47.3 Redeploy the launcher build and refresh the recorded hash | accept: `python tools\re\verify_deploy.py` exits 0 with built and deployed matching after the copy

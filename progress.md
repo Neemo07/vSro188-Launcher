@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (164/165 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-05 22:52:18Z
+**Progress: [###################-] 99% proven** (167/168 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-06 01:13:01Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -51,6 +51,7 @@
 | Phase 44: Launcher Studio asset UI | 3 | 3 | 100% |
 | Phase 45: Ship the PNG alpha launcher build | 1 | 1 | 100% |
 | Phase 46: Client config editor (SroCfg) | 4 | 4 | 100% |
+| Phase 47: audit remediation for the launcher and Replacer scope | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -332,3 +333,7 @@
 - [2026-12-05 22:49:44Z] DONE T46.3 Add the SroCfg CLI and Win32 window | evidence: run
 - [2026-12-05 22:49:45Z] DONE T46.4 Refresh the docs and prove the tool end to end | evidence: run
 - [2026-12-05 22:51:55Z] HANDOFF written
+- [2026-12-06 00:40:50Z] DONE T47.1 Restore the native Media.pk2 open check in the launcher startup path | evidence: run
+- [2026-12-06 00:40:51Z] DONE T47.2 Cover the launcher silkcfg.dat codec with a golden-image round trip | evidence: run
+- [2026-12-06 01:12:14Z] DONE T47.3 Redeploy the launcher build and refresh the recorded hash | evidence: run
+- [2026-12-06 01:13:01Z] HANDOFF written

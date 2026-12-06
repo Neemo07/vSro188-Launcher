@@ -659,6 +659,18 @@
     "T46.4": {
       "proven": true,
       "line": "Refresh the docs and prove the tool end to end | accept: `python -X utf8 tools\\re\\verify_config_tool.py` and `python -X utf8 tools\\re\\verify_docs.py` both exit 0 with the ConfigTool verifier listed in the README"
+    },
+    "T47.1": {
+      "proven": true,
+      "line": "Restore the native Media.pk2 open check in the launcher startup path | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure` passes with the zero-warning build"
+    },
+    "T47.2": {
+      "proven": true,
+      "line": "Cover the launcher silkcfg.dat codec with a golden-image round trip | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure` passes and the section asserts the 23-byte golden image plus the format-1 and format-2 reads"
+    },
+    "T47.3": {
+      "proven": true,
+      "line": "Redeploy the launcher build and refresh the recorded hash | accept: `python tools\\re\\verify_deploy.py` exits 0 with built and deployed matching after the copy"
     }
   }
 }

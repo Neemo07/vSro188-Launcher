@@ -1943,6 +1943,42 @@
       "exit": 0,
       "log": "evidence/T46.4-002.log",
       "out_sha": "b6b05bd21ddd903b"
+    },
+    {
+      "task": "T47.1",
+      "n": 1,
+      "ts": "2026-12-06 00:40:50Z",
+      "git": "50c2b97",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T47.1-001.log",
+      "out_sha": "11bf487a857d4f6a"
+    },
+    {
+      "task": "T47.2",
+      "n": 1,
+      "ts": "2026-12-06 00:40:51Z",
+      "git": "50c2b97",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T47.2-001.log",
+      "out_sha": "fc72b22841227ef6"
+    },
+    {
+      "task": "T47.3",
+      "n": 1,
+      "ts": "2026-12-06 01:12:13Z",
+      "git": "50c2b97",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T47.3-001.log",
+      "out_sha": "8eab99a1d85ce2c7"
     }
   ],
   "blocked": {}

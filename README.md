@@ -370,7 +370,7 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `9216887EFDE3DD0CC962ACEC9CFC182FB4E8454BD46A28A3FAE2C4F02E0B27B7`,
+  (current build `8165BFA3A37FAB3B80944B947646AA45FA07EBDCD359E47C70428B6080322F8B`,
   544,768 bytes) and `...\Replacer.exe`
   (`D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4FCC24C540C`,
   258,048 bytes).
@@ -428,7 +428,7 @@ decoded in memory and matched the deployed client byte for byte (`rows=60
 checked=60 missing=0 mismatch=0 decoded=34.4MB`), and a verification start that
 touched `sro_client.exe` and `silkcfg.dat` was repaired from the served payload
 and the protected blob. The deployed binaries are the launcher
-`9216887E…0B27B7` (the PNG alpha skin build) and the helper `D1ABE2D1…C24C540C`. Notes on the
+`8165BFA3…322F8B` (the PNG alpha skin build with the audit remediation) and the helper `D1ABE2D1…C24C540C`. Notes on the
 headline-row id collision, the headline-row hover plate, the START lifecycle, the `sub_40BB50` notification rule, the pk2
 import design, the patch-window paint, the live timeline, the per-chunk download
 progress, the default-browser launch, the 66-row spec audit and the MSVC 8.0

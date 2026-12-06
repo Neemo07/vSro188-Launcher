@@ -2139,3 +2139,38 @@ did not count as a command, so the process fell through to the window and the
 verifier hung for the full timeout. `--ini` is now a terminal command, every
 verifier subprocess call is bounded, and `--ini` is rejected alongside
 `--dump`/`--restore`/`--set`.
+
+### Phase 47: adversarial audit of the launcher and Replacer scope
+
+A read-only audit of committed HEAD (`Silkroad/Launcher` + `Silkroad/Replacer`)
+found one verified High defect and one Medium coverage gap; both are fixed.
+
+**High: the launcher ignored the Media.pk2 open result** (`BSClientApp.cpp`).
+The native `LoadFileManager` checks the `OpenContainer` return and aborts with
+the "Media.pk2 file is damaged" dialog; the port called it and returned true
+regardless, so a corrupt or locked archive left the launcher running with an
+empty container and no signal. Fixed: the port now aborts with the native
+dialog on a zero (failure) return.
+
+**Medium: the launcher's own silkcfg.dat codec had no test coverage.**
+`ConfigModel.cpp` was linked into `launcher_selftest` but never called, so a
+swapped field order or a dropped tail byte would have survived every gate (the
+identical format is only covered by the separate ConfigTool module). Fixed:
+`CheckLauncherConfig` asserts the save against a golden 23-byte image, loads it
+back field for field, and decodes hand-built 20-byte format-1 and 21-byte
+format-2 records, checking the five/seven-tail semantics and the
+constructor-default fields the native readers never load. Mutation proof: an
+off-by-one on the tail write (`tail.data() + 1`) fails the golden-image
+assertion (exit 92) and was reverted.
+
+**Documented, fidelity-matched risks accepted with the audit (no change).**
+The non-atomic `CREATE_ALWAYS` silkcfg save (the vendor writes ten unchecked
+`WriteFile`s the same way, `Silkroad.exe.c:49390-49410`); the unquoted
+relaunch command line when the client directory contains spaces (vendor
+format, `%s %s %d %ld %s`); the GATEPORT value truncation to `uint16_t`
+(`*(_WORD*)(this+1386) = j__atol(...)` in the native); per-byte CP_ACP
+conversion on non-BOM text tables; `CDownloadMgr::Start` as a success stub
+while the real transfer leg lives in clientnet. The auditor's mojibake,
+registry-index, reserved-message-band and resolution-parse claims were
+refuted by reading (`ToAnsi` fold at `Dialogs.cpp:118`, bounds at
+`Dialogs.cpp:589` and `BSClientDlg.cpp:896`, WM_APP-range ids, static table).
