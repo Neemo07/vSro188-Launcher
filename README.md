@@ -104,6 +104,7 @@ resolves any faulting RVA reported by Windows Error Reporting to a decorated sym
 | `python tools\re\verify_launcher_studio.py` | the WPF studio: zero-warning build, `StudioSelftest` (golden BMP vectors, slicing, conversion, project, editor, render, layout, pack), `--check` inventory, `--selfcheck`, `--packselfcheck`, `--render` pixel checks against the archive, the window smoke test, and a full-size copy pack + restore proof |
 | `python tools\re\verify_pk2_real_copy.py` | full-size `Media.pk2` copy accepts edits and `PK2ipinput --restore` returns all three entries byte-for-byte |
 | `python tools\re\verify_config_tool.py` | `SroCfg` and its selftest: `silkcfg.dat` decode/save/backup/restore against an independent Python decode of the same bytes, the encoded `SilkRoadGlobal.ini` container (rename, payload/trailer export and re-import, plain-text mode, refused malformed input), argument rejection, and the window showing the files it opened |
+| `python tools\re\verify_launchframe_config.py` | `Media\resinfo\iflaunchframe.txt` exists, decodes as UTF-8, parses to article mode by default, carries every documented key with a resinfo-relative `picture_file`, and is absent from the live `Media.pk2` |
 
 `verify_pk2_real_copy.py` needs about 850 MB of free disk space; it deletes its
 copy even when a check fails.
@@ -201,6 +202,17 @@ The launcher reads `resinfo\iflaunchframe.txt` from `Media.pk2` and uses it to
 replace the article page with a video or a clickable picture. The file is
 optional; without it the native article window and its news headlines stay
 exactly as they are.
+
+The repo ships a ready-to-edit copy at `Media\resinfo\iflaunchframe.txt`. It can
+be installed two ways:
+
+- **packed** — write it into `Media.pk2` as `resinfo\iflaunchframe.txt`
+  (`python tools\pk2\pk2_editor.py` or any pk2 editor). This is the server
+  channel and works without touching the client folder.
+- **loose** — drop the same path beside `Silkroad.exe`
+  (`<client>\Media\resinfo\iflaunchframe.txt`) and skip repacking. The launcher
+  falls back to this copy only when `Media.pk2` has no such entry, so a packed
+  file always wins.
 
 ```
 youtube=true
@@ -411,8 +423,8 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `FD7D8DB22CA7AE4A5749A8A665B46A61EBFF6254865B0EE7E15F0F14C63257A9`,
-  610,816 bytes) and `...\Replacer.exe`
+  (current build `4D67EE84D06A8C2601ADC1804931942D081A335E9B480094E0EB22371C882866`,
+  613,376 bytes) and `...\Replacer.exe`
   (`D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4FCC24C540C`,
   258,048 bytes).
 - Never overwrite `GFXFileManager.dll`
@@ -469,7 +481,7 @@ decoded in memory and matched the deployed client byte for byte (`rows=60
 checked=60 missing=0 mismatch=0 decoded=34.4MB`), and a verification start that
 touched `sro_client.exe` and `silkcfg.dat` was repaired from the served payload
 and the protected blob. The deployed binaries are the launcher
-`FD7D8DB2…C63257A9` (the WebView2 launch-frame build with the audit remediation) and the helper `D1ABE2D1…C24C540C`. Notes on the
+`4D67EE84…C882866` (the WebView2 launch-frame build with the audit remediation) and the helper `D1ABE2D1…C24C540C`. Notes on the
 headline-row id collision, the headline-row hover plate, the START lifecycle, the `sub_40BB50` notification rule, the pk2
 import design, the patch-window paint, the live timeline, the per-chunk download
 progress, the default-browser launch, the 66-row spec audit and the MSVC 8.0

@@ -846,11 +846,25 @@ bool CBSClientDlg::ReadMediaFile(const std::string& path, std::vector<std::byte>
 
 launcher::SLaunchFrameConfig CBSClientDlg::LoadLaunchFrameConfig() const {
     std::vector<std::byte> bytes;
-    if (!ReadMediaFile("resinfo\\iflaunchframe.txt", bytes) || bytes.empty()) {
+    if (ReadMediaFile("resinfo\\iflaunchframe.txt", bytes) && !bytes.empty()) {
+        return launcher::ParseLaunchFrameConfig(
+            std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+    }
+    // Servers that do not repack Media.pk2 can drop the file beside the
+    // executable instead. The archive entry still wins when both are present.
+    std::string loosePath;
+    try {
+        loosePath = (std::filesystem::path(m_clientRoot) / "Media" / "resinfo" /
+                     "iflaunchframe.txt").make_preferred().string();
+    } catch (const std::filesystem::filesystem_error&) {
+        return {};
+    }
+    std::vector<std::byte> loose;
+    if (!ReadMediaFile(loosePath, loose) || loose.empty()) {
         return {};
     }
     return launcher::ParseLaunchFrameConfig(
-        std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+        std::string(reinterpret_cast<const char*>(loose.data()), loose.size()));
 }
 
 void CBSClientDlg::LoadLauncherAssets() {

@@ -1,0 +1,32 @@
+﻿# Silkroad launcher launch-frame content.
+#
+# This file replaces the native article page in the launcher window.
+#
+# Two ways to install it:
+#   * pack it into Media.pk2 as resinfo\iflaunchframe.txt (the server channel), or
+#   * leave it here as Media\resinfo\iflaunchframe.txt beside Silkroad.exe.
+#     The archive entry wins when both exist; this loose copy is used only when
+#     Media.pk2 has no resinfo\iflaunchframe.txt.
+#
+# Without the file the launcher shows the article window and its news
+# headlines, exactly as the shipped client does.
+#
+# Keys are case-insensitive. Booleans accept true/false, 1/0, yes/no, on/off.
+# Blank lines, '#' and ';' comments, and unknown keys are ignored.
+#
+# youtube and picture are independent and mutually exclusive: enabling both,
+# enabling neither, an unusable URL or an unreadable picture all fall back to
+# the article window.
+
+# Play a YouTube video in place of the article page.
+# Watch, youtu.be, shorts, embed and live URLs all normalize to
+# https://www.youtube.com/embed/<id>.
+youtube=false
+youtube_url=https://www.youtube.com/watch?v=aqz-KE-bpKQ
+
+# Or show a clickable picture instead. Clicking it opens picture_url in the
+# default browser. picture_file is resolved relative to resinfo unless it is
+# an absolute path; BMP and PNG are both accepted.
+picture=false
+picture_url=https://example.com/news
+picture_file=banner.png

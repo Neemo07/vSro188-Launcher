@@ -2207,3 +2207,29 @@ silently. Mode matrix on the final build: youtube `headlines=0 hosts=1`, picture
 `headlines=0 hosts=0`, conflict/badurl/badpath/article `headlines=4`, all exits
 `0x0`. Picture click proven against a local listener: a corner click sends
 nothing, a picture click fetches `/news?launchframe=1`.
+
+
+## Phase 49: the launch-frame config ships in the repo (2026-12-07)
+
+`Media\resinfo\iflaunchframe.txt` now lives in the tree as a commented template
+with both modes disabled, so a fresh checkout parses to article mode and the
+launcher behaves exactly as before. Operators flip one flag instead of guessing
+key names.
+
+The launcher originally read this path only from `Media.pk2`, which made a repo
+file inert. It now falls back to `<client>\Media\resinfo\iflaunchframe.txt` when
+the archive has no such entry, so a server that does not repack the archive can
+ship the file loose beside `Silkroad.exe`. Precedence is packed-then-loose: an
+archive entry always wins, which keeps the server channel authoritative.
+
+`ReadMediaFile` only touches disk for absolute paths, because a relative path
+goes straight to `IFileManager`, which never consults the filesystem. The loose
+branch therefore builds an absolute path from `m_clientRoot` before reading.
+
+Proven live on a stage whose archive has no entry: loose youtube gives
+`headlines=0 hosts=1`; with the archive entry written in as youtube and the
+loose file flipped to picture the result stays youtube, so the archive wins;
+with neither present the launcher returns to `headlines=4`. All three closed on
+`0x0`. `verify_launchframe_config.py` guards the shipped file (UTF-8, article
+default, every key present, a resinfo-relative picture path, and absent from the
+live archive) and fails on a mutated default.
