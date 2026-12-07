@@ -671,6 +671,26 @@
     "T47.3": {
       "proven": true,
       "line": "Redeploy the launcher build and refresh the recorded hash | accept: `python tools\\re\\verify_deploy.py` exits 0 with built and deployed matching after the copy"
+    },
+    "T48.1": {
+      "proven": true,
+      "line": "Add the launch-frame config parser and URL/path coverage | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T48.2": {
+      "proven": true,
+      "line": "Embed WebView2 YouTube and clickable-picture modes | accept: `cmake --build --preset x64-release`"
+    },
+    "T48.3": {
+      "proven": true,
+      "line": "Document the Media.pk2 configuration and prove the launcher suite | accept: `python -X utf8 tools\\re\\verify_docs.py`"
+    },
+    "T48.4": {
+      "proven": true,
+      "line": "Deploy the launcher and refresh the recorded hash | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T48.5": {
+      "proven": true,
+      "line": "Fix scaled 8bpp draws averaging palette indices and cover it | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
     }
   }
 }

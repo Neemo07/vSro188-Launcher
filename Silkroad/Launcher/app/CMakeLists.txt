@@ -8,6 +8,10 @@ add_library(sro_launcher_app STATIC
     AssetBytes.cpp
     ConfigModel.h
     ConfigModel.cpp
+    LaunchFrame.h
+    LaunchFrame.cpp
+    WebView2Host.h
+    WebView2Host.cpp
     HTMLDrawer.h
     HTMLDrawer.cpp
     Dialogs.h
@@ -23,6 +27,9 @@ target_include_directories(sro_launcher_app PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}
 )
+target_include_directories(sro_launcher_app SYSTEM PRIVATE
+    ${CMAKE_SOURCE_DIR}/third_party/WebView2/include
+)
 
 target_link_libraries(sro_launcher_app PUBLIC
     sro_launcher_ui
@@ -31,6 +38,9 @@ target_link_libraries(sro_launcher_app PUBLIC
 )
 
 target_link_libraries(sro_launcher_app PRIVATE comctl32 shell32 shlwapi ole32 oleaut32 version winmm ws2_32 gdi32 user32 advapi32)
+target_link_libraries(sro_launcher_app PRIVATE
+    ${CMAKE_SOURCE_DIR}/third_party/WebView2/lib/x64/WebView2LoaderStatic.lib
+)
 
 if(MSVC)
     get_filename_component(_vc_tool_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)

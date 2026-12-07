@@ -1979,7 +1979,172 @@
       "exit": 0,
       "log": "evidence/T47.3-001.log",
       "out_sha": "8eab99a1d85ce2c7"
+    },
+    {
+      "task": "T48.1",
+      "n": 1,
+      "ts": "2026-12-06 06:32:53Z",
+      "git": "c8809f7",
+      "v": 2,
+      "proved": "Parser tests pass for booleans, mutual exclusion, YouTube URL normalization, picture path resolution, and invalid fallback.",
+      "not_proved": "The parser has not yet been exercised against a live Media.pk2 config.",
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T48.1-001.log",
+      "out_sha": "fc72b22841227ef6"
+    },
+    {
+      "task": "T48.2",
+      "n": 1,
+      "ts": "2026-12-06 18:37:28Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release",
+      "exit": 0,
+      "log": "evidence/T48.2-001.log",
+      "out_sha": "f1e9f044b118c550"
+    },
+    {
+      "task": "T48.3",
+      "n": 1,
+      "ts": "2026-12-06 18:39:58Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T48.3-001.log",
+      "out_sha": "79a6a0b38e1e8be4"
+    },
+    {
+      "task": "T48.4",
+      "n": 1,
+      "ts": "2026-12-06 18:44:55Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T48.4-001.log",
+      "out_sha": "2548620620d2b889"
+    },
+    {
+      "task": "T48.4",
+      "n": 2,
+      "ts": "2026-12-06 21:54:59Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T48.4-002.log",
+      "out_sha": "e2a7bdd493822f01"
+    },
+    {
+      "task": "T48.2",
+      "n": 2,
+      "ts": "2026-12-06 21:55:04Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release",
+      "exit": 0,
+      "log": "evidence/T48.2-002.log",
+      "out_sha": "f1e9f044b118c550"
+    },
+    {
+      "task": "T48.3",
+      "n": 2,
+      "ts": "2026-12-06 21:55:18Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T48.3-002.log",
+      "out_sha": "79a6a0b38e1e8be4"
+    },
+    {
+      "task": "T48.1",
+      "n": 2,
+      "ts": "2026-12-06 21:55:18Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T48.1-002.log",
+      "out_sha": "b35e2e9f6093e3d1"
+    },
+    {
+      "task": "T48.5",
+      "n": 1,
+      "ts": "2026-12-07 01:23:24Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T48.5-001.log",
+      "out_sha": "837991107d4f091d"
+    },
+    {
+      "task": "T48.1",
+      "n": 3,
+      "ts": "2026-12-07 01:23:38Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T48.1-003.log",
+      "out_sha": "2282372d7b81a23f"
+    },
+    {
+      "task": "T48.2",
+      "n": 3,
+      "ts": "2026-12-07 01:23:48Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release",
+      "exit": 0,
+      "log": "evidence/T48.2-003.log",
+      "out_sha": "f1e9f044b118c550"
+    },
+    {
+      "task": "T48.3",
+      "n": 3,
+      "ts": "2026-12-07 01:23:49Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python -X utf8 tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T48.3-003.log",
+      "out_sha": "79a6a0b38e1e8be4"
+    },
+    {
+      "task": "T48.4",
+      "n": 3,
+      "ts": "2026-12-07 01:23:50Z",
+      "git": "c8809f7",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T48.4-003.log",
+      "out_sha": "ef69183aa9cd38c6"
     }
   ],
-  "blocked": {}
+  "blocked": {},
+  "hypotheses": {
+    "T48.1": {
+      "text": "A pure parser can normalize the Media.pk2 launch-frame config without touching native article behavior.",
+      "ts": "2026-12-06 06:32:14Z",
+      "after_results": false
+    }
+  }
 }

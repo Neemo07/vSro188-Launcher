@@ -1,0 +1,25 @@
+$ cmake --build --preset x64-release
+(exit 0)
+
+MSBuild version 17.14.60+43b635718 for .NET Framework
+
+  GFXFileManager.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll
+  sro_launcher_bslib.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\JMX_Library\bslib\Release\sro_launcher_bslib.lib
+  sro_launcher_core.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\JMX_Library\clientframework\core\Release\sro_launcher_core.lib
+  sro_zlib.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\third_party\zlib-1.1.4\Release\sro_zlib.lib
+  sro_launcher_clientnet.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\JMX_Library\clientframework\clientnet\Release\sro_launcher_clientnet.lib
+  sro_pk2tool_core.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Pk2Tool\app\Release\sro_pk2tool_core.lib
+  PK2ipinput.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Pk2Tool\app\Release\PK2ipinput.exe
+  sro_replacer_core.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\app\Release\sro_replacer_core.lib
+  Replacer_x64.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\app\Release\Replacer.exe
+  sro_launcher_ui.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\ui\Release\sro_launcher_ui.lib
+  sro_launcher_app.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\app\Release\sro_launcher_app.lib
+  Silkroad_x64.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe
+  sro_configtool_core.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\ConfigTool\app\Release\sro_configtool_core.lib
+  SroCfg.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\ConfigTool\app\Release\SroCfg.exe
+  configtool_selftest.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\ConfigTool\tests\Release\configtool_selftest.exe
+  launcher_selftest.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Launcher\tests\Release\launcher_selftest.exe
+  pk2tool_selftest.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Pk2Tool\tests\Release\pk2tool_selftest.exe
+  replacer_launch_stub.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\tests\Release\replacer_launch_stub.exe
+  replacer_selftest.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\Silkroad\Replacer\tests\Release\replacer_selftest.exe
+  test_gfx_fm.vcxproj -> C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Source\build\x64-release\GFXFileManager_x64\Release\test_gfx_fm.exe

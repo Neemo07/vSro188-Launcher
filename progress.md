@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (167/168 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-06 01:13:01Z
+**Progress: [###################-] 99% proven** (172/173 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 01:24:05Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -52,6 +52,7 @@
 | Phase 45: Ship the PNG alpha launcher build | 1 | 1 | 100% |
 | Phase 46: Client config editor (SroCfg) | 4 | 4 | 100% |
 | Phase 47: audit remediation for the launcher and Replacer scope | 3 | 3 | 100% |
+| Phase 48: configurable launcher frame media | 5 | 5 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -337,3 +338,17 @@
 - [2026-12-06 00:40:51Z] DONE T47.2 Cover the launcher silkcfg.dat codec with a golden-image round trip | evidence: run
 - [2026-12-06 01:12:14Z] DONE T47.3 Redeploy the launcher build and refresh the recorded hash | evidence: run
 - [2026-12-06 01:13:01Z] HANDOFF written
+- [2026-12-06 06:32:14Z] START T48.1 Add the launch-frame config parser and URL/path coverage
+- [2026-12-06 06:32:53Z] DONE T48.1 Add the launch-frame config parser and URL/path coverage | evidence: run
+- [2026-12-06 18:37:28Z] DONE T48.2 Embed WebView2 YouTube and clickable-picture modes | evidence: run
+- [2026-12-06 18:39:59Z] DONE T48.3 Document the Media.pk2 configuration and prove the launcher suite | evidence: run
+- [2026-12-06 18:44:55Z] DONE T48.4 Deploy the launcher and refresh the recorded hash | evidence: run
+- [2026-12-06 21:54:59Z] DONE T48.4 Deploy the launcher and refresh the recorded hash | evidence: run
+- [2026-12-06 21:55:04Z] DONE T48.2 Embed WebView2 YouTube and clickable-picture modes | evidence: run
+- [2026-12-06 21:55:18Z] DONE T48.3 Document the Media.pk2 configuration and prove the launcher suite | evidence: run
+- [2026-12-06 21:55:19Z] DONE T48.1 Add the launch-frame config parser and URL/path coverage | evidence: run
+- [2026-12-07 01:23:25Z] DONE T48.5 Fix scaled 8bpp draws averaging palette indices and cover it | evidence: run
+- [2026-12-07 01:23:38Z] DONE T48.1 Add the launch-frame config parser and URL/path coverage | evidence: run
+- [2026-12-07 01:23:49Z] DONE T48.2 Embed WebView2 YouTube and clickable-picture modes | evidence: run
+- [2026-12-07 01:23:50Z] DONE T48.3 Document the Media.pk2 configuration and prove the launcher suite | evidence: run
+- [2026-12-07 01:23:50Z] DONE T48.4 Deploy the launcher and refresh the recorded hash | evidence: run

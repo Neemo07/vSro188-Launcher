@@ -195,6 +195,47 @@ read-back does not match. `--restore` is a one-step undo, matching
 `PK2ipinput`. Close the client first; a running `sro_client.exe` keeps
 `silkcfg.dat` open.
 
+## Launch frame content
+
+The launcher reads `resinfo\iflaunchframe.txt` from `Media.pk2` and uses it to
+replace the article page with a video or a clickable picture. The file is
+optional; without it the native article window and its news headlines stay
+exactly as they are.
+
+```
+youtube=true
+picture=false
+youtube_url=https://www.youtube.com/watch?v=aqz-KE-bpKQ
+picture_url=https://example.com/news
+picture_file=banner.png
+```
+
+Keys are case-insensitive. Booleans accept `true/false`, `1/0`, `yes/no` and
+`on/off`; blank lines, `#`/`;` comments and unknown keys are ignored. The two
+modes are independent and mutually exclusive: a file that enables both falls
+back to article mode, as does an unreadable file, an invalid YouTube URL or a
+picture that cannot be loaded. YouTube watch, `youtu.be`, shorts, embed and live
+URLs all normalize to `https://www.youtube.com/embed/<id>`.
+
+`picture_file` is resolved relative to `resinfo` unless it is an absolute path.
+BMP and PNG payloads use the same loader as the launcher assets. Clicking the
+picture opens `picture_url` with the default browser. Both replacement modes
+hide the four headline statics and show the frame page immediately; late
+gateway article messages are ignored while a replacement mode is active.
+
+The launcher assets are 8-bit paletted BMPs, and the picture is scaled to fit
+the page. Scaling such a bitmap needs `HALFTONE`, because GDI's default
+`BLACKONWHITE` stretch mode blends palette *indices* rather than colours and
+turns a shrunk picture into noise; `CDIB::DrawPart` selects `HALFTONE` for
+paletted sources and restores the DC state afterwards.
+
+YouTube playback needs the WebView2 runtime. The launcher embeds the video in
+a child window and presents no browser chrome. If the runtime or controller
+cannot be created, the launcher opens the configured video in the default
+browser instead. The article frame is hit-tested as a normal client area in
+these modes so clicks reach the player or the picture; the rest of the launcher
+remains draggable as before.
+
 ## Launcher Studio (WPF skin designer)
 
 `Silkroad/LauncherStudio` is a .NET 8 WPF application for designing launcher
@@ -370,8 +411,8 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `8165BFA3A37FAB3B80944B947646AA45FA07EBDCD359E47C70428B6080322F8B`,
-  544,768 bytes) and `...\Replacer.exe`
+  (current build `FD7D8DB22CA7AE4A5749A8A665B46A61EBFF6254865B0EE7E15F0F14C63257A9`,
+  610,816 bytes) and `...\Replacer.exe`
   (`D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4FCC24C540C`,
   258,048 bytes).
 - Never overwrite `GFXFileManager.dll`
@@ -428,7 +469,7 @@ decoded in memory and matched the deployed client byte for byte (`rows=60
 checked=60 missing=0 mismatch=0 decoded=34.4MB`), and a verification start that
 touched `sro_client.exe` and `silkcfg.dat` was repaired from the served payload
 and the protected blob. The deployed binaries are the launcher
-`8165BFA3…322F8B` (the PNG alpha skin build with the audit remediation) and the helper `D1ABE2D1…C24C540C`. Notes on the
+`FD7D8DB2…C63257A9` (the WebView2 launch-frame build with the audit remediation) and the helper `D1ABE2D1…C24C540C`. Notes on the
 headline-row id collision, the headline-row hover plate, the START lifecycle, the `sub_40BB50` notification rule, the pk2
 import design, the patch-window paint, the live timeline, the per-chunk download
 progress, the default-browser launch, the 66-row spec audit and the MSVC 8.0

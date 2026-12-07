@@ -35,6 +35,7 @@ public:
     // inside Media.pk2, then the native Launcher\<name> entry. PNG bytes decode
     // with alpha; BMP bytes keep the old opaque path.
     [[nodiscard]] bool ReadAssetBytes(const char* name, std::vector<std::byte>& out) const;
+    [[nodiscard]] bool ReadMediaFile(const std::string& path, std::vector<std::byte>& out) const;
 
     void RefreshAssets();
 
@@ -95,6 +96,7 @@ private:
     bool LaunchClient(uint32_t& lastError);
     bool LoadDib(CDIB& target, const char* name) const;
     bool LoadBackground(CDIB& target) const;
+    launcher::SLaunchFrameConfig LoadLaunchFrameConfig() const;
     CRect ButtonRect(int32_t id) const;
     void ConfigureButtons();
 
@@ -134,6 +136,7 @@ private:
     std::map<uint16_t, std::string> m_linkUrls;
     CDIB          m_sceneBackground;
     CDIB          m_patchOverlay;
+    launcher::SLaunchFrameConfig m_launchFrame;
     // sub_4359B0 reads +1392: 0 idle, 1 download init, 2 patching.
     uint8_t       m_patchState{0};
     std::unordered_map<std::string, std::vector<std::byte>> m_assetBytes;

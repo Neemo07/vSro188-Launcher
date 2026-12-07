@@ -2174,3 +2174,36 @@ while the real transfer leg lives in clientnet. The auditor's mojibake,
 registry-index, reserved-message-band and resolution-parse claims were
 refuted by reading (`ToAnsi` fold at `Dialogs.cpp:118`, bounds at
 `Dialogs.cpp:589` and `BSClientDlg.cpp:896`, WM_APP-range ids, static table).
+
+## Phase 48: the launch-frame picture was palette-averaged, not drawn (2026-12-07)
+
+Picture mode painted rainbow noise where the image should be. The bytes were
+fine: `resinfo\banner.dat` is byte-identical to `Launcher\bg_1.dat`, PIL decodes
+it, and the same asset draws correctly as the dialog background.
+
+The difference is scaling. `CDIB::DrawPart` calls `StretchBlt` without setting a
+stretch mode, so it inherits `BLACKONWHITE` (mode 1, the DC default). That mode
+averages the raw *palette indices* when it shrinks, so a 700x419 8-bit image
+scaled to 332x198 mixed colours that share no relationship. The background
+looked right only because it is blitted 1:1, which never enters the filter path.
+
+Proof: replaying the real blit into a window DC reproduced the painted pixels
+exactly (`mean_abs_diff = 0.00`) in `BLACKONWHITE`, `COLORONCOLOR` produced 255
+colours and `HALFTONE` produced 37,324. After selecting `HALFTONE` for paletted
+sources, the live window matches the source artwork at `mean_abs_diff = 4.24`
+(down from 27.91), and no row or column differs by more than 25%.
+
+Several plausible causes were falsified first: `CreateDIBSection` decoding,
+missing `SelectPalette`/`RealizePalette`, and DIB-to-device blits in general.
+Each renders correctly in isolation, which is why the bug needed the exact
+`StretchBlt`-without-mode pairing to appear.
+
+The fix is confined to `DrawPart`: it sets `HALFTONE`, resets the brush origin,
+and restores the previous mode and origin so callers see no DC change. The guard
+is `CheckPalettedScaling` in `launcher_selftest.cpp`, which halves a 1-px
+black/white checkerboard and asserts a mid-grey mean. It fails on the old code
+(`averaged 0.0`, exit 105) and passes now, so the regression cannot return
+silently. Mode matrix on the final build: youtube `headlines=0 hosts=1`, picture
+`headlines=0 hosts=0`, conflict/badurl/badpath/article `headlines=4`, all exits
+`0x0`. Picture click proven against a local listener: a corner click sends
+nothing, a picture click fetches `/news?launchframe=1`.

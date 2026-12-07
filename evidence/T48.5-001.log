@@ -1,0 +1,10 @@
+$ ctest --preset x64-release -R Launcher_UnitTest --output-on-failure
+(exit 0)
+
+Test project C:/Users/ImPro/Desktop/vSro188-SilkroadLauncher-Source/build/x64-release
+    Start 2: Launcher_UnitTest
+1/1 Test #2: Launcher_UnitTest ................   Passed    0.23 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.25 sec

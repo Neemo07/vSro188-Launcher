@@ -11,8 +11,13 @@
 
 #include "DIB.h"
 #include "HTMLDrawer.h"
+#include "LaunchFrame.h"
 #include "LauncherControls.h"
 #include "Managers.h"
+
+namespace launcher {
+class CWebView2Host;
+}
 
 class CAgreement : public CDialog {
 public:
@@ -171,11 +176,16 @@ class CArticleWindow : public CDialog {
 public:
     enum { IDD = IDD_ARTICLE };
 
-    explicit CArticleWindow(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
-    ~CArticleWindow() override = default;
+    explicit CArticleWindow(CWnd* parent = nullptr);
+    ~CArticleWindow() override;
 
     // sub_44DA10: renders the selected article body through the CHTMLDrawer.
     void SetArticle(const std::string& body);
+    // Replaces the article body with the configured YouTube or picture frame.
+    bool SetLaunchFrame(const launcher::SLaunchFrameConfig& config);
+    [[nodiscard]] bool IsArticleMode() const noexcept {
+        return m_frame.mode == launcher::ELaunchFrameMode::Article;
+    }
     // sub_44D6A0: the page blits its own slice of the launcher background.
     void SetBackground(const CDIB* background, CPoint origin) noexcept {
         m_background = background;
@@ -201,6 +211,7 @@ private:
     void PaintPage(CDC& dc);
     void SyncScrollBar();
     void ScrollTo(int32_t offset);
+    bool LoadLaunchFramePicture(const std::string& path);
 
     CArticleManager m_articles;
     CHTMLDrawer     m_drawer;
@@ -208,6 +219,10 @@ private:
     CPoint          m_backgroundOrigin{15, 99};
     CDIB            m_caption;
     CImgScrollBar   m_scroll;
+    launcher::SLaunchFrameConfig m_frame;
+    CDIB            m_picture;
+    CRect           m_pictureRect;
+    std::unique_ptr<launcher::CWebView2Host> m_webView;
     int32_t         m_offset{0};
     int32_t         m_contentHeight{0};
 };

@@ -11,6 +11,7 @@
 #include "LauncherControls.h"
 #include "FileSystem.h"
 #include "FileTransMgr.h"
+#include "LaunchFrame.h"
 #include "Replacer.h"
 #include "third_party/zlib-1.1.4/zlib.h"
 
@@ -1151,6 +1152,210 @@ int WriteClientVersionBlob(uint32_t version, const std::filesystem::path& path) 
     return 0;
 }
 
+int CheckLaunchFrameConfig() {
+    auto check = [](bool condition, const char* message) {
+        if (!condition) {
+            std::printf("FAIL: %s\n", message);
+        }
+        return condition;
+    };
+    bool flag = false;
+    if (!check(launcher::ParseLaunchFrameBool("true", flag) && flag, "true did not parse") ||
+        !check(launcher::ParseLaunchFrameBool(" FALSE ", flag) && !flag, "false did not parse") ||
+        !check(launcher::ParseLaunchFrameBool("1", flag) && flag, "1 did not parse") ||
+        !check(launcher::ParseLaunchFrameBool("off", flag) && !flag, "off did not parse") ||
+        !check(!launcher::ParseLaunchFrameBool("perhaps", flag), "invalid boolean accepted")) {
+        return 1;
+    }
+
+    const launcher::SLaunchFrameConfig empty = launcher::ParseLaunchFrameConfig("");
+    if (!check(empty.mode == launcher::ELaunchFrameMode::Article, "empty config left article mode")) {
+        return 2;
+    }
+
+    const launcher::SLaunchFrameConfig youtube = launcher::ParseLaunchFrameConfig(
+        "\xEF\xBB\xBF; launch frame\r\n"
+        " YouTube = TRUE \r\n"
+        "youtube_url = https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1s\r\n"
+        "picture = false\r\n");
+    if (!check(youtube.mode == launcher::ELaunchFrameMode::YouTube, "youtube mode not selected") ||
+        !check(youtube.youtubeUrl == "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1s",
+               "youtube source URL not retained") ||
+        !check(youtube.youtubeEmbedUrl == "https://www.youtube.com/embed/dQw4w9WgXcQ",
+               "watch URL did not become an embed URL")) {
+        return 3;
+    }
+
+    if (!check(launcher::YouTubeEmbedUrl("https://youtu.be/dQw4w9WgXcQ?t=1") ==
+                   "https://www.youtube.com/embed/dQw4w9WgXcQ",
+               "youtu.be URL did not convert") ||
+        !check(launcher::YouTubeEmbedUrl("https://www.youtube.com/shorts/dQw4w9WgXcQ?feature=share") ==
+                   "https://www.youtube.com/embed/dQw4w9WgXcQ",
+               "shorts URL did not convert") ||
+        !check(launcher::YouTubeEmbedUrl("https://www.youtube.com/embed/dQw4w9WgXcQ") ==
+                   "https://www.youtube.com/embed/dQw4w9WgXcQ",
+               "embed URL did not stay canonical") ||
+        !check(launcher::YouTubeEmbedUrl("https://example.com/watch?v=dQw4w9WgXcQ").empty(),
+               "foreign video host accepted") ||
+        !check(launcher::YouTubeEmbedUrl("https://www.youtube.com/watch?v=bad").empty(),
+               "invalid video id accepted") ||
+        !check(launcher::YouTubeEmbedUrl("not a URL").empty(), "invalid URL accepted")) {
+        return 4;
+    }
+
+    const launcher::SLaunchFrameConfig picture = launcher::ParseLaunchFrameConfig(
+        "youtube=false\n"
+        "picture=true\n"
+        "picture_url=https://example.com/news\n"
+        "picture_file=images/banner.png\n");
+    if (!check(picture.mode == launcher::ELaunchFrameMode::Picture, "picture mode not selected") ||
+        !check(picture.pictureFile == "resinfo\\images\\banner.png", "relative picture path mismatch") ||
+        !check(picture.pictureUrl == "https://example.com/news", "picture URL mismatch")) {
+        return 5;
+    }
+
+    const std::string absolute = "C:\\Media\\banner.jpg";
+    if (!check(launcher::ResolveLaunchFramePicturePath(absolute) == absolute,
+               "absolute picture path was rewritten") ||
+        !check(launcher::ResolveLaunchFramePicturePath("").empty(), "empty picture path accepted") ||
+        !check(launcher::ResolveLaunchFramePicturePath("..\\outside.png").empty(),
+               "picture path escaped resinfo") ||
+        !check(launcher::ResolveLaunchFramePicturePath("C:banner.png").empty(),
+               "drive-relative picture path accepted")) {
+        return 6;
+    }
+
+    if (!check(launcher::ParseLaunchFrameConfig("youtube=true\npicture=true\n").mode ==
+                   launcher::ELaunchFrameMode::Article,
+               "conflicting modes did not fall back to article") ||
+        !check(launcher::ParseLaunchFrameConfig("youtube=perhaps\n").mode ==
+                   launcher::ELaunchFrameMode::Article,
+               "invalid boolean did not fall back to article") ||
+        !check(launcher::ParseLaunchFrameConfig("youtube=true\n").mode ==
+                   launcher::ELaunchFrameMode::Article,
+               "missing youtube URL did not fall back to article") ||
+        !check(launcher::ParseLaunchFrameConfig(
+                   "picture=true\npicture_file=banner.png\n").mode ==
+                   launcher::ELaunchFrameMode::Article,
+               "missing picture URL did not fall back to article") ||
+        !check(launcher::ParseLaunchFrameConfig(
+                   "picture=true\npicture_url=https://example.com\npicture_file=..\\x.png\n").mode ==
+                   launcher::ELaunchFrameMode::Article,
+               "escaping picture path did not fall back to article") ||
+        !check(launcher::ParseLaunchFrameConfig("unknown=1\nyoutube=false\npicture=false\n").mode ==
+                   launcher::ELaunchFrameMode::Article,
+               "unknown key broke article fallback")) {
+        return 7;
+    }
+    return 0;
+}
+
+// A scaled draw of an 8bpp icon must go through the colour path, not average
+// palette indices. GDI's default BLACKONWHITE stretch mode blends indices, so a
+// 1 px black/white checkerboard halved turns out solid black; HALFTONE yields
+// the expected mid-grey. Regression guard for the launch-frame picture.
+int CheckPalettedScaling() {
+    constexpr int32_t kSource = 64;
+    constexpr int32_t kTarget = 32;
+    constexpr uint32_t kPaletteEntries = 2;
+    constexpr uint32_t kHeaderSize = 40;
+    constexpr uint32_t kPixelOffset = 14u + kHeaderSize + kPaletteEntries * 4u;
+
+    // Bound the fixture with the BMP container's own header, built here so the
+    // test feeds LoadFromMemory the same bytes a real 8bpp asset would.
+    const size_t stride = ((static_cast<size_t>(kSource) * 8u + 31u) / 32u) * 4u;
+    const size_t pixelBytes = stride * static_cast<size_t>(kSource);
+    std::vector<uint8_t> fixture(kPixelOffset + pixelBytes, 0);
+    fixture[0] = 'B';
+    fixture[1] = 'M';
+    const uint32_t fileBytes = static_cast<uint32_t>(fixture.size());
+    const int32_t width = kSource;
+    const int32_t height = kSource;
+    const uint16_t planes = 1;
+    const uint16_t bpp = 8;
+    std::memcpy(fixture.data() + 2, &fileBytes, 4);
+    std::memcpy(fixture.data() + 10, &kPixelOffset, 4);
+    std::memcpy(fixture.data() + 14, &kHeaderSize, 4);
+    std::memcpy(fixture.data() + 18, &width, 4);
+    std::memcpy(fixture.data() + 22, &height, 4);
+    std::memcpy(fixture.data() + 26, &planes, 2);
+    std::memcpy(fixture.data() + 28, &bpp, 2);
+    std::memcpy(fixture.data() + 46, &kPaletteEntries, 4);
+    const uint8_t palette[8] = {0, 0, 0, 0, 255, 255, 255, 0};
+    std::memcpy(fixture.data() + 54, palette, sizeof(palette));
+    for (int32_t y = 0; y < kSource; ++y) {
+        for (int32_t x = 0; x < kSource; ++x) {
+            fixture[kPixelOffset + static_cast<size_t>(y) * stride + static_cast<size_t>(x)] =
+                static_cast<uint8_t>((x + y) & 1);
+        }
+    }
+
+    CDIB picture;
+    if (!picture.LoadFromMemory(fixture.data(), fixture.size())) {
+        std::printf("FAIL: CDIB rejected the paletted BMP fixture\n");
+        return 1;
+    }
+    if (picture.BitsPerPixel() != 8 || picture.Width() != kSource ||
+        picture.Height() != kSource || picture.HasAlpha()) {
+        std::printf("FAIL: paletted fixture decoded as %dx%d %dbpp alpha=%d\n", picture.Width(),
+                    picture.Height(), picture.BitsPerPixel(), picture.HasAlpha() ? 1 : 0);
+        return 2;
+    }
+
+    BITMAPINFO targetInfo{};
+    targetInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    targetInfo.bmiHeader.biWidth = kTarget;
+    targetInfo.bmiHeader.biHeight = -kTarget;
+    targetInfo.bmiHeader.biPlanes = 1;
+    targetInfo.bmiHeader.biBitCount = 32;
+    targetInfo.bmiHeader.biCompression = BI_RGB;
+
+    void* targetBits = nullptr;
+    HBITMAP target = CreateDIBSection(nullptr, &targetInfo, DIB_RGB_COLORS, &targetBits,
+                                      nullptr, 0);
+    HDC targetDc = CreateCompatibleDC(nullptr);
+    if (!target || !targetBits || !targetDc) {
+        std::printf("FAIL: could not allocate the stretch target\n");
+        if (targetDc) DeleteDC(targetDc);
+        if (target) DeleteObject(target);
+        return 3;
+    }
+    const size_t targetBytes = static_cast<size_t>(kTarget) * static_cast<size_t>(kTarget) * 4u;
+    std::memset(targetBits, 0, targetBytes);
+    HGDIOBJ oldTarget = SelectObject(targetDc, target);
+
+    const bool drawn = picture.Draw(targetDc, 0, 0, kTarget, kTarget);
+
+    // Sample the DIB bits before the section is destroyed: targetBits dangles
+    // the moment DeleteObject(target) runs.
+    double mean = 0.0;
+    if (drawn) {
+        const auto* pixels = static_cast<const uint8_t*>(targetBits);
+        long long total = 0;
+        for (size_t index = 0; index < static_cast<size_t>(kTarget) * kTarget; ++index) {
+            total += pixels[index * 4u];
+        }
+        mean = static_cast<double>(total) / static_cast<double>(kTarget * kTarget);
+    }
+
+    SelectObject(targetDc, oldTarget);
+    DeleteDC(targetDc);
+    DeleteObject(target);
+
+    if (!drawn) {
+        std::printf("FAIL: CDIB::Draw refused the scaled blit\n");
+        return 4;
+    }
+
+    // Index averaging lands on 0; colour blending lands near 128.
+    if (mean < 64.0 || mean > 192.0) {
+        std::printf("FAIL: scaled 8bpp draw averaged %.1f, expected mid-grey "
+                    "(palette indices were blended instead of colours)\n", mean);
+        return 5;
+    }
+    return 0;
+}
+
 // Used by tools\re\verify_replacer_port.py: write the manifest the launcher
 // would leave after 0x13F8, with one root-level record per file argument. The
 // caller stages those files in <clientRoot>\TempPath first.
@@ -1243,6 +1448,12 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckReplacePackage(); rc != 0) {
         return 50 + rc;
+    }
+    if (const int rc = CheckLaunchFrameConfig(); rc != 0) {
+        return 60 + rc;
+    }
+    if (const int rc = CheckPalettedScaling(); rc != 0) {
+        return 100 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;

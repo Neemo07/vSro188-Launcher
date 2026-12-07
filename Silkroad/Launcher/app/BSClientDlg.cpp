@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -428,8 +429,7 @@ void CBSClientDlg::OnExit() {
 // sub_434590 + sub_4346C0: the option page (IDD_CONFIG, id 0x9C, spec 6) and the
 // article page (IDD_ARTICLE, id 0xAC, spec 3) live as hidden child windows.
 void CBSClientDlg::CreateClientWindows() {
-    // sub_44C7C0: the four headline rows are created before the article page.
-    CreateHeadlineRows();
+    m_launchFrame = LoadLaunchFrameConfig();
 
     m_configWindow = new CConfigWindow(this, m_files);
     m_configWindow->SetBackground(&m_sceneBackground, CPoint(15, 99));
@@ -448,6 +448,15 @@ void CBSClientDlg::CreateClientWindows() {
     if (LoadDib(caption, "window_update.dat")) {
         m_articleWindow->SetCaption(std::move(caption));
     }
+    if (!m_articleWindow->SetLaunchFrame(m_launchFrame)) {
+        m_launchFrame = {};
+        m_articleWindow->SetLaunchFrame(m_launchFrame);
+    }
+
+    // sub_44C7C0: the four headline rows are created before the article page
+    // and belong to article mode only; CreateHeadlineRows enforces the mode.
+    CreateHeadlineRows();
+
     if (m_articleWindow->Create(CArticleWindow::IDD, this)) {
         m_articleWindow->ShowWindow(SW_HIDE);
         m_pages[1] = m_articleWindow;
@@ -455,12 +464,19 @@ void CBSClientDlg::CreateClientWindows() {
         delete m_articleWindow;
         m_articleWindow = nullptr;
     }
+
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article) {
+        ShowPage(1);
+    }
 }
 
 // sub_44C4A0: four hidden headline rows at spec 5. Each row paints the slice of
 // the launcher background under it (sub_444E80), swaps to update_focus.dat while
 // hovered and to update_select.dat while selected.
 void CBSClientDlg::CreateHeadlineRows() {
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article) {
+        return;
+    }
     for (uint8_t i = 0; i < kHeadlineCount; ++i) {
         const int32_t top = kHeadlineTop + static_cast<int32_t>(i) * kHeadlineStride;
         const CRect rect(kHeadlineLeft, top, kHeadlineLeft + kHeadlineWidth, top + kHeadlineHeight);
@@ -486,6 +502,9 @@ void CBSClientDlg::CreateHeadlineRows() {
 // sub_44C910: row captions are "%d.%d %s" from the article month/day and title.
 // The native loop indexes rows 0..3 only, so extra articles are skipped.
 void CBSClientDlg::FillHeadlineRows() {
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article) {
+        return;
+    }
     const std::vector<ArticleEntry>* articles = m_clientNet.GetArticleList();
     if (articles == nullptr) {
         return;
@@ -504,7 +523,7 @@ void CBSClientDlg::FillHeadlineRows() {
 // sub_44C6D0: exactly one row carries the selection plate and the article page
 // renders that entry's body (sub_44DA10).
 void CBSClientDlg::SelectHeadlineRow(uint8_t index) {
-    if (index >= kHeadlineCount) {
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article || index >= kHeadlineCount) {
         return;
     }
     for (uint8_t i = 0; i < kHeadlineCount; ++i) {
@@ -536,14 +555,25 @@ void CBSClientDlg::HidePage() {
     m_pageIndex = 0;
 }
 
-// sub_433750: the whole client area is the window drag handle.
-LRESULT CBSClientDlg::OnNcHitTest(CPoint) {
+// sub_433750: the whole client area is the window drag handle, except the
+// embedded frame.  HTCAPTION turns every click there into a window drag, so a
+// clickable picture or a WebView2 player never receives input - and the drag
+// loop that follows faults in USER32 (0xC000041D, the fatal user callback).
+LRESULT CBSClientDlg::OnNcHitTest(CPoint point) {
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article &&
+        m_articleWindow != nullptr && m_articleWindow->GetSafeHwnd() != nullptr) {
+        CRect frame;
+        m_articleWindow->GetWindowRect(&frame);
+        if (frame.PtInRect(point)) {
+            return HTCLIENT;
+        }
+    }
     return HTCAPTION;
 }
 
 // sub_434550: wheel input belongs to the article page when it exists.
 BOOL CBSClientDlg::OnMouseWheel(UINT flags, short delta, CPoint point) {
-    if (m_articleWindow != nullptr) {
+    if (m_launchFrame.mode == launcher::ELaunchFrameMode::Article && m_articleWindow != nullptr) {
         m_articleWindow->SendMessage(WM_MOUSEWHEEL,
                                      MAKEWPARAM(flags, static_cast<WORD>(delta)),
                                      MAKELPARAM(point.x, point.y));
@@ -566,6 +596,9 @@ LRESULT CBSClientDlg::OnPageHide(WPARAM, LPARAM) {
 
 // 0x471: open the article page with the requested entry.
 LRESULT CBSClientDlg::OnArticleOpen(WPARAM wParam, LPARAM) {
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article) {
+        return 0;
+    }
     const uint8_t index = static_cast<uint8_t>(wParam);
     if (index < 4) {
         ShowPage(1);
@@ -580,6 +613,10 @@ LRESULT CBSClientDlg::OnArticleOpen(WPARAM wParam, LPARAM) {
 // when Launcher\LauncherReview.dat exists, and no shipped archive carries it
 // (verify_review_asset.py probes every pk2), so the branch is dead code.
 LRESULT CBSClientDlg::OnArticleList(WPARAM, LPARAM) {
+    if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article) {
+        ShowPage(1);
+        return 0;
+    }
     FillHeadlineRows();
     const std::vector<ArticleEntry>* articles = m_clientNet.GetArticleList();
     if (articles == nullptr || articles->empty()) {
@@ -766,6 +803,54 @@ LRESULT CBSClientDlg::OnGatewaySelect(WPARAM wParam, LPARAM) {
 
 bool CBSClientDlg::ReadAssetBytes(const char* name, std::vector<std::byte>& out) const {
     return launcher::ReadAssetBytes(m_clientRoot, m_files, name, out);
+}
+
+bool CBSClientDlg::ReadMediaFile(const std::string& path, std::vector<std::byte>& out) const {
+    out.clear();
+    if (path.empty()) {
+        return false;
+    }
+    try {
+        if (std::filesystem::path(path).is_absolute()) {
+            std::ifstream file(path, std::ios::binary | std::ios::ate);
+            if (!file) {
+                return false;
+            }
+            const std::streamoff length = file.tellg();
+            if (length <= 0) {
+                return false;
+            }
+            out.resize(static_cast<size_t>(length));
+            file.seekg(0, std::ios::beg);
+            return static_cast<bool>(
+                file.read(reinterpret_cast<char*>(out.data()), length));
+        }
+    } catch (const std::filesystem::filesystem_error&) {
+        return false;
+    }
+    if (!m_files) {
+        return false;
+    }
+    const int32_t handle = m_files->Open(path.c_str(), 0x80000000, 0);
+    if (handle < 0) {
+        return false;
+    }
+    const uint32_t size = m_files->GetFileSize(handle, nullptr);
+    out.resize(size);
+    uint32_t read = 0;
+    m_files->Read(handle, out.data(), size, &read);
+    m_files->Close(handle);
+    out.resize(read);
+    return read != 0;
+}
+
+launcher::SLaunchFrameConfig CBSClientDlg::LoadLaunchFrameConfig() const {
+    std::vector<std::byte> bytes;
+    if (!ReadMediaFile("resinfo\\iflaunchframe.txt", bytes) || bytes.empty()) {
+        return {};
+    }
+    return launcher::ParseLaunchFrameConfig(
+        std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
 }
 
 void CBSClientDlg::LoadLauncherAssets() {

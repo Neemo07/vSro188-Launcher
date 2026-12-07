@@ -511,8 +511,26 @@ bool CDIB::DrawPart(HDC dc, int32_t x, int32_t y, int32_t width, int32_t height,
         ok = AlphaBlend(dc, x, y, width, height, mem, sourceX, sourceY, sourceWidth, sourceHeight,
                         blend);
     } else {
+        // StretchBlt defaults to BLACKONWHITE, which averages *palette indices*
+        // when it shrinks. Every launcher asset is 8bpp, so a scaled bitmap came
+        // out as rainbow noise instead of a picture. HALFTONE maps through
+        // colour space, which is also the right filter for photographs.
+        const bool scaled = width != sourceWidth || height != sourceHeight;
+        const bool paletted = m_bpp <= 8;
+        int previousMode = 0;
+        POINT previousOrigin{};
+        if (paletted && scaled) {
+            previousMode = SetStretchBltMode(dc, HALFTONE);
+            SetBrushOrgEx(dc, 0, 0, &previousOrigin);
+        }
         ok = StretchBlt(dc, x, y, width, height, mem, sourceX, sourceY, sourceWidth, sourceHeight,
                         SRCCOPY);
+        if (paletted && scaled) {
+            SetBrushOrgEx(dc, previousOrigin.x, previousOrigin.y, nullptr);
+            if (previousMode != 0) {
+                SetStretchBltMode(dc, previousMode);
+            }
+        }
     }
     SelectObject(mem, old);
     DeleteDC(mem);

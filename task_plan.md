@@ -260,3 +260,10 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T47.1 Restore the native Media.pk2 open check in the launcher startup path | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure` passes with the zero-warning build
 - [x] T47.2 Cover the launcher silkcfg.dat codec with a golden-image round trip | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure` passes and the section asserts the 23-byte golden image plus the format-1 and format-2 reads
 - [x] T47.3 Redeploy the launcher build and refresh the recorded hash | accept: `python tools\re\verify_deploy.py` exits 0 with built and deployed matching after the copy
+
+## Phase 48: configurable launcher frame media
+- [x] T48.1 Add the launch-frame config parser and URL/path coverage | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T48.2 Embed WebView2 YouTube and clickable-picture modes | accept: `cmake --build --preset x64-release`
+- [x] T48.3 Document the Media.pk2 configuration and prove the launcher suite | accept: `python -X utf8 tools\re\verify_docs.py`
+- [x] T48.4 Deploy the launcher and refresh the recorded hash | accept: `python tools\re\verify_deploy.py`
+- [x] T48.5 Fix scaled 8bpp draws averaging palette indices and cover it | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`

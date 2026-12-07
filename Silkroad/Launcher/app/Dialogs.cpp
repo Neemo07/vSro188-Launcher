@@ -10,8 +10,11 @@
 #include "Dialogs.h"
 
 #include "BSClientDlg.h"
+#include "WebView2Host.h"
 
+#include <algorithm>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -887,10 +890,48 @@ BEGIN_MESSAGE_MAP(CDownloadWindow, CDialog)
     ON_WM_ERASEBKGND()
 END_MESSAGE_MAP()
 
+CArticleWindow::CArticleWindow(CWnd* parent) : CDialog(IDD, parent) {}
+
+CArticleWindow::~CArticleWindow() = default;
+
+bool CArticleWindow::SetLaunchFrame(const launcher::SLaunchFrameConfig& config) {
+    m_frame = config;
+    m_picture = CDIB();
+    m_pictureRect.SetRectEmpty();
+    if (m_frame.mode == launcher::ELaunchFrameMode::YouTube) {
+        return !m_frame.youtubeEmbedUrl.empty();
+    }
+    if (m_frame.mode == launcher::ELaunchFrameMode::Picture) {
+        return LoadLaunchFramePicture(m_frame.pictureFile);
+    }
+    return true;
+}
+
+bool CArticleWindow::LoadLaunchFramePicture(const std::string& path) {
+    CBSClientDlg* launcher = CBSClientDlg::Instance();
+    std::vector<std::byte> bytes;
+    return launcher != nullptr && launcher->ReadMediaFile(path, bytes) && !bytes.empty() &&
+           m_picture.LoadFromMemory(bytes.data(), bytes.size());
+}
+
 BOOL CArticleWindow::OnInitDialog() {
     CDialog::OnInitDialog();
     MoveWindow(kSpecArticlePage.left, kSpecArticlePage.top, kSpecArticlePage.width,
                kSpecArticlePage.height, FALSE);
+    if (m_frame.mode != launcher::ELaunchFrameMode::Article) {
+        if (m_frame.mode == launcher::ELaunchFrameMode::YouTube) {
+            const CRect bounds(0, kSpecArticleCaption.height, kSpecArticlePage.width,
+                               kSpecArticlePage.height);
+            m_webView = launcher::CWebView2Host::Create(
+                this, bounds, m_frame.youtubeEmbedUrl, m_frame.youtubeUrl);
+            if (!m_webView) {
+                const std::string& url = m_frame.youtubeUrl.empty() ? m_frame.youtubeEmbedUrl
+                                                                    : m_frame.youtubeUrl;
+                ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            }
+        }
+        return TRUE;
+    }
     // sub_44CD00 creates id 1005 at the spec-4 origin and hides it. The column
     // size is scroll_back.dat's own 18x194; the two arrows are 48x16 strips of
     // three 16 px frames and the thumb is a single 16x16 image.
@@ -922,6 +963,9 @@ BOOL CArticleWindow::OnInitDialog() {
 
 // The gateway body uses CRLF line endings; the drawer breaks lines on <br>.
 void CArticleWindow::SetArticle(const std::string& body) {
+    if (!IsArticleMode()) {
+        return;
+    }
     std::string html;
     html.reserve(body.size());
     for (size_t i = 0; i < body.size(); ++i) {
@@ -946,6 +990,10 @@ void CArticleWindow::SetArticle(const std::string& body) {
 
 // The scroll bar tracks the body height against the visible text box.
 void CArticleWindow::SyncScrollBar() {
+    if (!IsArticleMode()) {
+        m_scroll.ShowWindow(SW_HIDE);
+        return;
+    }
     m_contentHeight = m_drawer.ContentHeight();
     const int32_t viewHeight = kArticleTextBottom - kArticleTextTop;
     const int32_t maximum = std::max(0, m_contentHeight - viewHeight);
@@ -961,6 +1009,9 @@ void CArticleWindow::SyncScrollBar() {
 }
 
 void CArticleWindow::ScrollTo(int32_t offset) {
+    if (!IsArticleMode()) {
+        return;
+    }
     const int32_t viewHeight = kArticleTextBottom - kArticleTextTop;
     const int32_t maximum = std::max(0, m_contentHeight - viewHeight);
     m_offset = std::clamp(offset, 0, maximum);
@@ -972,16 +1023,38 @@ void CArticleWindow::OnVScroll(UINT, UINT, CScrollBar*) {
 }
 
 BOOL CArticleWindow::OnSetCursor(CWnd*, UINT, UINT) {
+    if (m_frame.mode == launcher::ELaunchFrameMode::Picture && !m_pictureRect.IsRectEmpty()) {
+        CPoint point;
+        ::GetCursorPos(&point);
+        ScreenToClient(&point);
+        if (m_pictureRect.PtInRect(point) && !m_frame.pictureUrl.empty()) {
+            ::SetCursor(::LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_HAND)));
+            return TRUE;
+        }
+    }
     return FALSE;
 }
 
 BOOL CArticleWindow::OnMouseWheel(UINT, short delta, CPoint) {
+    if (!IsArticleMode()) {
+        return FALSE;
+    }
     ScrollTo(m_offset - (delta / WHEEL_DELTA) * m_drawer.LineHeight() * 3);
     return TRUE;
 }
 
 void CArticleWindow::OnLButtonDown(UINT flags, CPoint point) {
     CDialog::OnLButtonDown(flags, point);
+    if (m_frame.mode == launcher::ELaunchFrameMode::Picture) {
+        if (m_pictureRect.PtInRect(point) && !m_frame.pictureUrl.empty()) {
+            ShellExecuteA(nullptr, "open", m_frame.pictureUrl.c_str(), nullptr, nullptr,
+                          SW_SHOWNORMAL);
+        }
+        return;
+    }
+    if (!IsArticleMode()) {
+        return;
+    }
     std::string link;
     CPoint content(point.x, point.y + m_offset);
     if (m_drawer.HitTest(content, link)) {
@@ -989,7 +1062,10 @@ void CArticleWindow::OnLButtonDown(UINT flags, CPoint point) {
     }
 }
 
-void CArticleWindow::OnDestroy() { CDialog::OnDestroy(); }
+void CArticleWindow::OnDestroy() {
+    m_webView.reset();
+    CDialog::OnDestroy();
+}
 void CArticleWindow::OnTimer(UINT_PTR) {}
 
 LRESULT CArticleWindow::OnScrollMessage(WPARAM, LPARAM) {
@@ -1016,6 +1092,28 @@ void CArticleWindow::PaintPage(CDC& dc) {
     if (m_caption.Bitmap()) {
         m_caption.Draw(dc.m_hDC, kSpecArticleCaption.left, kSpecArticleCaption.top,
                        kSpecArticleCaption.width, kSpecArticleCaption.height);
+    }
+    if (m_frame.mode == launcher::ELaunchFrameMode::Picture) {
+        m_pictureRect.SetRectEmpty();
+        if (m_picture.Bitmap() && m_picture.Width() > 0 && m_picture.Height() > 0) {
+            const CRect area(0, kSpecArticleCaption.height, kSpecArticlePage.width,
+                             kSpecArticlePage.height);
+            const double scale = std::min(
+                static_cast<double>(area.Width()) / static_cast<double>(m_picture.Width()),
+                static_cast<double>(area.Height()) / static_cast<double>(m_picture.Height()));
+            const int width = std::max(1, static_cast<int>(m_picture.Width() * scale));
+            const int height = std::max(1, static_cast<int>(m_picture.Height() * scale));
+            m_pictureRect = CRect(area.left + (area.Width() - width) / 2,
+                                  area.top + (area.Height() - height) / 2,
+                                  area.left + (area.Width() - width) / 2 + width,
+                                  area.top + (area.Height() - height) / 2 + height);
+            m_picture.Draw(dc.m_hDC, m_pictureRect.left, m_pictureRect.top,
+                           m_pictureRect.Width(), m_pictureRect.Height());
+        }
+        return;
+    }
+    if (m_frame.mode == launcher::ELaunchFrameMode::YouTube) {
+        return;
     }
     CRect textBox(kArticleTextLeft, kArticleTextTop, kArticleTextRight, kArticleTextBottom);
     dc.SetTextColor(RGB(255, 255, 255));
