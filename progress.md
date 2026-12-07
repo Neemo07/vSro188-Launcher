@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (183/184 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 19:21:15Z
+**Progress: [###################-] 99% proven** (185/186 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 20:10:32Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -55,6 +55,7 @@
 | Phase 48: configurable launcher frame media | 5 | 5 | 100% |
 | Phase 50: P1 reference-launcher port (ESC, cancel, guards, type.txt, content-id) | 8 | 8 | 100% |
 | Phase 52: P2 reference gap port (Country, gateway ID) | 3 | 3 | 100% |
+| Phase 53: reachable-path audit (download, config, controls) | 2 | 2 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -368,3 +369,6 @@
 - [2026-12-07 19:21:01Z] DONE T52.1 Parse the Country line of type.txt into the service type | evidence: run
 - [2026-12-07 19:21:04Z] DONE T52.2 Pass the connected gateway ID to sro_client instead of a literal | evidence: run
 - [2026-12-07 19:21:05Z] DONE T52.3 Prove both configurations build without warnings, the suite passes and the deployed binary matches | evidence: run
+- [2026-12-07 19:22:23Z] HANDOFF written
+- [2026-12-07 20:10:31Z] DONE T53.1 Record the reference download-manager behaviours missing from the project (resume via DNINF.dat, received-file time match, free-space check) | evidence: run
+- [2026-12-07 20:10:31Z] DONE T53.2 Record the config default mismatch and the missing default-file write, and the gateway-ID semantic correction | evidence: run

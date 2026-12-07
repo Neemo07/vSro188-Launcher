@@ -735,6 +735,14 @@
     "T52.3": {
       "proven": true,
       "line": "Prove both configurations build without warnings, the suite passes and the deployed binary matches | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T53.1": {
+      "proven": true,
+      "line": "Record the reference download-manager behaviours missing from the project (resume via DNINF.dat, received-file time match, free-space check) | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T53.2": {
+      "proven": true,
+      "line": "Record the config default mismatch and the missing default-file write, and the gateway-ID semantic correction | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

@@ -282,3 +282,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T52.1 Parse the Country line of type.txt into the service type | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
 - [x] T52.2 Pass the connected gateway ID to sro_client instead of a literal | accept: `cmake --build --preset x64-release --target Silkroad_x64`
 - [x] T52.3 Prove both configurations build without warnings, the suite passes and the deployed binary matches | accept: `python tools\re\verify_deploy.py`
+
+## Phase 53: reachable-path audit (download, config, controls)
+- [x] T53.1 Record the reference download-manager behaviours missing from the project (resume via DNINF.dat, received-file time match, free-space check) | accept: `python tools\re\verify_docs.py`
+- [x] T53.2 Record the config default mismatch and the missing default-file write, and the gateway-ID semantic correction | accept: `python tools\re\verify_docs.py`

@@ -2433,3 +2433,173 @@ candidate) but never read it. `LaunchClient` now sends
 `m_connectedChannel`, and `ConnectGateway` resets it to `kNoDivision` before each
 attempt so a failed reconnect cannot ship a stale gateway. `255` and
 `kNoDivision` are the same value, so the no-gateway case is unchanged.
+
+## Phase 53: reachable-path audit (2026-12-07)
+
+User chose a systematic sweep of every reference path this client can actually
+reach, instead of porting the service-gated rows. Rows 3-8 stay deferred; this
+section records what the sweep found in the download and config layers.
+
+### Download manager
+
+The reference `CDownloadMgr` (`DownloadMgr.h:53-119`, `DownloadMgr.cpp`, 377
+lines, 0x34 bytes) is a resume-and-stage manager. The project has no equivalent
+class: its `CDownloadMgr` (`Managers.h:215`, `Managers.cpp:552-580`) is a
+23-line stub whose `Start` sets `m_done = true` and returns `true` without
+touching a file, and its only consumer is `CDownloadWindow::Begin`
+(`Dialogs.cpp:849`). The real transfer lives in `CFileTransMgr` driven from
+`ClientProcess.cpp:405-460`, and the manifest in `launcher::WriteReplacePackage`
+(`Replacer.cpp:78`). So the reference's seven behaviours were mapped one by one.
+
+| Reference behaviour | Where | Project | Verdict |
+|---|---|---|---|
+| Resume an interrupted download of the same version, `TempPath\DNINF.dat` | `DownloadMgr.cpp:138-147, 227-306` | Nothing. No `DNINF`, no read of any prior state; `StartTransfers` clears its queue and starts from `seekOffset = 0` (`FileTransMgr.cpp:216, 242`) | **Missing** |
+| Reuse only the files whose on-disk time still matches, `IsReceivedFileTime` | `DownloadMgr.cpp:308-338` | `DownloadPatchFile::lastWriteTime` is declared (`ClientProcess.h:36`) and never written or read | **Missing** |
+| Drop already-received entries from the patch list, `RemoveReceived` | `DownloadMgr.cpp:358-379` | The whole list is always re-requested (`ClientProcess.cpp:405`) | **Missing** |
+| Free-space check before starting, `CheckDiskSpace` | `DownloadMgr.cpp:403-418` | No `GetDiskFreeSpaceEx` call exists anywhere in the project | **Missing** |
+| Save the resume record on teardown, `SaveInfo` | `DownloadMgr.cpp:275-306` | Nothing | **Missing** |
+| `TempPath\Replace.pk` manifest of non-packed files | `DownloadMgr.cpp:196-225` | `launcher::WriteReplacePackage` (`Replacer.cpp:78-116`) | Yes, byte-identical layout |
+| Progress window, two gauges | `DownloadMgr.cpp:170-180` | `CDownloadWindow` (`Dialogs.cpp:841-960`) | Yes |
+
+The manifest is right: record bytes 1/2/3, `u32` length + NUL-terminated strings,
+packed files skipped, written at `0x13F8` before the launcher exits.
+
+**What this costs in practice.** After an interrupted patch, a restart downloads
+every file again from zero. The reference resumes. The `seekOffset` field the
+transfer layer already sends on the wire (`FileTransMgr.cpp:242`) is always
+zero, so the protocol can carry a resume but nothing computes one.
+
+**Disk space is the sharper one.** The reference refuses to start with
+`DOWNLOAD_START_NO_DISK` and shows `Download Manager Init Failed with
+[ error_code = (3)]` (`BSClientDlg.cpp:1032-1038`). The project's `Begin`
+returns 0 and the transfer begins; a client partition without room fails
+mid-transfer with a file error instead. Since the project also has no resume,
+that failure restarts from the first file.
+
+Worth knowing before porting it: the reference's own check is wrong.
+`BUG(LD-106)` at `DownloadMgr.cpp:401-402` -- `CheckDiskSpace` compares the free
+space against `GetTotalSize`, which sums `m_mapFiles`, and those are the files
+*already received* (`LoadInfo`/`AddReceivedFile`), not the ones still pending.
+After a resume the reference can therefore approve a download that does not fit.
+A straight port would inherit that. The check belongs against the remaining
+patch list, which the project still has in `m_shared.patchFiles` at the point
+`Begin` runs.
+
+None of this is a 64-bit defect and none of it is service-gated: every client
+that patches hits it. It is missing behaviour, not broken behaviour, which is
+why nothing failed before.
+
+### Config (`silkcfg.dat`)
+
+None of this is a 64-bit defect and none of it is service-gated: every client
+that patches hits it. It is missing behaviour, not broken behaviour, which is
+why nothing failed before.
+
+### Config (`silkcfg.dat`)
+
+The codec matches the reference byte for byte. `sub_43B5C0`'s format-1 16-byte
+re-read, the format-2 five-byte tail, the format-3 seven-byte tail and the
+"always write all 23 bytes" save are all reproduced in `ConfigModel.cpp:37-104`,
+and `CheckLauncherConfig` proves each with a golden image. Three differences
+remain:
+
+1. **Defaults differ from the reference constructor.**
+   `CConfigWindow`'s constructor sets `m_byGraphic = 2` and `m_byGraphic2 = 2`
+   (`ConfigWindow.cpp:166,170`); `SLauncherConfig` defaults both to `1`
+   (`ConfigModel.h:16,26`). The live client file is
+   `... 00 02 01 01 04 02 01`, i.e. graphic `0`, graphic2 `2` -- consistent with
+   the reference's `2`, not with the project's `1`.
+
+2. **The reference writes a default file; the project only marks the struct
+   dirty.** `Init` (`ConfigWindow.cpp:227-236`) and `Refresh` (`239-256`) both
+   call `Save()` after a failed `Load()`, then refresh the controls from what was
+   written. `CConfigWindow::OnInitDialog` sets `m_config.changed = 1` and stops
+   (`Dialogs.cpp:285-287`); `Reload` does the same (`556-559`). No defaults file
+   is produced until the user presses OK, so the client reads whatever it had
+   before -- or nothing -- on a first run.
+
+3. **`Refresh` resets the working values before loading; `Reload` does not.**
+   `ConfigWindow.cpp:241-250` re-seeds every field. `Dialogs.cpp:556-559` loads
+   over the previous object, so a corrupt file leaves the previous values behind
+   instead of the documented defaults. This is the same defect as (2) seen from
+   the other side.
+
+Default mismatch (1) is the only one that changes a file the client reads, and it
+only bites when `SaveLauncherConfig` runs after a failed load -- which today it
+does not, because of (2). Fixing (2) without (1) would ship the wrong defaults.
+
+### Not defects
+
+* `WriteReplacePackage` -- **verified byte-identical**, not just similar. The
+  reference's `WriteInfoString` (`DownloadMgr.cpp:19-25`) writes a `u32` length
+  then `length + 1` bytes and nothing when the length is zero;
+  `Replacer.cpp:101-111` does exactly that, including the zero case. The
+  `packedFlag != 0` filter matches `FinishDownload` (`DownloadMgr.cpp:213`).
+  The header comment in `Replacer.h:46-49` narrows the description to
+  empty-`dirPath` files, but the code filters on `packedFlag` alone, same as the
+  reference, and `CheckReplacePackage` locks the byte image
+  (`launcher_selftest.cpp:852-858`, including the `"."`-to-empty path mapping).
+* `CreateControls` control IDs -- the reference's `ID_SOUND_ON = 1`,
+  `ID_SOUND_OFF = 2`, `ID_RESOLUTION = 3`, `ID_BRIGHT = 5`, `ID_LANGUAGE = 6`,
+  `ID_MODE1 = 7`, `ID_MODE2 = 8`, `ID_GRAPHIC = 9`, `ID_GRAPHIC2 = 10`
+  (`ConfigWindow.cpp:51-62`) map to the project's `kIdSoundOn` ... `kIdGraphic1`
+  (`Dialogs.cpp:29-37`). Note the reference numbers buttons 7/8 as *mode* and
+  combo 9 as graphic-1, which is the reverse of the project's naming; the saved
+  bytes are what matter and they land in `graphic`/`graphic2`/`graphic1Check`,
+  so the behaviour is equivalent. Worth knowing before touching either.
+* The resolution table matches entry for entry (`ConfigWindow.cpp:79-92` vs
+  `Dialogs.cpp:111-115`), including the two-space `800  * 600`.
+
+### Correction to the P2 row 1 write-up
+
+Phase 52 said the project's `m_connectedChannel` was "the exact analogue" of the
+reference's `m_byGatewayID`. The plumbing is, the value is not, and the difference
+is worth recording before someone relies on it.
+
+The reference numbers gateways by their position in the division's gateway list:
+`gateway.byID = byGateway` for `byGateway = 0 .. vecGateways.size() - 1`
+(`BSClientDlg.cpp:446-451`), and `BuildGatewayMap` copies that `byID` into the map
+value (`661-673`). `CClientNet::Start` reports the `byID` of whichever gateway
+accepted, so the third command-line field is "which gateway in this division".
+
+The project has no gateway list. `SDivisionEntry` holds two fixed address strings,
+`innerIp` and `outerIp` (`Managers.h:157-166`), and `BuildGatewayCandidates`
+numbers them by channel: `division.locale = channel`, 0 for inner and 1 for outer
+(`Managers.cpp:560-575`). So the project's third field means "inner or outer",
+not "which gateway".
+
+For this client the two agree: the shipped `DIVISIONINFO.TXT` is
+`16 01 05 00 00 00 44 49 56 30 31 00 01 0D 00 00 00 31 39 32 2E 31 36 38 2E 31 2E 31 32 30 00`
+-- content byte `0x16` (22), one division, one gateway (`192.168.1.120`). One
+gateway means `byID` is 0 and the only candidate's channel is 0, so `sro_client`
+receives the same `0` either way. The port is correct for the deployed content.
+
+It diverges in two ways a different `DIVISIONINFO.TXT` would expose:
+
+* **More than two gateways per division.** The reference connects to all of them;
+  the parser reads channels 2 and up and throws the address away
+  (`Managers.cpp:527-531`), so those gateways are never tried.
+* **A division whose channels are not inner/outer pairs.** The numbering follows
+  the file order in the reference and the hard-coded two-slot shape here.
+
+Neither is reachable with the shipped file, which is why nothing failed. The
+`CheckGatewayCandidates` selftest (`launcher_selftest.cpp:39-72`) asserts the
+channel numbering, so it locks in the current semantics rather than the
+reference's.
+
+### Reachable areas checked and clean
+
+* Owner-drawn controls: every reference widget has a project class with the same
+  role -- `CProgress`, `CImgScrollBar`, `CImgComboBox`, `CImgStaticWnd`,
+  `CBitmapCheckButton`, `CDivisionInfoButton`, `CDlgHoverButton`,
+  `CToolBarButton` (`LauncherControls.h:27-312`).
+* Notices (`CLIENT_WM_NOTICES` = `0x13F4`): the project routes it to
+  `OnArticleList` (`BSClientDlg.cpp:694`) and renders through the launch frame
+  instead of the reference's tabbed `CArticleManager`. Intentional redesign, not
+  a gap -- the `ELaunchFrameMode::Article` branch is the equivalent path.
+* Division ping: reference picks one random gateway per division and pings
+  `DIVISION_PING_PORT` (`DivisionWindow.cpp:69-85`); the project keeps a
+  per-entry `ping` and updates rows from `0xBD0`
+  (`Dialogs.cpp:639-641, 772-782`). Equivalent for the one-gateway file.
+
+
