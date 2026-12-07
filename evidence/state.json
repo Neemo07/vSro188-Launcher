@@ -743,6 +743,22 @@
     "T53.2": {
       "proven": true,
       "line": "Record the config default mismatch and the missing default-file write, and the gateway-ID semantic correction | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T54.1": {
+      "proven": true,
+      "line": "Match the reference config defaults and write them back after a failed load | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T54.2": {
+      "proven": true,
+      "line": "Refuse a patch download that the client volume cannot hold, summing the pending files | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T54.3": {
+      "proven": true,
+      "line": "Resume an interrupted download of the same patch version from TempPath\\DNINF.dat | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T54.4": {
+      "proven": true,
+      "line": "Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`"
     }
   }
 }

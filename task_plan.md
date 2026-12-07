@@ -286,3 +286,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 ## Phase 53: reachable-path audit (download, config, controls)
 - [x] T53.1 Record the reference download-manager behaviours missing from the project (resume via DNINF.dat, received-file time match, free-space check) | accept: `python tools\re\verify_docs.py`
 - [x] T53.2 Record the config default mismatch and the missing default-file write, and the gateway-ID semantic correction | accept: `python tools\re\verify_docs.py`
+
+## Phase 54: close the three gaps Phase 53 found
+- [x] T54.1 Match the reference config defaults and write them back after a failed load | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T54.2 Refuse a patch download that the client volume cannot hold, summing the pending files | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T54.3 Resume an interrupted download of the same patch version from TempPath\DNINF.dat | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T54.4 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`

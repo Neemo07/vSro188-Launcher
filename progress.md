@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (185/186 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 20:10:32Z
+**Progress: [###################-] 99% proven** (189/190 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 22:15:50Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -56,6 +56,7 @@
 | Phase 50: P1 reference-launcher port (ESC, cancel, guards, type.txt, content-id) | 8 | 8 | 100% |
 | Phase 52: P2 reference gap port (Country, gateway ID) | 3 | 3 | 100% |
 | Phase 53: reachable-path audit (download, config, controls) | 2 | 2 | 100% |
+| Phase 54: close the three gaps Phase 53 found | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -372,3 +373,7 @@
 - [2026-12-07 19:22:23Z] HANDOFF written
 - [2026-12-07 20:10:31Z] DONE T53.1 Record the reference download-manager behaviours missing from the project (resume via DNINF.dat, received-file time match, free-space check) | evidence: run
 - [2026-12-07 20:10:31Z] DONE T53.2 Record the config default mismatch and the missing default-file write, and the gateway-ID semantic correction | evidence: run
+- [2026-12-07 22:12:45Z] DONE T54.1 Match the reference config defaults and write them back after a failed load | evidence: run
+- [2026-12-07 22:14:26Z] DONE T54.2 Refuse a patch download that the client volume cannot hold, summing the pending files | evidence: run
+- [2026-12-07 22:14:26Z] DONE T54.3 Resume an interrupted download of the same patch version from TempPath\DNINF.dat | evidence: run
+- [2026-12-07 22:14:28Z] DONE T54.4 Prove both configurations build without warnings and the suite passes | evidence: run
