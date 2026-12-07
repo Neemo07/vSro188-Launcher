@@ -31,6 +31,10 @@ std::string g_serviceName = "Silkroad";
 // True once GameType matched a table entry, so ApplicationName can tell a
 // configured service from the built-in default.
 bool        g_serviceNamed = false;
+// LauncherConfig.cpp:11 g_nServiceType: the Country line, starting at the
+// reference's zero (Korea) until the table matches.
+ELauncherService g_serviceType = ELauncherService::Korea;
+bool        g_serviceTypeNamed = false;
 } // namespace
 
 std::string ConvertAnsi(const std::string& input) {
@@ -157,7 +161,8 @@ int LanguageIndex() {
 
 // LauncherConfig.cpp:89 in the reference. type.txt is a list of
 // `Key = "Value"` lines; the keys compare case-insensitively and the table
-// values case-sensitively with the last match winning.
+// values case-sensitively with the last match winning. The three keys the
+// reference reads are Language, GameType and Country.
 bool LoadServiceType(IFileManager* files) {
     if (!files) {
         return false;
@@ -183,6 +188,14 @@ bool LoadServiceType(IFileManager* files) {
     };
     static constexpr const char* kServiceNames[] = {
         "Silkroad", "Silkroad_TestIn", "Silkroad_TestExt",
+    };
+    static constexpr SNameValue kCountries[] = {
+        {"Korea",   static_cast<int>(ELauncherService::Korea)},
+        {"Chinese", static_cast<int>(ELauncherService::Chinese)},
+        {"Taiwan",  static_cast<int>(ELauncherService::Taiwan)},
+        {"Japan",   static_cast<int>(ELauncherService::Japan)},
+        {"Global",  static_cast<int>(ELauncherService::Global)},
+        {"Vietnam", static_cast<int>(ELauncherService::Vietnam)},
     };
 
     for (const auto& rawLine : SplitLines(ConvertAnsi(text))) {
@@ -217,9 +230,26 @@ bool LoadServiceType(IFileManager* files) {
                     g_serviceNamed = true;
                 }
             }
+        } else if (_stricmp(key.c_str(), "Country") == 0) {
+            // LauncherConfig.cpp:123-128: the key compares case-insensitively,
+            // the value case-sensitively, and the last match wins.
+            for (const auto& entry : kCountries) {
+                if (value == entry.name) {
+                    g_serviceType = static_cast<ELauncherService>(entry.value);
+                    g_serviceTypeNamed = true;
+                }
+            }
         }
     }
     return true;
+}
+
+bool ServiceTypeConfigured() {
+    return g_serviceTypeNamed;
+}
+
+ELauncherService ServiceType() {
+    return g_serviceType;
 }
 
 } // namespace launcher

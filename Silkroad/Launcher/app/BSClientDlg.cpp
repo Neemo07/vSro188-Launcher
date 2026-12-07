@@ -1103,6 +1103,11 @@ bool CBSClientDlg::ConnectGateway() {
 
     ::SetCurrentDirectoryA(m_clientRoot.c_str());
     m_clientNet.BindWindowHandle(GetSafeHwnd());
+    // BSClientDlg.cpp:681-688: the gateway ID starts at 0xFF for every attempt
+    // and is only replaced when the network layer reports the gateway that
+    // accepted. Leaving a stale value from an earlier attempt would send
+    // sro_client a gateway it never connected to.
+    m_connectedChannel = launcher::kNoDivision;
     // A patch can write straight into a pk2 archive, so the Media container the
     // launcher keeps open has to be released for the duration of the transfer.
     m_clientNet.SetPatchContainerHook([this](bool release) {
@@ -1208,10 +1213,14 @@ bool CBSClientDlg::LaunchClient(uint32_t& lastError) {
     char hwndBuffer[32]{};
     std::snprintf(hwndBuffer, sizeof(hwndBuffer), "%llu",
                   static_cast<unsigned long long>(reinterpret_cast<uintptr_t>(GetSafeHwnd())));
-    // sub_4351D0: "<dir>\sro_client.exe <hwnd> /<divisiontype> <division> <language>".
+    // sub_4351D0: "<dir>\sro_client.exe <hwnd> /<divisiontype> <division> <gateway>".
+    // BSClientDlg.cpp:920-921 in the reference passes the gateway ID the network
+    // layer reported for the session that accepted; 0xFF means none was picked,
+    // which is exactly what the reference starts the value at (line 681).
     const std::string args = exe.string() + " " + hwndBuffer + " /" +
                              std::to_string(m_divisionType) + " " +
-                             std::to_string(m_divisionIndex) + " 255";
+                             std::to_string(m_divisionIndex) + " " +
+                             std::to_string(m_connectedChannel);
     STARTUPINFOA startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};

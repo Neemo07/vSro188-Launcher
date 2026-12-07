@@ -353,10 +353,11 @@ constexpr uint8_t kOpaqueBmp[] = {
 };
 
 // LauncherConfig.cpp:89 in the reference: `Key = "Value"` lines, English in
-// Language and the TestIn game type in GameType.
+// Language, the TestIn game type in GameType and a Country that differs from the
+// reference's zero start (Korea), so the parser has to actually run to set it.
 constexpr char kServiceType[] =
     "Language = \"English\"\r\n"
-    "Country = \"Korea\"\r\n"
+    "Country = \"Vietnam\"\r\n"
     "GameType = \"Silkroad_TestIn\"\r\n";
 
 // Seeds a throwaway archive with an archived PNG skin and a BMP fallback, then
@@ -1443,6 +1444,13 @@ int CheckServiceIdentity() {
     if (!launcher::LoadServiceType(reader) || launcher::LanguageIndex() != 4) {
         GFXDllReleaseObject(reader);
         return fail(6, "type.txt did not set the English language index");
+    }
+    // LauncherConfig.cpp:123-128: Country drives the service type. Vietnam is 5
+    // in the reference table and is not the zero the value starts at.
+    if (!launcher::ServiceTypeConfigured() ||
+        launcher::ServiceType() != launcher::ELauncherService::Vietnam) {
+        GFXDllReleaseObject(reader);
+        return fail(13, "type.txt did not set the Vietnam service type");
     }
     if (!LoadLauncherTextStrings(
             reader, "server_dep\\Silkroad\\TextData\\textuisystem.txt")) {

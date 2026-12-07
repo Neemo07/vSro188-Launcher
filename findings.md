@@ -2324,3 +2324,112 @@ mutex handle is kept in `m_clientMutex` only long enough to probe it and is
 closed at once, matching the reference; the launcher mutex stays open for the
 session. Verified by launching the deployed binary twice: the second process
 showed the exact message and exited, the first stayed up.
+
+## Phase 51: reference gap table, re-derived (2026-12-07)
+
+The Phase 3 table from the earlier session was never written to disk and was lost
+with the conversation. It is rebuilt here from both trees. Every row below was
+read this session; nothing is carried over from memory.
+
+Ground truth for this client (`Media.pk2`, read through the shipped
+`GFXFileManager.dll`): `type.txt` holds `Language = "English"`,
+`Country = "Vietnam"`, `GameType = "Silkroad_TestIn"`, and
+`DIVISIONINFO.TXT` starts with content byte `22`. So `SERVICE_VIETNAM` is the
+service here: every Korea, Taiwan and Global branch is unreachable code for this
+client, which sets the priority of the service-specific rows.
+
+**Confirmed gaps.**
+
+1. *Gateway ID handed to `sro_client`.* Reference passes `m_byGatewayID`, the ID
+   the network layer reports for the gateway that accepted
+   (`BSClientDlg.cpp:688`), into the `CreateProcessA` command line
+   (`BSClientDlg.cpp:920-921`). The project writes that value into
+   `m_connectedChannel` (`BSClientDlg.cpp:1127`) and never reads it, then
+   launches with a literal `255` (`BSClientDlg.cpp:1212-1214`). Real difference,
+   and the only one here that affects this client.
+
+2. *`Country` is not parsed.* Reference sets `g_nServiceType` from the `Country`
+   line (`LauncherConfig.cpp:127`, table at `61-69`). Project `LoadServiceType`
+   reads only `Language` and `GameType` (`Managers.cpp:188-221`) and takes
+   `m_serviceType` from the division content byte instead
+   (`BSClientDlg.cpp:1021`). Partial: the value exists but from a different
+   source, so no `SERVICE_*` gate can ever be driven by `type.txt`.
+
+3. *Taiwan agreement gate.* Reference runs `CAgreement` before the launcher when
+   the service is Taiwan and aborts when not accepted
+   (`BSClientApp.cpp:57-65`). The project has the whole dialog
+   (`Dialogs.cpp:216-269`) and never constructs it. Dead code. Its asset
+   `config\agreement.txt` is absent from `Media.pk2` (only `config\define.txt`
+   and `config\option.txt` exist), matching reference `Agreement.cpp`'s own
+   hard-coded path.
+
+4. *Korea review window.* Reference `ShowReviewWindow` (`BSClientDlg.cpp:587-616`)
+   with `TIMER_REVIEW_SHOW` / `TIMER_REVIEW_CLOSE` (`1151-1165`). Absent here,
+   and already documented as unreachable: `Launcher\LauncherReview.dat` is not
+   in any shipped archive (`BSClientDlg.cpp:690-693`, `verify_review_asset.py`).
+
+5. *Korea tool bar.* Reference creates it only for Korea
+   (`BSClientDlg.cpp:548-549`). Project declares `CToolBarManager`
+   (`Managers.cpp:509-518`) and `CToolBarButton` (`LauncherControls.cpp:742-746`)
+   but never instantiates either.
+
+6. *Korea home-page dialog.* Reference branches to `CDlgSelectHomePage` for Korea
+   (`BSClientDlg.cpp:886-891`). Project implements the dialog
+   (`Dialogs.cpp:1172-1189`) and never constructs it; `OnHomePage` always opens
+   `LINK_HOMEPAGE` (`BSClientDlg.cpp:409-411`).
+
+7. *Global language combo.* Reference `CConfigWindow` calls `LoadLanguages()`
+   for Global (`ConfigWindow.cpp:213-214`), builds a language combo
+   (`390-399`) and saves the choice (`629-633`), reading
+   `server_dep\<client>\TextData\manylanguage.txt`. Project declares
+   `kIdLanguage`, `kSpecLanguageCombo`, `kSpecLabelLanguage`
+   (`Dialogs.cpp:33`, `59`, `101`) and references each exactly once, at its own
+   definition. `manylanguage.txt` is absent from `Media.pk2`.
+
+8. *Snapshot thread.* Reference runs `SnapshotThreadProc` on `_beginthread` and
+   reads modules through it (`BSClientApp.cpp:147-201`, started at `206`).
+   Project creates the two events (`BSClientApp.cpp:56-57`) and never starts a
+   thread, so the events are inert.
+
+**Deliberate differences, kept as they are.**
+
+9. *Anti-multi-client walk.* Reference kills through the snapshot thread and
+   `FindModule` (`BSClientApp.cpp:204-253`); the project walks Toolhelp once in
+   `DetectOtherClient` (`BSClientDlg.cpp:1176-1201`). Same observable outcome,
+   no thread, no `TerminateThread`, no `PROCESS_ALL_ACCESS` requirement gap.
+
+10. *Escape, exit-cancel, division guard, DirectX, `type.txt` text, content-id
+    text table.* Ported in P1; see the section above.
+
+Order proposed for the port: 2, then 1, then 3-7 as one service-gated batch,
+then 8. Two is first because it is the shared input the rest read.
+
+### Ported in P2 (2026-12-07)
+
+User approved rows 2 then 1 only; rows 3-8 stay deferred.
+
+**Row 2, `Country` parsed.** `launcher::LoadServiceType` now reads the third
+`type.txt` key next to `Language` and `GameType`
+(`Managers.cpp:233-243`), the reference's `COUNTRIES` table
+(`LauncherConfig.cpp:61-69`) is `kCountries` (`Managers.cpp:192-199`), and the
+result is exposed as
+`ELauncherService` through `ServiceType()` / `ServiceTypeConfigured()`. The two
+accessors exist because the reference starts `g_nServiceType` at zero (Korea) and
+only overwrites it from the table (`LauncherConfig.cpp:11`), so an unparsed file
+and a literal `Country = "Korea"` are indistinguishable upstream; the `...Named`
+flag is the project's way to keep that apart without changing the numeric
+contract. The value is not yet consumed by any `SERVICE_*` branch: rows 3-7 are
+what would read it, and they are deferred. `CheckServiceIdentity` now seeds
+`Country = "Vietnam"` and asserts the parsed value, which matters because Korea
+is zero: a `"Korea"` fixture would pass with the parser removed.
+
+**Row 1, gateway ID.** `LaunchClient` passed a literal `255` as the third
+command-line field (`BSClientDlg.cpp:1212-1214`). The reference passes
+`m_byGatewayID` (`BSClientDlg.cpp:920-921`), the ID the network layer reports for
+the gateway that accepted, started at `0xFF` and reset to it on every attempt
+(`681-688`). The project already received that value into `m_connectedChannel`
+(`BSClientDlg.cpp:1125-1127`, written from `ClientNet.cpp:111-113` for each
+candidate) but never read it. `LaunchClient` now sends
+`m_connectedChannel`, and `ConnectGateway` resets it to `kNoDivision` before each
+attempt so a failed reconnect cannot ship a stale gateway. `255` and
+`kNoDivision` are the same value, so the no-gateway case is unchanged.

@@ -277,3 +277,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T50.6 Load the content-id text table before the divisions are named | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
 - [x] T50.7 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T50.8 Enforce the single-instance mutex gate the reference has at OnInitDialog | accept: `python tools\re\verify_deploy.py`
+
+## Phase 52: P2 reference gap port (Country, gateway ID)
+- [x] T52.1 Parse the Country line of type.txt into the service type | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T52.2 Pass the connected gateway ID to sro_client instead of a literal | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T52.3 Prove both configurations build without warnings, the suite passes and the deployed binary matches | accept: `python tools\re\verify_deploy.py`

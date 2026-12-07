@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (180/181 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 18:12:37Z
+**Progress: [###################-] 99% proven** (183/184 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 19:21:15Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -54,6 +54,7 @@
 | Phase 47: audit remediation for the launcher and Replacer scope | 3 | 3 | 100% |
 | Phase 48: configurable launcher frame media | 5 | 5 | 100% |
 | Phase 50: P1 reference-launcher port (ESC, cancel, guards, type.txt, content-id) | 8 | 8 | 100% |
+| Phase 52: P2 reference gap port (Country, gateway ID) | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -364,3 +365,6 @@
 - [2026-12-07 17:07:31Z] HANDOFF written
 - [2026-12-07 18:07:04Z] DONE T50.8 Enforce the single-instance mutex gate the reference has at OnInitDialog | evidence: run
 - [2026-12-07 18:12:22Z] HANDOFF written
+- [2026-12-07 19:21:01Z] DONE T52.1 Parse the Country line of type.txt into the service type | evidence: run
+- [2026-12-07 19:21:04Z] DONE T52.2 Pass the connected gateway ID to sro_client instead of a literal | evidence: run
+- [2026-12-07 19:21:05Z] DONE T52.3 Prove both configurations build without warnings, the suite passes and the deployed binary matches | evidence: run

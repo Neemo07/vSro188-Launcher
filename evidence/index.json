@@ -2233,6 +2233,42 @@
       "exit": 0,
       "log": "evidence/T50.8-001.log",
       "out_sha": "059b5adfc0bb5d5a"
+    },
+    {
+      "task": "T52.1",
+      "n": 1,
+      "ts": "2026-12-07 19:21:01Z",
+      "git": "da1d01d",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T52.1-001.log",
+      "out_sha": "b35e2e9f6093e3d1"
+    },
+    {
+      "task": "T52.2",
+      "n": 1,
+      "ts": "2026-12-07 19:21:04Z",
+      "git": "da1d01d",
+      "v": 2,
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release --target Silkroad_x64",
+      "exit": 0,
+      "log": "evidence/T52.2-001.log",
+      "out_sha": "2654d2562094b177"
+    },
+    {
+      "task": "T52.3",
+      "n": 1,
+      "ts": "2026-12-07 19:21:04Z",
+      "git": "da1d01d",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T52.3-001.log",
+      "out_sha": "aa30e0413d68bf0f"
     }
   ],
   "blocked": {},

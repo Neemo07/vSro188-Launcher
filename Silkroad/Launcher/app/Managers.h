@@ -56,12 +56,29 @@ const char* ClientContentName(uint8_t type);
 bool PeekDivisionContentType(IFileManager* files, uint8_t& type);
 
 // LauncherConfig.h:24-42 in the reference. type.txt carries the launcher
-// language and the service name; the language selects the textuisystem column
-// and the service name keys the Joymax registry path.
+// language, the service name and the service (Country); the language selects
+// the textuisystem column and the service name keys the Joymax registry path.
 bool LoadServiceType(IFileManager* files);
 int LanguageIndex();
 // TextStringManager.cpp:38: the textuisystem.txt column of a language.
 int LanguageColumn(int language);
+
+// LauncherConfig.h:13-21 in the reference: the Country value of type.txt, in
+// the reference's order and with its numeric values.
+enum class ELauncherService : int {
+    Korea   = 0,
+    Chinese = 1,
+    Taiwan  = 2,
+    Japan   = 3,
+    Global  = 4,
+    Vietnam = 5,
+};
+// True once the Country line matched a table entry. The reference starts
+// g_nServiceType at zero (Korea) and only ever overwrites it from the table, so
+// an unparsed type.txt looks like Korea; ServiceTypeConfigured lets a caller
+// tell the two apart.
+bool ServiceTypeConfigured();
+ELauncherService ServiceType();
 
 // SV.T is a length-prefixed Blowfish blob keyed with "SILKROAD"; GATEPORT.TXT
 // is the ASCII gateway port (sub_439AD0).

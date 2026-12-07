@@ -723,6 +723,18 @@
     "T50.8": {
       "proven": true,
       "line": "Enforce the single-instance mutex gate the reference has at OnInitDialog | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T52.1": {
+      "proven": true,
+      "line": "Parse the Country line of type.txt into the service type | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T52.2": {
+      "proven": true,
+      "line": "Pass the connected gateway ID to sro_client instead of a literal | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T52.3": {
+      "proven": true,
+      "line": "Prove both configurations build without warnings, the suite passes and the deployed binary matches | accept: `python tools\\re\\verify_deploy.py`"
     }
   }
 }
