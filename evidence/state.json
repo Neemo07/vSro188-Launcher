@@ -691,6 +691,38 @@
     "T48.5": {
       "proven": true,
       "line": "Fix scaled 8bpp draws averaging palette indices and cover it | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T50.1": {
+      "proven": true,
+      "line": "Swallow Escape in the main dialog and every page that can hold focus | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T50.2": {
+      "proven": true,
+      "line": "Make the exit button queue the download cancel and close on the 0x13FA ack | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T50.3": {
+      "proven": true,
+      "line": "Refuse the division list once the client was launched | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T50.4": {
+      "proven": true,
+      "line": "Add the DirectX gate, its download link and the Ready mutex | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T50.5": {
+      "proven": true,
+      "line": "Read type.txt for the language column and the service name | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T50.6": {
+      "proven": true,
+      "line": "Load the content-id text table before the divisions are named | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`"
+    },
+    "T50.7": {
+      "proven": true,
+      "line": "Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T50.8": {
+      "proven": true,
+      "line": "Enforce the single-instance mutex gate the reference has at OnInitDialog | accept: `python tools\\re\\verify_deploy.py`"
     }
   }
 }

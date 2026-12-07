@@ -2233,3 +2233,94 @@ with neither present the launcher returns to `headlines=4`. All three closed on
 `0x0`. `verify_launchframe_config.py` guards the shipped file (UTF-8, article
 default, every key present, a resinfo-relative picture path, and absent from the
 live archive) and fails on a mutated default.
+## Phase 50: P1 of the reference-launcher port (2026-12-07)
+
+Six gaps from the Phase 3 comparison are ported. Each one is quoted with the
+reference file:line it came from, and none of them copies a reference bug.
+
+**G3 Escape swallow.** `PreTranslateDialogMessage` (DialogUtil.cpp:5) is the one
+function behind `CBSClientDlg::PreTranslateMessage` and `CAgreement::`, so both
+now swallow `WM_KEYDOWN`/`VK_ESCAPE` and forward everything else. The same guard
+went onto `CConfigWindow`, `CArticleWindow`, `CDivisionWindow` and
+`CImgScrollBar` (ImgScrollBar.cpp:102), because every one of those windows
+either sits on top of the main dialog or owns focus inside the article page and
+would otherwise pass Escape to the default `IDCANCEL` handling. The reference
+only declares it on the two dialogs it owns directly; the four extra overrides
+are deliberate, since the pages are child windows here rather than separate
+dialogs.
+
+**G4 Exit cancels the download.** `OnBnClickedExit` (BSClientDlg.cpp:874) calls
+`PostCancelDownload` and lets `OnDownloadCanceled` (1137) finish the teardown.
+The project has no `PostCancelDownload`; the equivalent internal abort request
+is `0x2F02`, exposed as `CClientNet::RequestCharacterList` (ClientNet.cpp:216).
+`OnExit` now queues that request while `m_patchState != 0` and the transfer is
+live, sets `m_exitPending`, and returns. `OnClientShutdown` - the `0x13FA` ack
+`OnMsgCertStepB` posts (ClientProcess.cpp:883) - ends the dialog when the flag
+is set. Intentional difference: the reference tears the whole app down inside
+the ack handler (`ReleaseAll` + `Shutdown` + a quit message); the project ends
+the modal dialog and lets `CBSClientApp` unwind, which reaches the same state
+without a second post-quit path.
+
+**G5 Division guard.** `OnBnClickedDivision` (981) refuses to open the list once
+the client was launched. `OnDivision` now returns early when a division is saved
+and the start button is already hidden.
+
+**G15 DirectX gate, link and ready mutex.** `CheckDirectX` (727) is the whole
+gate: the version test, the yes/no box, `LINK_DIRECTX` = index 4 of
+reflinkurl.txt, the "Ready" mutex, and the `ERROR_ALREADY_EXISTS` fatal. It
+replaces the inline DirectX check that used to live in `OnClientNotify` case 1.
+Intentional difference: the failure path calls `CloseLauncher()` instead of the
+reference's `ReleaseAll` + `exit(0)`, and the mutex handle is kept in
+`m_readyMutex` so it is closed in the destructor rather than leaked. LD-142's
+`std::exit` is not reproduced.
+
+**G1/G2 type.txt.** `LoadServiceType` (LauncherConfig.cpp:89) parses the
+`Key = "Value"` lines, sets the language index and the service name, and runs in
+`InitInstance` before any text is read. `LanguageColumn` (TextStringManager.cpp:38)
+turns that index into the text column. `DivisionApplicationName` now prefers the
+`GameType` service name and falls back to the division-info type byte, which is
+what `GetJoymaxRegistryKey` (1180) keys on. `Country` is not parsed: its only
+readers are the Taiwan agreement gate and the Korea review window, both P2.
+
+**G16 content-id text path.** `LoadDivisionInfo` (409) reads the content byte,
+loads `server_dep\<content>\TextData\textuisystem.txt`, and only then names the
+divisions from `DIV01`.. keys. The project names its entries during
+`CDivisionManager::Load`, so the content byte is peeked first
+(`PeekDivisionContentType`) and the table is loaded before the parse. The table
+path is keyed on the content byte (`ClientContentName`), not on the service
+name, because the reference uses two different names here and conflating them
+would break both.
+
+The table parse follows the reference reader rather than the old three-column
+split: rows whose flag column is not `1` are skipped, the key loses its leading
+spaces and control bytes, the text of the chosen column is kept, quotes are
+stripped by the `StripQuotes` rule (only a leading quote and a matching trailing
+one), and a repeated key keeps its first text because the native map uses
+`insert`. LD-140's unchecked open is not reproduced: `LoadLauncherTextStrings`
+returns false and leaves the previously loaded table in place.
+
+`CheckServiceIdentity` in `launcher_selftest` seeds a throwaway archive with a
+UTF-16 `type.txt` and an eight-column `textuisystem.txt` and asserts the loaded
+text, the flag gate, the first-wins rule, the quote rule and the short-row rule.
+It failed with the wrong column count before the fixture was corrected, so the
+check is falsifiable.
+
+**Correction: the single-instance gate was missing, and it is not a P1 gap.**
+The first manual checklist run caught this: two launchers opened side by side.
+`OnInitDialog` created `"Silkroad Client"` and `"Silkroad Online Launcher"` but
+never looked at `ERROR_ALREADY_EXISTS`, so the names existed and enforced
+nothing. The Phase 3 comparison never listed the gate as a gap (it is not in
+G1..G22), and the checklist item that asserted it worked was wrong. It is fixed
+here as an addition, not as a port that was already accounted for:
+`BSClientDlg.cpp:197-215` in the reference probes both names, closes the client
+handle immediately, and ends the process on either hit; `OnInitDialog` now does
+the same and reports `"Silkroad is already executed!!"` in a
+`"Silkroad Online"` box. Two differences: the reference calls
+`ReleaseAll` + `theApp.ExitInstance` + `exit(0)`, while this returns `FALSE`
+from `OnInitDialog` after `CloseLauncher()`, which is safe that early because
+`CClientNet::Shutdown` (ClientNet.cpp:137) no-ops until the engine starts and
+every child-window pointer `CloseClient` touches is null-guarded. The client
+mutex handle is kept in `m_clientMutex` only long enough to probe it and is
+closed at once, matching the reference; the launcher mutex stays open for the
+session. Verified by launching the deployed binary twice: the second process
+showed the exact message and exited, the first stayed up.

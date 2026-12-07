@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (172/173 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 02:04:34Z
+**Progress: [###################-] 99% proven** (180/181 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 18:12:37Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -53,6 +53,7 @@
 | Phase 46: Client config editor (SroCfg) | 4 | 4 | 100% |
 | Phase 47: audit remediation for the launcher and Replacer scope | 3 | 3 | 100% |
 | Phase 48: configurable launcher frame media | 5 | 5 | 100% |
+| Phase 50: P1 reference-launcher port (ESC, cancel, guards, type.txt, content-id) | 8 | 8 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -353,3 +354,13 @@
 - [2026-12-07 01:23:50Z] DONE T48.3 Document the Media.pk2 configuration and prove the launcher suite | evidence: run
 - [2026-12-07 01:23:50Z] DONE T48.4 Deploy the launcher and refresh the recorded hash | evidence: run
 - [2026-12-07 01:31:47Z] HANDOFF written
+- [2026-12-07 17:02:07Z] DONE T50.1 Swallow Escape in the main dialog and every page that can hold focus | evidence: run
+- [2026-12-07 17:03:50Z] DONE T50.2 Make the exit button queue the download cancel and close on the 0x13FA ack | evidence: run
+- [2026-12-07 17:03:53Z] DONE T50.3 Refuse the division list once the client was launched | evidence: run
+- [2026-12-07 17:03:56Z] DONE T50.4 Add the DirectX gate, its download link and the Ready mutex | evidence: run
+- [2026-12-07 17:04:31Z] DONE T50.5 Read type.txt for the language column and the service name | evidence: run
+- [2026-12-07 17:04:31Z] DONE T50.6 Load the content-id text table before the divisions are named | evidence: run
+- [2026-12-07 17:06:11Z] DONE T50.7 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-07 17:07:31Z] HANDOFF written
+- [2026-12-07 18:07:04Z] DONE T50.8 Enforce the single-instance mutex gate the reference has at OnInitDialog | evidence: run
+- [2026-12-07 18:12:22Z] HANDOFF written

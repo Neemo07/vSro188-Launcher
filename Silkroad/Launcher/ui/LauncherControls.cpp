@@ -328,6 +328,15 @@ BOOL CImgScrollBar::OnSetCursor(CWnd*, UINT, UINT) {
     return TRUE;
 }
 
+// ImgScrollBar.cpp:102: the scroll bar eats Escape so the article page keeps
+// focus handling instead of letting the dialog cancel.
+BOOL CImgScrollBar::PreTranslateMessage(MSG* msg) {
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
+        return TRUE;
+    }
+    return CWnd::PreTranslateMessage(msg);
+}
+
 void CImgScrollBar::OnPaint() {
     CPaintDC dc(this);
     CRect rect;

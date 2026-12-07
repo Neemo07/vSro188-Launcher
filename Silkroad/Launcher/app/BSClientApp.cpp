@@ -59,7 +59,10 @@ public:
         if (!LoadFileManager()) {
             return FALSE;
         }
-        LoadLauncherTextStrings(m_fileManager);
+        // LauncherConfig.cpp:89 in the reference runs before any text is shown:
+        // type.txt decides the language column and the service identity.
+        launcher::LoadServiceType(m_fileManager);
+        LoadLauncherTextStrings(m_fileManager, "server_dep\\Silkroad\\TextData\\textuisystem.txt");
 
         auto* dlg = new CBSClientDlg();
         m_pMainWnd = dlg;

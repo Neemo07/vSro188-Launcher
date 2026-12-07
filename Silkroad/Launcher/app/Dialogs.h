@@ -32,6 +32,8 @@ protected:
     void DoDataExchange(CDataExchange* dx) override;
     BOOL OnInitDialog() override;
     BOOL OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) override;
+    // Agreement.cpp:51 in the reference: Escape cannot dismiss the gate.
+    BOOL PreTranslateMessage(MSG* msg) override;
 
     DECLARE_MESSAGE_MAP()
     afx_msg void OnAgreed();
@@ -63,6 +65,7 @@ public:
 protected:
     void DoDataExchange(CDataExchange* dx) override;
     BOOL OnInitDialog() override;
+    BOOL PreTranslateMessage(MSG* msg) override;
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
     afx_msg void OnDestroy();
     afx_msg void OnOk();
@@ -110,6 +113,9 @@ public:
 
 protected:
     BOOL OnInitDialog() override;
+    // Escape is swallowed, as in the native division window: the list closes
+    // through its close button or a row click.
+    BOOL PreTranslateMessage(MSG* msg) override;
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
     afx_msg void OnTimer(UINT_PTR eventId);
     afx_msg void OnClose();
@@ -196,6 +202,8 @@ public:
 
 protected:
     BOOL OnInitDialog() override;
+    // Escape is swallowed; the page closes with its own controls.
+    BOOL PreTranslateMessage(MSG* msg) override;
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
     afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);
     afx_msg BOOL OnMouseWheel(UINT flags, short delta, CPoint point);

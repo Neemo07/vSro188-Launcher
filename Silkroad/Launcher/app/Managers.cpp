@@ -25,6 +25,12 @@ namespace launcher {
 namespace {
 // byte_4BAF66 is a single launcher-wide value; 0xFF means "not drawn yet".
 uint8_t g_backgroundVariant = 0xFF;
+// LauncherConfig.cpp:11-13 in the reference: service identity read from type.txt.
+int         g_language = 0;
+std::string g_serviceName = "Silkroad";
+// True once GameType matched a table entry, so ApplicationName can tell a
+// configured service from the built-in default.
+bool        g_serviceNamed = false;
 } // namespace
 
 std::string ConvertAnsi(const std::string& input) {
@@ -86,6 +92,20 @@ void SetBackgroundVariant(uint8_t variant) {
 }
 
 const char* DivisionApplicationName(uint8_t type) {
+    // BSClientDlg.cpp:1180 GetJoymaxRegistryKey in the reference keys the Joymax
+    // registry path on g_strServiceName, which type.txt's GameType sets. A
+    // launcher without that file keeps deriving the name from the division-info
+    // type byte, so saved selections made before type.txt existed still resolve.
+    if (g_serviceNamed) {
+        return g_serviceName.c_str();
+    }
+    return ClientContentName(type);
+}
+
+// BSClientDlg.cpp:409-419 in the reference: the division-info content byte
+// selects the client directory under server_dep. Only the type byte is read here
+// — type.txt has no say in it.
+const char* ClientContentName(uint8_t type) {
     if (type == 1) {
         return "Silkroad_TestIn";
     }
@@ -95,10 +115,116 @@ const char* DivisionApplicationName(uint8_t type) {
     return "Silkroad";
 }
 
+// BSClientDlg.cpp:409 LoadDivisionInfo in the reference names the divisions from
+// the client's own text table, so the table has to be loaded before the entries
+// are parsed. The type byte is the first byte of divisioninfo.txt.
+bool PeekDivisionContentType(IFileManager* files, uint8_t& type) {
+    if (!files) {
+        return false;
+    }
+    const int32_t handle = files->Open("divisioninfo.txt", 0x80000000, 0);
+    if (handle < 0) {
+        return false;
+    }
+    uint8_t value = 0;
+    uint32_t read = 0;
+    const bool ok = files->Read(handle, &value, sizeof(value), &read) && read == sizeof(value);
+    files->Close(handle);
+    if (!ok) {
+        return false;
+    }
+    type = value;
+    return true;
+}
+
+// TextStringManager.cpp:38 in the reference: the text of a language lives in
+// this column of textuisystem.txt (0 = the key's own field).
+int LanguageColumn(int language) {
+    switch (language) {
+        case 0:  return 1;
+        case 1:  return 4;
+        case 2:  return 5;
+        case 3:  return 6;
+        case 4:  return 7;
+        case 5:  return 8;
+        default: return 0;
+    }
+}
+
+int LanguageIndex() {
+    return g_language;
+}
+
+// LauncherConfig.cpp:89 in the reference. type.txt is a list of
+// `Key = "Value"` lines; the keys compare case-insensitively and the table
+// values case-sensitively with the last match winning.
+bool LoadServiceType(IFileManager* files) {
+    if (!files) {
+        return false;
+    }
+    const int32_t handle = files->Open("type.txt", 0x80000000, 0);
+    if (handle < 0) {
+        return false;
+    }
+    const uint32_t size = files->GetFileSize(handle, nullptr);
+    std::string text(size, '\0');
+    uint32_t read = 0;
+    files->Read(handle, text.data(), size, &read);
+    files->Close(handle);
+    text.resize(read);
+
+    struct SNameValue {
+        const char* name;
+        int         value;
+    };
+    static constexpr SNameValue kLanguages[] = {
+        {"Korean", 0}, {"Chinese", 1}, {"Taiwan", 2},
+        {"Japan", 3}, {"English", 4}, {"Vietnam", 5},
+    };
+    static constexpr const char* kServiceNames[] = {
+        "Silkroad", "Silkroad_TestIn", "Silkroad_TestExt",
+    };
+
+    for (const auto& rawLine : SplitLines(ConvertAnsi(text))) {
+        const size_t equals = rawLine.find('=');
+        if (equals == std::string::npos) {
+            continue;
+        }
+        std::string key = rawLine.substr(0, equals);
+        key.erase(key.begin(), std::find_if(key.begin(), key.end(),
+                                           [](unsigned char ch) { return ch != ' ' && ch != '\t'; }));
+        key.erase(std::find_if(key.rbegin(), key.rend(),
+                               [](unsigned char ch) { return ch != ' ' && ch != '\t'; }).base(),
+                  key.end());
+        const size_t open = rawLine.find('"', equals);
+        if (open == std::string::npos) {
+            continue;
+        }
+        const size_t close = rawLine.find('"', open + 1);
+        const std::string value = rawLine.substr(open + 1, close == std::string::npos
+                                                               ? std::string::npos
+                                                               : close - open - 1);
+        if (_stricmp(key.c_str(), "Language") == 0) {
+            for (const auto& entry : kLanguages) {
+                if (value == entry.name) {
+                    g_language = entry.value;
+                }
+            }
+        } else if (_stricmp(key.c_str(), "GameType") == 0) {
+            for (const char* name : kServiceNames) {
+                if (value == name) {
+                    g_serviceName = name;
+                    g_serviceNamed = true;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace launcher
 
-uint8_t launcher::ReadSavedDivision(const std::string& application) {
-    const std::string subkey = "SOFTWARE\\Joymax\\" + application;
+uint8_t launcher::ReadSavedDivision(const std::string& application) {    const std::string subkey = "SOFTWARE\\Joymax\\" + application;
     HKEY key = nullptr;
     if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, subkey.c_str(), 0, KEY_READ, &key) != ERROR_SUCCESS) {
         return kNoDivision;
@@ -163,6 +289,10 @@ void CTextStringManager::Add(std::string key, std::string text) {
     m_strings[std::move(key)] = std::move(text);
 }
 
+void CTextStringManager::AddIfAbsent(std::string key, std::string text) {
+    m_strings.emplace(std::move(key), std::move(text));
+}
+
 std::optional<std::string> CTextStringManager::Find(const std::string& key) const {
     const auto it = m_strings.find(key);
     if (it == m_strings.end()) {
@@ -185,12 +315,11 @@ CTextStringManager& LauncherTextStrings() {
     return strings;
 }
 
-bool LoadLauncherTextStrings(IFileManager* files) {
+bool LoadLauncherTextStrings(IFileManager* files, const std::string& path) {
     if (!files) {
         return false;
     }
-    constexpr const char* path = "server_dep\\Silkroad\\TextData\\textuisystem.txt";
-    const int32_t handle = files->Open(path, 0x80000000, 0);
+    const int32_t handle = files->Open(path.c_str(), 0x80000000, 0);
     if (handle < 0) {
         return false;
     }
@@ -222,25 +351,63 @@ bool LoadLauncherTextStrings(IFileManager* files) {
     }
     auto& strings = LauncherTextStrings();
     strings.Clear();
+    // TextStringManager.cpp:68 in the reference. A row is
+    // <service flag> TAB <key> TAB <col 1> .. <col N>: only rows flagged 1 are
+    // loaded, and the text of g_language lives in its own column.
+    const int column = launcher::LanguageColumn(launcher::LanguageIndex());
     for (const auto& line : launcher::SplitLines(text)) {
         if (line.empty() || line[0] == '#') {
             continue;
         }
-        const size_t first = line.find('\t');
-        if (first == std::string::npos) {
+        std::vector<std::string> fields;
+        size_t start = 0;
+        while (true) {
+            const size_t tab = line.find('\t', start);
+            fields.push_back(line.substr(start, tab == std::string::npos ? std::string::npos
+                                                                        : tab - start));
+            if (tab == std::string::npos) {
+                break;
+            }
+            start = tab + 1;
+        }
+        if (fields.size() < 2) {
             continue;
         }
-        const size_t second = line.find('\t', first + 1);
-        if (second == std::string::npos) {
+        // TextStringManager.cpp:110: GetInt(NULL, true) != 1 skips the row, so a
+        // row whose flag column is not the number 1 never loads.
+        char* flagEnd = nullptr;
+        const long flag = std::strtol(fields[0].c_str(), &flagEnd, 10);
+        if (flagEnd == fields[0].c_str() || flag != 1) {
             continue;
         }
-        const std::string key = line.substr(first + 1, second - first - 1);
+        std::string key = fields[1];
+        // TextParser.cpp:48 SkipSpaces: the key never keeps leading spaces or the
+        // control bytes 1..16; its own trailing bytes are left alone.
+        key.erase(key.begin(), std::find_if(key.begin(), key.end(), [](unsigned char ch) {
+            return ch != ' ' && !(ch > 0 && ch <= 16);
+        }));
         if (key.empty()) {
             continue;
         }
-        std::string value = launcher::StripLineEndings(line.substr(second + 1));
-        value.erase(value.begin(), std::find_if(value.begin(), value.end(), [](unsigned char ch) { return ch != '\t'; }));
-        strings.Add(key, std::move(value));
+        // Column 0 means "no text of its own"; column N is field 1 + N, so a
+        // short row yields an empty value rather than borrowing a neighbour.
+        std::string value;
+        const size_t index = static_cast<size_t>(1 + column);
+        if (column > 0 && index < fields.size()) {
+            value = launcher::StripLineEndings(fields[index]);
+            // StripQuotes (TextStringManager.cpp:18): a quoted text loses one
+            // leading and one trailing quote, and an unterminated quote loses
+            // only the leading one.
+            if (!value.empty() && value.front() == '"') {
+                value.erase(value.begin());
+                if (!value.empty() && value.back() == '"') {
+                    value.pop_back();
+                }
+            }
+        }
+        // TextStringManager.cpp:145 inserts with insert(), so the first text of
+        // a key is the one that stays.
+        strings.AddIfAbsent(key, std::move(value));
     }
     return true;
 }

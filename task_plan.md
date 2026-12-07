@@ -267,3 +267,13 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T48.3 Document the Media.pk2 configuration and prove the launcher suite | accept: `python -X utf8 tools\re\verify_docs.py`
 - [x] T48.4 Deploy the launcher and refresh the recorded hash | accept: `python tools\re\verify_deploy.py`
 - [x] T48.5 Fix scaled 8bpp draws averaging palette indices and cover it | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+
+## Phase 50: P1 reference-launcher port (ESC, cancel, guards, type.txt, content-id)
+- [x] T50.1 Swallow Escape in the main dialog and every page that can hold focus | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T50.2 Make the exit button queue the download cancel and close on the 0x13FA ack | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T50.3 Refuse the division list once the client was launched | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T50.4 Add the DirectX gate, its download link and the Ready mutex | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T50.5 Read type.txt for the language column and the service name | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T50.6 Load the content-id text table before the divisions are named | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T50.7 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T50.8 Enforce the single-instance mutex gate the reference has at OnInitDialog | accept: `python tools\re\verify_deploy.py`

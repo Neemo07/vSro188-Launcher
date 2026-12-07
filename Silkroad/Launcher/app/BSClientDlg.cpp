@@ -64,14 +64,15 @@ constexpr const char* kLauncherMutexName = "Silkroad Online Launcher";
 
 // Every launcher message box formats the resolved UILM_MSG_* template with the
 // native sprintf arguments (sub_439000, sub_438540, sub_4379B0, sub_437B30).
-void ShowLauncherText(const char* key, const char* title, UINT flags, ...) {
+// Returns the MessageBox answer so the yes/no gates can branch on it.
+int ShowLauncherText(const char* key, const char* title, UINT flags, ...) {
     const std::string text = LauncherTextStrings().Resolve(key);
     char buffer[1024]{};
     va_list args;
     va_start(args, flags);
     std::vsnprintf(buffer, sizeof(buffer), text.c_str(), args);
     va_end(args);
-    ::MessageBoxA(nullptr, buffer, title, flags);
+    return ::MessageBoxA(nullptr, buffer, title, flags);
 }
 
 // sub_4359B0 loads UIC_STT_FONTNAME from the text table (UTF-8) and feeds it to
@@ -130,6 +131,10 @@ bool DirectXVersionOk() {
 } // namespace
 
 CBSClientDlg::~CBSClientDlg() {
+    if (m_readyMutex) {
+        CloseHandle(m_readyMutex);
+        m_readyMutex = nullptr;
+    }
     if (m_clientMutex) {
         CloseHandle(m_clientMutex);
         m_clientMutex = nullptr;
@@ -156,8 +161,29 @@ BOOL CBSClientDlg::OnInitDialog() {
     CDialog::OnInitDialog();
     s_instance = this;
 
+    // BSClientDlg.cpp:197-215 in the reference: the launcher refuses to start a
+    // second time. A running game holds "Silkroad Client" and a running launcher
+    // holds "Silkroad Online Launcher"; both names report the same text and the
+    // native path ends there. The reference closes the client handle immediately
+    // (it only probes the name) and keeps the launcher handle for the session.
     m_clientMutex = CreateMutexA(nullptr, FALSE, kClientMutexName);
+    const bool clientExists = ::GetLastError() == ERROR_ALREADY_EXISTS;
+    if (m_clientMutex != nullptr) {
+        CloseHandle(m_clientMutex);
+        m_clientMutex = nullptr;
+    }
+    if (clientExists) {
+        ::MessageBoxA(nullptr, "Silkroad is already executed!!", "Silkroad Online", MB_OK);
+        CloseLauncher();
+        return FALSE;
+    }
+
     m_launcherMutex = CreateMutexA(nullptr, FALSE, kLauncherMutexName);
+    if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+        ::MessageBoxA(nullptr, "Silkroad is already executed!!", "Silkroad Online", MB_OK);
+        CloseLauncher();
+        return FALSE;
+    }
 
     if (!m_files) {
         AfxMessageBox(_T("Failed To Initialize FileManager."), MB_ICONSTOP);
@@ -332,6 +358,15 @@ HCURSOR CBSClientDlg::OnQueryDragIcon() {
     return static_cast<HCURSOR>(GetIcon(FALSE));
 }
 
+BOOL CBSClientDlg::PreTranslateMessage(MSG* msg) {
+    // DialogUtil.cpp:5 swallows WM_KEYDOWN/VK_ESCAPE for the main dialog and the
+    // agreement, so Escape never reaches the default IDCANCEL handling.
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
+        return TRUE;
+    }
+    return CDialog::PreTranslateMessage(msg);
+}
+
 void CBSClientDlg::OnTimer(UINT_PTR eventId) {
     if (eventId == kLauncherTimer) {
         RefreshAssets();
@@ -397,8 +432,42 @@ void CBSClientDlg::OpenLink(uint16_t index) {
 }
 
 void CBSClientDlg::OnDivision() {
+    // sub_434A90 / BSClientDlg.cpp:981 in the reference: a saved division with
+    // the start button already gone means the client was launched, so the list
+    // must not open again.
+    if (m_divisionIndex < launcher::kNoDivision && !m_startButton.IsWindowVisible()) {
+        return;
+    }
     CDivisionWindow dlg(this);
     dlg.DoModal();
+}
+
+// sub_437730 / BSClientDlg.cpp:727: the DirectX gate runs when the version check
+// passed without a patch. A too-old runtime offers the download through
+// LINK_DIRECTX (index 4 of reflinkurl.txt) and a "no" closes the launcher; a
+// good one publishes the "Ready" mutex and reveals the start button.
+void CBSClientDlg::CheckDirectX() {
+    if (!DirectXVersionOk()) {
+        if (ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_DIRECTX", "Silkroad Online",
+                             MB_YESNO | MB_ICONHAND) != IDYES) {
+            CloseLauncher();
+            return;
+        }
+        OpenLink(4);
+        return;
+    }
+
+    m_readyMutex = ::CreateMutexA(nullptr, FALSE, "Ready");
+    if (m_readyMutex != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS) {
+        // The reference treats a second publish as fatal and exits on the spot;
+        // reporting it and closing keeps the same outcome without std::exit.
+        ::MessageBoxA(nullptr, "Critical Error!! Mutex already created!!", "Silkroad Online",
+                      MB_ICONHAND);
+        CloseLauncher();
+        return;
+    }
+    m_startButton.ShowWindow(SW_SHOW);
+    ::InvalidateRect(GetSafeHwnd(), nullptr, FALSE);
 }
 
 LRESULT CBSClientDlg::OnDivisionClosed(WPARAM, LPARAM) {
@@ -423,6 +492,16 @@ void CBSClientDlg::OnUpdate() {
 }
 
 void CBSClientDlg::OnExit() {
+    // sub_434A40: while a download is in flight the cancel request is queued and
+    // the exit waits for the acknowledgement, which arrives as 0x13FA in
+    // OnClientShutdown; running the teardown here instead would cut the transfer
+    // mid-file. The reference uses g_pClientNet->PostCancelDownload (0x402BA0);
+    // the project's equivalent internal abort request is 0x2F02.
+    if (m_patchState != 0 && m_clientNet.GetConnectingFlag() &&
+        m_clientNet.RequestCharacterList()) {
+        m_exitPending = true;
+        return;
+    }
     EndDialog(IDCANCEL);
 }
 
@@ -643,11 +722,7 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
         case 1:
             // sub_437730: the version check passed without a patch. DirectX
             // 9.0b+ shows the start button; anything older reports the error.
-            if (DirectXVersionOk()) {
-                m_startButton.ShowWindow(SW_SHOW);
-            } else {
-                ShowLauncherText("UILM_MSG_DETECTED_ABNORMAL_DIRECTX", "Silkroad Online", MB_ICONHAND);
-            }
+            CheckDirectX();
             break;
         case 2: {
             // sub_438540: state 1 before the download manager starts.
@@ -778,6 +853,15 @@ LRESULT CBSClientDlg::OnPatchFailed(WPARAM wParam, LPARAM) {
 }
 
 LRESULT CBSClientDlg::OnClientShutdown(WPARAM, LPARAM) {
+    // 0x13FA: the abort acknowledgement of sub_43E7B0. When the exit button
+    // queued a cancel, this is the point the launcher ends — the reference's
+    // OnDownloadCanceled runs ReleaseAll + Shutdown and the app quits there.
+    // Without a pending exit only the client state is released.
+    if (m_exitPending) {
+        m_exitPending = false;
+        EndDialog(IDCANCEL);
+        return 0;
+    }
     CloseClient();
     return 0;
 }
@@ -914,6 +998,19 @@ CRect CBSClientDlg::ButtonRect(int32_t id) const {
 bool CBSClientDlg::LoadServerConfig() {
     if (!m_files) {
         return false;
+    }
+    // BSClientDlg.cpp:409-423 in the reference: LoadDivisionInfo reads the
+    // content byte first and loads that client's text table, because the
+    // division captions are looked up in it (DIV01, DIV02, ...). The table has
+    // to be in place before the entries are named, so the content byte is
+    // peeked here and the real parse follows. A missing file leaves the table
+    // the app loaded at startup in place.
+    uint8_t contentType = 0;
+    if (launcher::PeekDivisionContentType(m_files, contentType)) {
+        const std::string textPath =
+            std::string("server_dep\\") + launcher::ClientContentName(contentType) +
+            "\\TextData\\textuisystem.txt";
+        LoadLauncherTextStrings(m_files, textPath);
     }
     if (!CDivisionManager::Instance().Load(m_files, "divisioninfo.txt")) {
         // sub_439170 fails first in sub_439AD0 and the launcher reports the

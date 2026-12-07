@@ -45,6 +45,23 @@ constexpr uint8_t kNoDivision = 0xFF;
 uint8_t ReadSavedDivision(const std::string& application);
 bool WriteSavedDivision(const std::string& application, uint8_t index);
 const char* DivisionApplicationName(uint8_t type);
+// BSClientDlg.cpp:409 in the reference: the division-info content byte names the
+// client directory under server_dep; type.txt plays no part in it.
+const char* ClientContentName(uint8_t type);
+
+// BSClientDlg.cpp:409 LoadDivisionInfo in the reference reads the content byte
+// first, loads that client's text table, and only then names the divisions from
+// it. The table therefore has to be in place before CDivisionManager::Load
+// resolves the DIV0N captions, so the type byte is read here on its own.
+bool PeekDivisionContentType(IFileManager* files, uint8_t& type);
+
+// LauncherConfig.h:24-42 in the reference. type.txt carries the launcher
+// language and the service name; the language selects the textuisystem column
+// and the service name keys the Joymax registry path.
+bool LoadServiceType(IFileManager* files);
+int LanguageIndex();
+// TextStringManager.cpp:38: the textuisystem.txt column of a language.
+int LanguageColumn(int language);
 
 // SV.T is a length-prefixed Blowfish blob keyed with "SILKROAD"; GATEPORT.TXT
 // is the ASCII gateway port (sub_439AD0).
@@ -85,6 +102,9 @@ public:
     virtual ~CTextStringManager() = default;
 
     void Add(std::string key, std::string text);
+    // TextStringManager.cpp:145: the reference inserts, so a repeated key keeps
+    // the text of its first row.
+    void AddIfAbsent(std::string key, std::string text);
     std::optional<std::string> Find(const std::string& key) const;
     std::string Resolve(const std::string& key) const;
     void Clear();
@@ -94,7 +114,9 @@ private:
 };
 
 CTextStringManager& LauncherTextStrings();
-bool LoadLauncherTextStrings(IFileManager* files);
+// TextStringManager.cpp:68 in the reference: loads <path> and keeps the text of
+// the launcher language (LauncherConfig.cpp:111) from its own column.
+bool LoadLauncherTextStrings(IFileManager* files, const std::string& path);
 
 struct SArticle {
     std::string title;

@@ -352,6 +352,13 @@ constexpr uint8_t kOpaqueBmp[] = {
     0x00, 0x00, 0x10, 0x20, 0x30, 0x00,
 };
 
+// LauncherConfig.cpp:89 in the reference: `Key = "Value"` lines, English in
+// Language and the TestIn game type in GameType.
+constexpr char kServiceType[] =
+    "Language = \"English\"\r\n"
+    "Country = \"Korea\"\r\n"
+    "GameType = \"Silkroad_TestIn\"\r\n";
+
 // Seeds a throwaway archive with an archived PNG skin and a BMP fallback, then
 // checks the resolution order: loose <root>\Launcher\<stem>.png, archived
 // Launcher\<stem>.png, then the native Launcher\<name> entry.
@@ -1356,6 +1363,126 @@ int CheckPalettedScaling() {
     return 0;
 }
 
+// TextStringManager.cpp:68 / LauncherConfig.cpp:89 in the reference: type.txt
+// picks the language column and the service name, and the table then keeps the
+// text of that column from the rows flagged 1, with quotes stripped and the
+// first text of a repeated key winning. The fixture is a UTF-16LE textuisystem
+// with two languages in columns 1..8, seeded into a throwaway archive the same
+// way a shipped Media.pk2 would carry it.
+int CheckServiceIdentity() {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_service_identity_selftest";
+    if (ec) {
+        std::printf("FAIL: temp directory unavailable (%s)\n", ec.message().c_str());
+        return 1;
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root, ec);
+    if (ec) {
+        std::printf("FAIL: cannot create %s (%s)\n", root.string().c_str(), ec.message().c_str());
+        return 2;
+    }
+    const auto fail = [&root, &ec](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        fs::remove_all(root, ec);
+        return code;
+    };
+
+    // Flag 1 keeps the row, flag 0 drops it; columns are tab separated, and the
+    // English text sits in column 7 (language 4), so a row carries eight text
+    // columns after the key. A key repeated must keep its first text, as
+    // insert() does in the reference.
+    const char* const table =
+        "1\tUIC_STT_FONTNAME\t\"\xED\x95\x9C\xEA\xB8\x80\"\t\t\t\t\t\t\"Malgun Gothic\"\t\r\n"
+        "1\tDIV01\t\"\xEC\x84\x9C\xEB\xB2\x84\x31\"\t\t\t\t\t\t\"Server 1\"\t\r\n"
+        "1\tDIV01\t\"\xEC\x84\x9C\xEB\xB2\x84\x39\"\t\t\t\t\t\t\"Server 9\"\t\r\n"
+        "0\tDIV02\t\"\xEC\x84\x9C\xEB\xB2\x84\x32\"\t\t\t\t\t\t\"Server 2\"\t\r\n"
+        "1\tUIC_QUOTED\t\"\xEC\x84\x9C\xEB\xB2\x84\x33\"\t\t\t\t\t\t\"one\" two\"\t\r\n"
+        "1\tUIC_SHORT\t\"\xEC\x84\x9C\xEB\xB2\x84\x34\"\t\t\t\t\t\t\"kept\"\t\r\n";
+    std::vector<uint8_t> bytes{0xFF, 0xFE};
+    for (const char* cursor = table; *cursor != '\0'; ++cursor) {
+        bytes.push_back(static_cast<uint8_t>(*cursor));
+        bytes.push_back(0);
+    }
+
+    IFileManager* writer = nullptr;
+    if (GFXDllCreateObject(1, &writer, gfx::fm::kDllVersion) != 0 || writer == nullptr) {
+        return fail(3, "cannot create a pk2 manager");
+    }
+    bool seeded = writer->CreateContainer((root / "Media.pk2").string().c_str(), "169841", 1) != 0;
+    const auto writeEntry = [writer](const char* name, const void* data, size_t size) {
+        const int32_t handle = writer->Create(name, 1u);
+        if (handle < 0) {
+            return false;
+        }
+        uint32_t written = 0;
+        const bool ok = writer->Write(handle, data, static_cast<uint32_t>(size), &written) == 1 &&
+                        written == static_cast<uint32_t>(size);
+        writer->Close(handle);
+        return ok;
+    };
+    seeded = seeded && writeEntry("type.txt", kServiceType, sizeof(kServiceType) - 1);
+    seeded = seeded && writeEntry("server_dep\\Silkroad\\TextData\\textuisystem.txt",
+                                  bytes.data(), bytes.size());
+    writer->CloseContainer();
+    GFXDllReleaseObject(writer);
+    if (!seeded) {
+        return fail(4, "cannot seed the throwaway archive");
+    }
+
+    IFileManager* reader = nullptr;
+    if (GFXDllCreateObject(1, &reader, gfx::fm::kDllVersion) != 0 || reader == nullptr ||
+        reader->OpenContainer((root / "Media.pk2").string().c_str(), "169841", 0) == 0) {
+        if (reader != nullptr) {
+            GFXDllReleaseObject(reader);
+        }
+        return fail(5, "cannot reopen the seeded archive");
+    }
+
+    if (!launcher::LoadServiceType(reader) || launcher::LanguageIndex() != 4) {
+        GFXDllReleaseObject(reader);
+        return fail(6, "type.txt did not set the English language index");
+    }
+    if (!LoadLauncherTextStrings(
+            reader, "server_dep\\Silkroad\\TextData\\textuisystem.txt")) {
+        GFXDllReleaseObject(reader);
+        return fail(7, "the UTF-16 textuisystem fixture did not load");
+    }
+    GFXDllReleaseObject(reader);
+    fs::remove_all(root, ec);
+
+    const auto& strings = LauncherTextStrings();
+    if (strings.Resolve("UIC_STT_FONTNAME") != "Malgun Gothic") {
+        std::printf("FAIL: column 7 of language 4 resolved to \"%s\"\n",
+                    strings.Resolve("UIC_STT_FONTNAME").c_str());
+        return 8;
+    }
+    if (strings.Resolve("DIV01") != "Server 1") {
+        std::printf("FAIL: a repeated key kept \"%s\" instead of its first text\n",
+                    strings.Resolve("DIV01").c_str());
+        return 9;
+    }
+    if (strings.Resolve("DIV02") != "DIV02") {
+        std::printf("FAIL: a row flagged 0 loaded as \"%s\"\n",
+                    strings.Resolve("DIV02").c_str());
+        return 10;
+    }
+    // StripQuotes drops a leading quote and only a trailing quote; the inner
+    // quote pair of "one" two" therefore loses just the outer leading one.
+    if (strings.Resolve("UIC_QUOTED") != "one\" two") {
+        std::printf("FAIL: quoted text stripped to \"%s\"\n",
+                    strings.Resolve("UIC_QUOTED").c_str());
+        return 11;
+    }
+    if (strings.Resolve("UIC_SHORT") != "kept") {
+        std::printf("FAIL: a short row resolved to \"%s\"\n",
+                    strings.Resolve("UIC_SHORT").c_str());
+        return 12;
+    }
+    return 0;
+}
+
 // Used by tools\re\verify_replacer_port.py: write the manifest the launcher
 // would leave after 0x13F8, with one root-level record per file argument. The
 // caller stages those files in <clientRoot>\TempPath first.
@@ -1454,6 +1581,9 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckPalettedScaling(); rc != 0) {
         return 100 + rc;
+    }
+    if (const int rc = CheckServiceIdentity(); rc != 0) {
+        return 110 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;

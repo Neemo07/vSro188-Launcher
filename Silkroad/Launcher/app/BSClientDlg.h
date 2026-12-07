@@ -43,6 +43,9 @@ protected:
     void DoDataExchange(CDataExchange* dx) override;
     BOOL OnInitDialog() override;
     BOOL OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) override;
+    // 0x4317E0: Escape is swallowed so the launcher only closes through the exit
+    // button (DialogUtil.cpp:5 in the reference).
+    BOOL PreTranslateMessage(MSG* msg) override;
     afx_msg int  OnCreate(LPCREATESTRUCT create);
     afx_msg void OnDestroy();
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
@@ -99,6 +102,9 @@ private:
     launcher::SLaunchFrameConfig LoadLaunchFrameConfig() const;
     CRect ButtonRect(int32_t id) const;
     void ConfigureButtons();
+    // BSClientDlg.cpp:727 CheckDirectX in the reference: the DirectX gate, its
+    // download link and the "Ready" mutex the client waits for.
+    void CheckDirectX();
 
     static CBSClientDlg* s_instance;
 
@@ -106,8 +112,14 @@ private:
     static constexpr UINT kLauncherTimerPeriodMs = 0x36EE80;
 
     IFileManager* m_files{nullptr};
+    // BSClientDlg.cpp:197 in the reference: the client mutex is only probed for
+    // ERROR_ALREADY_EXISTS and closed again; the launcher mutex is the one this
+    // process keeps for its lifetime.
     HANDLE        m_clientMutex{nullptr};
     HANDLE        m_launcherMutex{nullptr};
+    // BSClientDlg.cpp:759 in the reference: the "Ready" mutex tells the game
+    // client the launcher finished its checks; the handle stays open.
+    HANDLE        m_readyMutex{nullptr};
     CClientNet    m_clientNet;
     CProgress     m_progress;
     CDivisionInfoButton m_divisionButton;
@@ -139,5 +151,8 @@ private:
     launcher::SLaunchFrameConfig m_launchFrame;
     // sub_4359B0 reads +1392: 0 idle, 1 download init, 2 patching.
     uint8_t       m_patchState{0};
+    // Set by OnExit while the cancel request is in flight: the 0x13FA acknowledgement
+    // is what actually closes the dialog, as in the reference's OnDownloadCanceled.
+    bool          m_exitPending{false};
     std::unordered_map<std::string, std::vector<std::byte>> m_assetBytes;
 };

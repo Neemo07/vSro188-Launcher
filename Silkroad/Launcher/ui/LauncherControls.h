@@ -109,6 +109,7 @@ public:
     afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);
     afx_msg void OnPaint();
     afx_msg void OnTimer(UINT_PTR eventId);
+    BOOL PreTranslateMessage(MSG* msg) override;
 
 private:
     enum class Part : uint8_t { None, Up, Thumb, Down, TrackAbove, TrackBelow };

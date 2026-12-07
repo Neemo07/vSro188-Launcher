@@ -232,6 +232,15 @@ BOOL CAgreement::OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* ha
     return CDialog::OnCmdMsg(code, id, extra, handler);
 }
 
+BOOL CAgreement::PreTranslateMessage(MSG* msg) {
+    // Agreement.cpp:51 uses the same Escape swallow as the main dialog; the
+    // disagree button is the only way out.
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
+        return TRUE;
+    }
+    return CDialog::PreTranslateMessage(msg);
+}
+
 void CAgreement::OnAgreed() {
     m_agreed = true;
     OnOK();
@@ -284,6 +293,14 @@ BOOL CConfigWindow::OnInitDialog() {
 
 BOOL CConfigWindow::OnEraseBkgnd(CDC*) {
     return TRUE;
+}
+
+BOOL CConfigWindow::PreTranslateMessage(MSG* msg) {
+    // Escape is swallowed here too; the page closes through its OK button.
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
+        return TRUE;
+    }
+    return CDialog::PreTranslateMessage(msg);
 }
 
 void CConfigWindow::CreateControls() {
@@ -704,6 +721,15 @@ void CDivisionWindow::OnClose() {
     CommitSelection();
 }
 
+BOOL CDivisionWindow::PreTranslateMessage(MSG* msg) {
+    // The native division dialog shares the launcher's Escape swallow; the row
+    // click and the close button are the only ways out.
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
+        return TRUE;
+    }
+    return CDialog::PreTranslateMessage(msg);
+}
+
 void CDivisionWindow::OnDestroy() {
     KillTimer(kDivisionTimer);
     m_rows.clear();
@@ -912,6 +938,13 @@ bool CArticleWindow::LoadLaunchFramePicture(const std::string& path) {
     std::vector<std::byte> bytes;
     return launcher != nullptr && launcher->ReadMediaFile(path, bytes) && !bytes.empty() &&
            m_picture.LoadFromMemory(bytes.data(), bytes.size());
+}
+
+BOOL CArticleWindow::PreTranslateMessage(MSG* msg) {
+    if (msg->message == WM_KEYDOWN && msg->wParam == VK_ESCAPE) {
+        return TRUE;
+    }
+    return CDialog::PreTranslateMessage(msg);
 }
 
 BOOL CArticleWindow::OnInitDialog() {
