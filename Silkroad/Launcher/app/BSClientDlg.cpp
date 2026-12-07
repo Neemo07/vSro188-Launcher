@@ -717,7 +717,7 @@ LRESULT CBSClientDlg::OnGameMessage(WPARAM, LPARAM) {
     return 0;
 }
 
-LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
+LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM lParam) {
     switch (wParam) {
         case 1:
             // sub_437730: the version check passed without a patch. DirectX
@@ -729,6 +729,10 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
             m_patchState = 1;
             ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
             m_startButton.ShowWindow(SW_HIDE);
+            // Reference lParam is the new version; OnPatchResult passes it into
+            // CDownloadMgr::Start as the version the DNINF.dat record is keyed by
+            // (BSClientDlg.cpp:1032-1033, DownloadMgr.cpp:140-141).
+            m_patchVersion = static_cast<uint32_t>(lParam);
             if (m_downloadWindow == nullptr) {
                 m_downloadWindow = new CDownloadWindow(this);
                 if (!m_downloadWindow->Create(CDownloadWindow::IDD, this)) {
@@ -739,12 +743,15 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
             const std::string* gateway = m_clientNet.GetGatewayIpPtr();
             const std::list<DownloadPatchFile*>* files = m_clientNet.GetPatchFileList();
             const std::list<DownloadPatchFile*> noFiles;
+            // Begin fills m_receivedFiles with the files the record says already
+            // arrived, so the record written at teardown still lists them.
+            m_receivedFiles.clear();
             const int started = m_downloadWindow == nullptr
                                     ? -1
                                     : m_downloadWindow->Begin(
                                           gateway != nullptr ? *gateway : std::string(),
-                                          m_clientRoot,
-                                          files != nullptr ? *files : noFiles);
+                                          m_clientRoot, static_cast<uint32_t>(lParam), m_files,
+                                          files != nullptr ? *files : noFiles, m_receivedFiles);
             if (started != 0) {
                 char text[128]{};
                 std::snprintf(text, sizeof(text),
@@ -814,7 +821,25 @@ LRESULT CBSClientDlg::OnPatchFile(WPARAM, LPARAM lParam) {
     // sub_440380 files the completed entry into the download window's list.
     // This build builds Replace.pk from the announced patch list instead, so
     // the 0x13F6 caption is the only UI consumer of the current file.
-    static_cast<void>(lParam);
+    // The entry is also the resume record's payload: AddReceivedFile
+    // (DownloadMgr.cpp:182-194) stores the finished file with the write time it
+    // landed with, so a restarted launcher can skip it.
+    const auto* file = reinterpret_cast<const DownloadPatchFile*>(lParam);
+    if (file != nullptr) {
+        launcher::SPatchResumeEntry entry;
+        entry.fileId     = file->fileIndex;
+        entry.sizeBytes  = file->sizeBytes;
+        entry.packedFlag = file->packedFlag;
+        entry.dirPath    = file->dirPath;
+        entry.fileName   = file->fileName;
+        if (launcher::ReceivedFileTime(m_clientRoot, m_files, entry, entry.receivedTime)) {
+            m_receivedFiles.remove_if(
+                [&file](const launcher::SPatchResumeEntry& known) {
+                    return known.fileId == file->fileIndex;
+                });
+            m_receivedFiles.push_back(std::move(entry));
+        }
+    }
     return 0;
 }
 
@@ -1148,6 +1173,20 @@ bool CBSClientDlg::ConnectGateway() {
 // sub_4375F0: releases the launcher timers, child windows and engine.
 void CBSClientDlg::CloseClient() {
     KillTimer(kLauncherTimer);
+    // SaveInfo (DownloadMgr.cpp:275-279) runs at teardown and deletes the record
+    // once every announced file arrived; SaveResumeRecord deletes it for an
+    // empty list. A run that never saw a patch notification must leave an
+    // existing record alone — the reference's m_strInfoFile is still empty
+    // then, so DeleteInfoFile returns before touching the disk
+    // (DownloadMgr.cpp:241-246).
+    if (m_patchVersion != 0) {
+        if (m_restartOnExit) {
+            static_cast<void>(launcher::SaveResumeRecord(m_clientRoot, m_patchVersion, {}));
+        } else {
+            static_cast<void>(launcher::SaveResumeRecord(m_clientRoot, m_patchVersion,
+                                                         m_receivedFiles));
+        }
+    }
     m_pages[1] = nullptr;
     m_pages[2] = nullptr;
     m_pages[3] = nullptr;

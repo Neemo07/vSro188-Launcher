@@ -18,6 +18,8 @@ add_library(sro_launcher_app STATIC
     Dialogs.cpp
     Replacer.h
     Replacer.cpp
+    PatchResume.h
+    PatchResume.cpp
     BSClientDlg.h
     BSClientDlg.cpp
     _app_module.cpp

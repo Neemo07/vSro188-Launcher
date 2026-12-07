@@ -2,6 +2,7 @@
 // Blowfish schedule used by sub_446650 / sub_446BE0 and that the division
 // channels collapse into gateway candidates like sub_438330.
 #include "Managers.h"
+#include "PatchResume.h"
 
 #include "AssetBytes.h"
 #include "BlowFish.h"
@@ -34,6 +35,282 @@ std::vector<uint8_t> ReadAllBytes(const std::filesystem::path& path) {
     std::ifstream in(path, std::ios::binary);
     return std::vector<uint8_t>(std::istreambuf_iterator<char>(in),
                                 std::istreambuf_iterator<char>());
+}
+
+int CheckPatchResume() {
+    // DNINF.dat: u32 version, then byte 2 [u32 id][u32 size][byte packed]
+    // [name][localPath][path][8-byte FILETIME] per file, byte 3 to close.
+    launcher::SPatchResumeEntry first;
+    first.fileId     = 7;
+    first.sizeBytes  = 0x11223344;
+    first.packedFlag = 1;
+    first.fileName   = "sv.t";
+    first.dirPath    = "Media";
+    first.receivedTime.dwLowDateTime  = 0xAABBCCDDu;
+    first.receivedTime.dwHighDateTime = 0x01020304u;
+
+    launcher::SPatchResumeEntry second;
+    second.fileId     = 9;
+    second.sizeBytes  = 42;
+    second.packedFlag = 0;
+    second.fileName   = "option.txt";
+    second.dirPath    = ".";
+    second.receivedTime.dwLowDateTime  = 1;
+    second.receivedTime.dwHighDateTime = 2;
+
+    std::list<launcher::SPatchResumeEntry> written{first, second};
+    std::vector<uint8_t> body;
+    if (!launcher::BuildResumeRecord(3, written, body)) {
+        std::printf("FAIL: BuildResumeRecord rejected two entries\n");
+        return 1;
+    }
+    if (body.size() < 9 || body[0] != 3 || body[1] != 0 || body[2] != 0 || body[3] != 0) {
+        std::printf("FAIL: the record does not start with the u32 version\n");
+        return 2;
+    }
+    if (body.back() != launcher::kDownloadRecordEnd) {
+        std::printf("FAIL: the record does not end with the end marker\n");
+        return 3;
+    }
+
+    std::list<launcher::SPatchResumeEntry> readBack;
+    if (!launcher::ParseResumeRecord(body.data(), body.size(), 3, readBack)) {
+        std::printf("FAIL: ParseResumeRecord rejected a record it produced\n");
+        return 4;
+    }
+    if (readBack.size() != 2) {
+        std::printf("FAIL: expected two entries, got %zu\n", readBack.size());
+        return 5;
+    }
+    auto it = readBack.begin();
+    if (it->fileId != first.fileId || it->sizeBytes != first.sizeBytes ||
+        it->packedFlag != first.packedFlag || it->fileName != first.fileName ||
+        it->dirPath != first.dirPath ||
+        it->receivedTime.dwLowDateTime != first.receivedTime.dwLowDateTime ||
+        it->receivedTime.dwHighDateTime != first.receivedTime.dwHighDateTime) {
+        std::printf("FAIL: the first entry did not survive the round trip\n");
+        return 6;
+    }
+    ++it;
+    if (it->fileId != second.fileId || it->packedFlag != 0 || it->fileName != second.fileName ||
+        it->dirPath != ".") {
+        std::printf("FAIL: the second entry did not survive the round trip\n");
+        return 7;
+    }
+
+    // A record of another version must not be resumed.
+    std::list<launcher::SPatchResumeEntry> foreign;
+    if (launcher::ParseResumeRecord(body.data(), body.size(), 4, foreign) ||
+        !foreign.empty()) {
+        std::printf("FAIL: a foreign version was accepted\n");
+        return 8;
+    }
+    // A truncated record is rejected as a whole. The reference's LoadInfo never
+    // terminates on one (BUG(LD-109)).
+    std::list<launcher::SPatchResumeEntry> truncated;
+    if (launcher::ParseResumeRecord(body.data(), body.size() - 1, 3, truncated)) {
+        std::printf("FAIL: a record without its end marker was accepted\n");
+        return 9;
+    }
+    std::vector<uint8_t> cut(body.begin(), body.begin() + 8);
+    if (launcher::ParseResumeRecord(cut.data(), cut.size(), 3, truncated)) {
+        std::printf("FAIL: a record truncated inside the first entry was accepted\n");
+        return 10;
+    }
+    // A string whose stored length runs past the buffer must not be copied.
+    // Layout: 4 version, 1 type, 4 id, 4 size, 1 packed = 14, then the length.
+    std::vector<uint8_t> lying = body;
+    if (lying.size() < 18) {
+        std::printf("FAIL: the record is too short to probe the string length\n");
+        return 11;
+    }
+    lying[14] = 0xFF;
+    lying[15] = 0xFF;
+    if (launcher::ParseResumeRecord(lying.data(), lying.size(), 3, truncated)) {
+        std::printf("FAIL: an over-long string length was accepted\n");
+        return 11;
+    }
+    // An unknown record type rejects the file rather than being skipped.
+    std::vector<uint8_t> badType = body;
+    badType[4] = 9;
+    if (launcher::ParseResumeRecord(badType.data(), badType.size(), 3, truncated)) {
+        std::printf("FAIL: an unknown record type was accepted\n");
+        return 12;
+    }
+    // Nothing to save means no file, so the builder refuses an empty list.
+    std::vector<uint8_t> empty;
+    if (launcher::BuildResumeRecord(3, {}, empty) || !empty.empty()) {
+        std::printf("FAIL: an empty list produced a record\n");
+        return 13;
+    }
+
+    // The decision that actually skips a download: a loose file whose write time
+    // still equals the recorded one. Checked against a real file, because the
+    // mtime comes from the filesystem and not from anything the record carries.
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "sro_resume_test";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+    std::filesystem::create_directories(root / "TempPath", ec);
+    const std::filesystem::path staged = root / "TempPath" / "option.txt";
+    {
+        std::ofstream out(staged, std::ios::binary | std::ios::trunc);
+        out << "payload";
+    }
+    launcher::SPatchResumeEntry staged_entry;
+    staged_entry.fileId    = 11;
+    staged_entry.fileName  = "option.txt";
+    staged_entry.dirPath   = ".";
+    FILETIME actual{};
+    if (!launcher::ReceivedFileTime(root.string(), nullptr, staged_entry, actual)) {
+        std::printf("FAIL: the staged file's write time was not read\n");
+        std::filesystem::remove_all(root, ec);
+        return 14;
+    }
+    staged_entry.receivedTime = actual;
+    if (!launcher::ResumeEntryStillValid(root.string(), nullptr, staged_entry)) {
+        std::printf("FAIL: a file with the recorded write time was not resumed\n");
+        std::filesystem::remove_all(root, ec);
+        return 15;
+    }
+    // One tick either way must invalidate it, or a stale file is reused. Both
+    // halves are perturbed separately: a comparison that only checks one of them
+    // would still pass a same-low / different-high record.
+    launcher::SPatchResumeEntry changed = staged_entry;
+    ++changed.receivedTime.dwLowDateTime;
+    if (launcher::ResumeEntryStillValid(root.string(), nullptr, changed)) {
+        std::printf("FAIL: a differing low write-time half was resumed\n");
+        std::filesystem::remove_all(root, ec);
+        return 16;
+    }
+    launcher::SPatchResumeEntry highOnly = staged_entry;
+    ++highOnly.receivedTime.dwHighDateTime;
+    if (launcher::ResumeEntryStillValid(root.string(), nullptr, highOnly)) {
+        std::printf("FAIL: a differing high write-time half was resumed\n");
+        std::filesystem::remove_all(root, ec);
+        return 17;
+    }
+    // A file that is no longer on disk cannot be resumed.
+    std::filesystem::remove(staged, ec);
+    if (launcher::ResumeEntryStillValid(root.string(), nullptr, staged_entry)) {
+        std::printf("FAIL: a missing file was resumed\n");
+        std::filesystem::remove_all(root, ec);
+        return 18;
+    }
+    std::filesystem::remove_all(root, ec);
+
+    // A record must survive repeated interruptions: LoadInfo seeds m_mapFiles
+    // from the record, so the files skipped by a resumed run are written back
+    // alongside the ones it receives. Without that a second interruption loses
+    // the first run's progress.
+    const std::filesystem::path keep = std::filesystem::temp_directory_path() / "sro_resume_keep";
+    std::filesystem::remove_all(keep, ec);
+    std::filesystem::create_directories(keep / "TempPath", ec);
+    const std::filesystem::path kept = keep / "TempPath" / "sv.t";
+    {
+        std::ofstream out(kept, std::ios::binary | std::ios::trunc);
+        out << "resumed";
+    }
+    launcher::SPatchResumeEntry survivor;
+    survivor.fileId   = 21;
+    survivor.fileName = "sv.t";
+    survivor.dirPath  = ".";
+    FILETIME keptTime{};
+    if (!launcher::ReceivedFileTime(keep.string(), nullptr, survivor, keptTime)) {
+        std::printf("FAIL: the carried-over file's write time was not read\n");
+        std::filesystem::remove_all(keep, ec);
+        return 19;
+    }
+    survivor.receivedTime = keptTime;
+    if (!launcher::SaveResumeRecord(keep.string(), 5, {survivor})) {
+        std::printf("FAIL: the resumed entry could not be written back\n");
+        std::filesystem::remove_all(keep, ec);
+        return 20;
+    }
+    const std::list<launcher::SPatchResumeEntry> carried =
+        launcher::LoadResumeRecord(keep.string(), 5);
+    if (carried.size() != 1 || carried.front().fileId != survivor.fileId) {
+        std::printf("FAIL: the resumed entry was lost on the second write\n");
+        std::filesystem::remove_all(keep, ec);
+        return 21;
+    }
+    if (!launcher::ResumeEntryStillValid(keep.string(), nullptr, carried.front())) {
+        std::printf("FAIL: the carried-over entry no longer matches its file\n");
+        std::filesystem::remove_all(keep, ec);
+        return 22;
+    }
+    std::filesystem::remove_all(keep, ec);
+
+    std::printf("patch resume ok (record round trip, version key, truncation, mtime match)\n");
+    return 0;
+}
+
+int CheckPatchResumePlan() {
+    // DownloadMgr.cpp:145-149: RemoveReceived drops the files the record vouches
+    // for, then Start sums only what is left. Both halves are decided here, so a
+    // resumed file must neither be requested again nor counted toward the disk
+    // space the transfer needs.
+    std::list<launcher::SPatchResumePlanInput> announced{{1, 100}, {2, 250}, {3, 400}};
+
+    launcher::SPatchResumeEntry known;
+    known.fileId = 2;
+
+    std::list<launcher::SPatchResumeEntry> record{known};
+    const launcher::SPatchResumePlan plan =
+        launcher::PlanPatchResume(announced, record,
+                                  [](const launcher::SPatchResumeEntry&) { return true; });
+    if (plan.received.size() != 1 || plan.received.front().fileId != 2) {
+        std::printf("FAIL: the recorded file was not marked as received\n");
+        return 1;
+    }
+    if (plan.pendingBytes != 500) {
+        std::printf("FAIL: the pending total must exclude the resumed file, got %llu\n",
+                    static_cast<unsigned long long>(plan.pendingBytes));
+        return 2;
+    }
+
+    // A record entry whose file no longer matches must be downloaded again.
+    const launcher::SPatchResumePlan stale =
+        launcher::PlanPatchResume(announced, record,
+                                  [](const launcher::SPatchResumeEntry&) { return false; });
+    if (!stale.received.empty() || stale.pendingBytes != 750) {
+        std::printf("FAIL: a rejected record entry still reduced the pending total\n");
+        return 3;
+    }
+
+    // An id in the record that the server no longer announces must not shrink
+    // the total: only announced files can be resumed.
+    launcher::SPatchResumeEntry ghost;
+    ghost.fileId = 99;
+    const launcher::SPatchResumePlan extra =
+        launcher::PlanPatchResume(announced, {ghost},
+                                  [](const launcher::SPatchResumeEntry&) { return true; });
+    if (!extra.received.empty() || extra.pendingBytes != 750) {
+        std::printf("FAIL: an entry outside the announced list was resumed\n");
+        return 4;
+    }
+
+    // Nothing recorded: the whole list is pending, which is the normal path.
+    const launcher::SPatchResumePlan fresh =
+        launcher::PlanPatchResume(announced, {},
+                                  [](const launcher::SPatchResumeEntry&) { return true; });
+    if (!fresh.received.empty() || fresh.pendingBytes != 750) {
+        std::printf("FAIL: an empty record must leave every file pending\n");
+        return 5;
+    }
+
+    // Every file resumed must leave zero pending bytes, so the empty request
+    // list the transfer then builds is reported as a finished patch.
+    std::list<launcher::SPatchResumePlanInput> all{{7, 10}, {8, 20}};
+    const launcher::SPatchResumePlan complete =
+        launcher::PlanPatchResume(all, {{7, 0, 0, "", "", {}}, {8, 0, 0, "", "", {}}},
+                                  [](const launcher::SPatchResumeEntry&) { return true; });
+    if (complete.received.size() != 2 || complete.pendingBytes != 0) {
+        std::printf("FAIL: a fully resumed list must leave nothing to download\n");
+        return 6;
+    }
+
+    std::printf("patch resume plan ok (resume, stale, ghost, empty, complete)\n");
+    return 0;
 }
 
 int CheckDiskSpace() {
@@ -1653,6 +1930,12 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckDiskSpace(); rc != 0) {
         return 120 + rc;
+    }
+    if (const int rc = CheckPatchResume(); rc != 0) {
+        return 130 + rc;
+    }
+    if (const int rc = CheckPatchResumePlan(); rc != 0) {
+        return 140 + rc;
     }
     if (const int rc = CheckArticleCaptions(); rc != 0) {
         return 20 + rc;

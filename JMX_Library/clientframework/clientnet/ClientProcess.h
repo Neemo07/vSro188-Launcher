@@ -36,6 +36,10 @@ struct DownloadPatchFile {
     FILETIME lastWriteTime{};
     uint32_t receivedSize{0};
     char     fullDestPath[260]{};
+    // Set by the launcher when a resume record shows the file already arrived
+    // with the recorded write time, so 0x6004 is not sent for it again. The
+    // entry stays in the list because Replace.pk is built from it.
+    uint8_t  alreadyReceived{0};
 };
 
 // 0xA104 launcher article list. Each record carries a title, a body, the

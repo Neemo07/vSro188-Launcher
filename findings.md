@@ -2602,4 +2602,84 @@ reference's.
   per-entry `ping` and updates rows from `0xBD0`
   (`Dialogs.cpp:639-641, 772-782`). Equivalent for the one-gateway file.
 
+## Phase 54: config defaults, disk-space gate, download resume (2026-12-08)
+
+The three gaps Phase 53 left open are closed. Each row below is either ported as
+the reference does it or deliberately different with the reason next to it.
+
+### Config defaults (`silkcfg.dat`)
+
+| Reference behaviour | Project | Verdict |
+|---|---|---|
+| Constructor starts `m_byGraphic`/`m_byGraphic2` at 2 (`ConfigWindow.cpp:166,170`) | `SLauncherConfig` defaults both to 2 (`ConfigModel.h:16,26`) | Yes |
+| `Init`/`Refresh` write the defaults after a failed `Load` (`227-236`, `239-256`) | `OnInitDialog` saves after a failed load; `Reload` re-seeds `m_config = SLauncherConfig{}` before reading, then saves | Yes |
+| Format-2 tail carries the defaults (`graphic2 = 2`) | Tail is `{2,2,0,1,0,2,1}` (`ConfigModel.cpp:66`) | Yes |
+
+The live file agrees: 23 bytes, `... 00 02 01 01 04 02 01`, graphic2 `2`.
+`CheckLauncherConfig` locks the defaults and the re-seed; reverting
+`graphic{2}` to `{1}` fails with "SLauncherConfig defaults do not match the
+reference constructor".
+
+### Disk-space gate
+
+`CDownloadWindow::Begin` is the project's analogue of `CDownloadMgr::Start`, so
+the check sits there — before the download server is contacted, which is what
+makes the failure reach `OnPatchResult` case 2 and print
+`Download Manager Init Failed with [ error_code = (3)]` rather than the mid-transfer
+error path.
+
+| Reference behaviour | Project | Verdict |
+|---|---|---|
+| Refuse to start with `DOWNLOAD_START_NO_DISK` (3) when the volume is too small | `launcher::kDownloadStartNoDisk`, compare before `m_download.Start` | Yes |
+| Sum the files already received and compare that against free space (`CheckDiskSpace`, `403-418`) | Sum the files still pending | **Intentional difference** — the reference sums `m_mapFiles`, which `RemoveReceived` has just pruned, so `BUG(LD-106)` lets a resumed download pass a check it cannot satisfy. Summing the pending list is the check the reference intended. |
+| A failed `GetDiskFreeSpaceExA` counts as no space | `QueryFreeBytes` returns false, caller treats it as insufficient | Yes |
+
+`CheckDiskSpace` covers the empty list, the exact-fit boundary, one byte short,
+and a real volume query. Changing `>=` to `>` fails "an empty pending list must
+fit in zero free bytes".
+
+### Download resume (`TempPath\DNINF.dat`)
+
+New module `PatchResume.h/.cpp` owns the record; the flow is wired through
+`CDownloadWindow::Begin`, `BSClientDlg::OnPatchFile` and `CloseClient`.
+
+| Reference behaviour | Project | Verdict |
+|---|---|---|
+| Record of received files keyed by patch version (`LoadInfo`/`SaveInfo`, `250-306`) | `LoadResumeRecord`/`SaveResumeRecord`; a foreign version yields an empty list | Yes |
+| Layout: `u32` version, then `byte 2` + `u32` id + `u32` size + `byte` packed + three length-prefixed strings + 8-byte FILETIME per file, `byte 3` to close (`WriteFileInfo`, `0x43c540`) | Same, in the same field order — `szName`, `szLocalPath`, `szPath` | Yes. `szLocalPath` is written empty because the project derives the path from `dirPath` + `fileName`. |
+| Resume only when the on-disk write time equals the recorded one (`IsReceivedFileTime`, `332-338`) | `ResumeEntryStillValid`, both halves compared | Yes |
+| Drop resumed files from the patch list (`RemoveReceived`, `358-379`) | `DownloadPatchFile::alreadyReceived` set; the entry stays in the list and is skipped when requests are built (`ClientProcess.cpp:450`) | **Intentional difference** — `Replace.pk` is built from the whole list at `0x13F8`, so erasing an entry would drop it from the manifest. |
+| Nothing is written once every file arrived (`275-279`) | Empty list deletes the record | Yes |
+| Save the record at teardown (`Release`, `154-168`) | `CloseClient` writes it, skipped entirely when no patch notification was seen | Yes, with a guard: without `m_patchVersion != 0` a plain launcher exit would delete a valid record from an interrupted run. The reference is safe here only because its info path is still empty then, so `DeleteInfoFile` no-ops (`241-246`). |
+| A truncated record leaves `LoadInfo` looping (`BUG(LD-109)`) | `ParseResumeRecord` rejects a foreign version, a short body, a truncated string, a length past the buffer, an unknown record type and a missing end marker | **Intentional difference** — the reference's failure mode is an infinite loop; rejecting the file falls back to a full download. |
+
+Two details the reference does not spell out but the port needs:
+
+* **Resumed files must survive a second interruption.** `LoadInfo` seeds
+  `m_mapFiles` from the record before `SaveInfo` rewrites it, so the files a
+  resumed run skips stay in the record. `Begin` therefore returns the resumed
+  entries and the caller seeds `m_receivedFiles` with them. Without that, a
+  patch interrupted twice keeps only the second run's files.
+* **An all-resumed list is a finished patch, not a failure.** The request list is
+  empty when every announced file resumed, which the old code reported as
+  `0x13F9, 2` (patch failed). `ClientProcess.cpp` now reports `0x13F8` with the
+  target version in that case, so `Replace.pk` is written and the helper runs.
+
+`CheckPatchResume` and `CheckPatchResumePlan` cover the record round trip, the
+version key, four truncation shapes, the real-file mtime match (each write-time
+half separately), a missing file, and the plan's four cases (resume, stale,
+ghost id, complete). Four falsifications were run and each failed the expected
+check before being restored: the version compare, the end-marker guard, the
+high-half compare, and the pending-byte sum.
+
+**Not proven end to end.** The resume path is exercised against the record and
+the filesystem, not against an interrupted transfer from the real patch server.
+That needs a served version the client has not installed, which is the same
+server-side dependency blocking `T31.5` — the gateway advertises module-9
+version 3 and the version-2 rows would have to be removed and the services
+restarted. The manual check once that exists: start a patch, kill the launcher
+mid-transfer, relaunch, and confirm the second run requests only the missing
+files (the `0x6004` stream in the server log) and ends with `Replace.pk` written.
+
+
 

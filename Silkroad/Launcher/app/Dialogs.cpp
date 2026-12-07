@@ -849,7 +849,9 @@ void CDownloadWindow::CreateGauges() {
 // sub_440870: returns 0 when the download gauntlet started, otherwise the init
 // error code the launcher prints in "Download Manager Init Failed".
 int CDownloadWindow::Begin(const std::string& gatewayIp, const std::string& clientRoot,
-                           const std::list<DownloadPatchFile*>& pendingFiles) {
+                           uint32_t patchVersion, IFileManager* files,
+                           const std::list<DownloadPatchFile*>& pendingFiles,
+                           std::list<launcher::SPatchResumeEntry>& resumed) {
     m_download.Reset();
     m_gatewayIp = gatewayIp;
     m_fileCount = static_cast<uint32_t>(pendingFiles.size());
@@ -857,12 +859,49 @@ int CDownloadWindow::Begin(const std::string& gatewayIp, const std::string& clie
     m_overallPercent = 0;
     m_currentPercent = 0;
     m_complete = false;
+    resumed.clear();
+    // DownloadMgr.cpp:138-147: only a record of the version about to be
+    // installed may be resumed, and the record is consumed once it is read.
+    const std::list<launcher::SPatchResumeEntry> record =
+        launcher::LoadResumeRecord(clientRoot, patchVersion);
+    std::list<launcher::SPatchResumePlanInput> announced;
+    for (const DownloadPatchFile* file : pendingFiles) {
+        if (file != nullptr) {
+            announced.push_back({file->fileIndex, file->sizeBytes});
+        }
+    }
+    const launcher::SPatchResumePlan plan = launcher::PlanPatchResume(
+        announced, record,
+        [&clientRoot, files](const launcher::SPatchResumeEntry& entry) {
+            return launcher::ResumeEntryStillValid(clientRoot, files, entry);
+        });
+    for (DownloadPatchFile* file : pendingFiles) {
+        if (file == nullptr) {
+            continue;
+        }
+        const auto known = std::find_if(
+            plan.received.begin(), plan.received.end(),
+            [file](const launcher::SPatchResumeEntry& entry) {
+                return entry.fileId == file->fileIndex;
+            });
+        if (known == plan.received.end()) {
+            continue;
+        }
+        // RemoveReceived (DownloadMgr.cpp:358-379) drops the entry from the
+        // patch list; the list has to stay whole here because Replace.pk is
+        // built from it at 0x13F8, so the entry is flagged instead.
+        file->alreadyReceived = 1;
+        // Kept so the record written at teardown still lists it: the reference's
+        // LoadInfo puts every resumed file back into m_mapFiles before SaveInfo
+        // rewrites the record.
+        resumed.push_back(*known);
+    }
     // DownloadMgr.cpp:148-149: Start refuses to begin when the client volume
     // cannot hold the pending files, and OnPatchResult (BSClientDlg.cpp:1034-1038)
     // turns that code into the init-failed box without contacting the server.
     uint64_t freeBytes = 0;
     const bool queried = launcher::QueryFreeBytes(clientRoot, freeBytes);
-    if (!queried || !launcher::DiskSpaceCoversPending(freeBytes, pendingFiles)) {
+    if (!queried || freeBytes < plan.pendingBytes) {
         return launcher::kDownloadStartNoDisk;
     }
     if (!m_download.Start(nullptr, gatewayIp, std::string())) {

@@ -13,6 +13,7 @@
 #include "Dialogs.h"
 #include "LauncherControls.h"
 #include "Managers.h"
+#include "PatchResume.h"
 #include "Replacer.h"
 
 class CBSClientDlg : public CDialog {
@@ -145,6 +146,11 @@ private:
     uint16_t      m_gatePort{0};
     uint32_t      m_restartVersion{0};
     uint32_t      m_clientVersion{0};
+    // Set when the patch start notification names the version to install; the
+    // resume record is keyed by it.
+    uint32_t      m_patchVersion{0};
+    // The files this run finished, in the shape DNINF.dat stores them.
+    std::list<launcher::SPatchResumeEntry> m_receivedFiles;
     std::map<uint16_t, std::string> m_linkUrls;
     CDIB          m_sceneBackground;
     CDIB          m_patchOverlay;

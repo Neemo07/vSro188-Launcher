@@ -444,9 +444,33 @@ void CClientProcess::OnMsgServerIdentify(CMsg* msg, CMassiveMsg* massive) {
             r.expectedSize = pf->sizeBytes;
             r.flags        = static_cast<uint8_t>((pf->packedFlag ? 2u : 0u) | 1u);
             r.userEntry    = pf;
-            reqs.push_back(r);
+            // A resumed file is already on disk with the recorded write time
+            // (DownloadMgr.cpp:358-379 drops it from the reference's patch list).
+            // It is skipped instead, because Replace.pk is built from this list.
+            if (pf->alreadyReceived == 0) {
+                reqs.push_back(r);
+            }
         }
         if (reqs.empty()) {
+            // Either the server announced no files or every one of them is
+            // already on disk from an interrupted run of the same version. The
+            // second case is a finished patch: report it as such so the launcher
+            // writes Replace.pk and runs the helper, instead of showing the
+            // "patch failed" box the empty list otherwise produces.
+            if (!m_shared->patchFiles.empty() && m_patch) {
+                m_patch->active             = 0;
+                m_patch->totalFiles         = static_cast<uint32_t>(m_shared->patchFiles.size());
+                m_patch->completedFiles     = m_patch->totalFiles;
+                m_patch->overallPercent     = 100;
+                m_patch->currentFilePercent = 100;
+                if (engine) {
+                    engine->DestroySession(m_shared->activeSessionId, 1);
+                    engine->FlushOutbound();
+                }
+                m_shared->shuttingDown = true;
+                PostClientNotify(0x13F8u, 0, m_shared->patchTargetVersion);
+                return;
+            }
             PostClientNotify(0x13F9u, 2, 0);
         } else {
             const int32_t rc = m_shared->fileTransMgr.StartTransfers(m_shared->activeSessionId, reqs);

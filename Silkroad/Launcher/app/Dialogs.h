@@ -14,6 +14,7 @@
 #include "LaunchFrame.h"
 #include "LauncherControls.h"
 #include "Managers.h"
+#include "PatchResume.h"
 
 namespace launcher {
 class CWebView2Host;
@@ -146,9 +147,13 @@ public:
 
     // sub_440870: starts the transfer and shows the spec-2 progress strip.
     // Returns 0 on success, otherwise the CDownloadMgr::Start error code the
-    // caller prints in "Download Manager Init Failed".
-    int Begin(const std::string& gatewayIp, const std::string& clientRoot,
-              const std::list<DownloadPatchFile*>& pendingFiles);
+    // caller prints in "Download Manager Init Failed". `resumed` receives the
+    // record entries this run skipped, so the caller can write them back with
+    // the files it receives — LoadInfo seeds m_mapFiles the same way before
+    // SaveInfo rewrites the whole record (DownloadMgr.cpp:250-306).
+    int Begin(const std::string& gatewayIp, const std::string& clientRoot, uint32_t patchVersion,
+              IFileManager* files, const std::list<DownloadPatchFile*>& pendingFiles,
+              std::list<launcher::SPatchResumeEntry>& resumed);
     // sub_43E740 / 0x13F5: reveal both gauges and clear them.
     void Reset();
     // sub_43E750 / 0x13F6: overall gauge plus the file gauge and its caption.
