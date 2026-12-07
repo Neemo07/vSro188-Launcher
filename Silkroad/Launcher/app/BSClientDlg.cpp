@@ -738,11 +738,13 @@ LRESULT CBSClientDlg::OnClientNotify(WPARAM wParam, LPARAM) {
             }
             const std::string* gateway = m_clientNet.GetGatewayIpPtr();
             const std::list<DownloadPatchFile*>* files = m_clientNet.GetPatchFileList();
-            const uint32_t patchFiles = files != nullptr ? static_cast<uint32_t>(files->size()) : 0;
+            const std::list<DownloadPatchFile*> noFiles;
             const int started = m_downloadWindow == nullptr
                                     ? -1
                                     : m_downloadWindow->Begin(
-                                          gateway != nullptr ? *gateway : std::string(), patchFiles);
+                                          gateway != nullptr ? *gateway : std::string(),
+                                          m_clientRoot,
+                                          files != nullptr ? *files : noFiles);
             if (started != 0) {
                 char text[128]{};
                 std::snprintf(text, sizeof(text),

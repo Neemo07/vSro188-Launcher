@@ -36,6 +36,64 @@ std::vector<uint8_t> ReadAllBytes(const std::filesystem::path& path) {
                                 std::istreambuf_iterator<char>());
 }
 
+int CheckDiskSpace() {
+    // DownloadMgr.cpp:148 in the reference refuses to start when the free space
+    // does not cover the pending download. Its own CheckDiskSpace sums the files
+    // already received (BUG(LD-106)), so a resume passes it trivially; this sums
+    // the pending list instead.
+    std::list<DownloadPatchFile*> pending;
+    if (!launcher::DiskSpaceCoversPending(0, pending)) {
+        std::printf("FAIL: an empty pending list must fit in zero free bytes\n");
+        return 1;
+    }
+
+    DownloadPatchFile first{};
+    first.sizeBytes = 100;
+    DownloadPatchFile second{};
+    second.sizeBytes = 400;
+    pending.push_back(&first);
+    pending.push_back(&second);
+    pending.push_back(nullptr);  // the transfer loop skips null entries too
+
+    if (!launcher::DiskSpaceCoversPending(500, pending)) {
+        std::printf("FAIL: exactly enough free space must pass\n");
+        return 2;
+    }
+    if (launcher::DiskSpaceCoversPending(499, pending)) {
+        std::printf("FAIL: one byte short must fail\n");
+        return 3;
+    }
+
+    // The pending list is what is left to download, so a file already received
+    // no longer counts: dropping it must let a smaller amount of space pass.
+    std::list<DownloadPatchFile*> receivedOnly;
+    receivedOnly.push_back(&first);
+    if (!launcher::DiskSpaceCoversPending(100, receivedOnly)) {
+        std::printf("FAIL: the remaining file must fit in its own size\n");
+        return 4;
+    }
+    if (launcher::DiskSpaceCoversPending(99, receivedOnly)) {
+        std::printf("FAIL: the remaining file must not fit in less than its size\n");
+        return 5;
+    }
+
+    // A failed volume query is reported as no space, matching CheckDiskSpace
+    // returning FALSE when GetDiskFreeSpaceExA fails.
+    uint64_t freeBytes = 1;
+    if (launcher::QueryFreeBytes(std::string(), freeBytes) || freeBytes != 0) {
+        std::printf("FAIL: an empty client root must not report free space\n");
+        return 6;
+    }
+    const std::string here = std::filesystem::current_path().string();
+    if (!launcher::QueryFreeBytes(here, freeBytes) || freeBytes == 0) {
+        std::printf("FAIL: the working directory volume reported no free space\n");
+        return 7;
+    }
+
+    std::printf("disk space ok (pending sum, boundary, volume query)\n");
+    return 0;
+}
+
 int CheckGatewayCandidates() {
     SDivisionEntry entry;
     entry.name = "DIV01";
@@ -976,13 +1034,13 @@ int CheckLauncherConfig() {
     }
     if (loaded.format != 1 || loaded.width != 1024 || loaded.height != 768 ||
         loaded.graphic != 2 || loaded.brightness != 1 || loaded.changed != 1 ||
-        loaded.sound != 0 || loaded.language != 0 || loaded.graphic2 != 1 ||
+        loaded.sound != 0 || loaded.language != 0 || loaded.graphic2 != 2 ||
         loaded.graphic1Check != 1) {
         std::printf("FAIL: format-1 record decoded into the wrong fields\n");
         return cleanup(6);
     }
 
-    // Format 2 reads five tail bytes; +409/+410 keep their defaults (1, 1).
+    // Format 2 reads five tail bytes; +409/+410 keep their defaults (2, 1).
     const std::vector<uint8_t> format2{
         2, 0, 0, 0, 5, 0, 0, 0, 0, 4, 0, 0, 0, 3, 0, 0,
         0, 4, 3, 1, 0};
@@ -999,12 +1057,48 @@ int CheckLauncherConfig() {
     if (loaded.format != 2 || loaded.version != 5 || loaded.width != 1024 ||
         loaded.height != 768 || loaded.graphic != 0 || loaded.brightness != 4 ||
         loaded.changed != 3 || loaded.sound != 1 || loaded.language != 0 ||
-        loaded.graphic2 != 1 || loaded.graphic1Check != 1) {
+        loaded.graphic2 != 2 || loaded.graphic1Check != 1) {
         std::printf("FAIL: format-2 record decoded into the wrong fields\n");
         return cleanup(8);
     }
 
-    std::printf("launcher config ok (23-byte save, format 1 and 2 reads)\n");
+    // A file the codec rejects must be replaced with the constructor defaults,
+    // not left in place: ConfigWindow.cpp:227-236 (Init) and 241-256 (Refresh)
+    // both Save() after a failed Load(). The write is what the client reads.
+    {
+        const std::vector<uint8_t> garbage{0xAA, 0xBB, 0xCC, 0xDD, 0xEE};
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char*>(garbage.data()),
+                  static_cast<std::streamsize>(garbage.size()));
+    }
+    SLauncherConfig defaults;
+    if (LoadLauncherConfig(defaults)) {
+        std::printf("FAIL: a 5-byte record was accepted\n");
+        return cleanup(9);
+    }
+    // The reference's constructor values (ConfigWindow.cpp:162-171), with
+    // m_dwFileVersion 3 as the format.
+    if (defaults.format != 3 || defaults.version != 1 || defaults.width != 1024 ||
+        defaults.height != 768 || defaults.graphic != 2 || defaults.brightness != 2 ||
+        defaults.sound != 1 || defaults.language != 0 || defaults.graphic2 != 2 ||
+        defaults.graphic1Check != 1) {
+        std::printf("FAIL: SLauncherConfig defaults do not match the reference constructor\n");
+        return cleanup(10);
+    }
+    // Saving those defaults produces a readable format-3 record.
+    defaults.changed = 1;
+    if (!SaveLauncherConfig(defaults)) {
+        std::printf("FAIL: SaveLauncherConfig could not write the defaults\n");
+        return cleanup(11);
+    }
+    SLauncherConfig roundTrip{};
+    if (!LoadLauncherConfig(roundTrip) || roundTrip.Tail() != defaults.Tail() ||
+        roundTrip.width != 1024 || roundTrip.height != 768) {
+        std::printf("FAIL: the written defaults did not read back\n");
+        return cleanup(12);
+    }
+
+    std::printf("launcher config ok (23-byte save, format 1 and 2 reads, defaults)\n");
     return cleanup(0);
 }
 
@@ -1556,6 +1650,9 @@ int main(int argc, char** argv) {
 
     if (const int rc = CheckGatewayCandidates(); rc != 0) {
         return 10 + rc;
+    }
+    if (const int rc = CheckDiskSpace(); rc != 0) {
+        return 120 + rc;
     }
     if (const int rc = CheckArticleCaptions(); rc != 0) {
         return 20 + rc;

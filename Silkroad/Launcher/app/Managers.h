@@ -172,6 +172,23 @@ std::list<DivisionEntry> BuildGatewayCandidates(const SDivisionEntry& entry);
 // sub_44BEE0: headline caption "%d.%d %s" from the article month/day and title.
 std::string FormatArticleCaption(uint16_t month, uint16_t day, const std::string& title);
 
+// DownloadMgr.h:43-48 in the reference: the CDownloadMgr::Start result that
+// OnPatchResult prints verbatim in "Download Manager Init Failed ... (%d)".
+constexpr int kDownloadStartNoDisk = 3;
+
+// DownloadMgr.cpp:148 in the reference gates the transfer on the free space of
+// the client volume. Its own CheckDiskSpace (DownloadMgr.cpp:403-418) compares
+// that space against the files already received rather than the ones still
+// pending — BUG(LD-106): GetTotalSize walks m_mapFiles, which RemoveReceived
+// has just pruned — so a resumed download can never pass it. This sums what is
+// actually still to download.
+bool DiskSpaceCoversPending(uint64_t freeBytes, const std::list<DownloadPatchFile*>& pending);
+
+// Free bytes on the volume that holds clientRoot. False when the path is empty
+// or the volume cannot be queried; the reference's CheckDiskSpace treats the
+// failed query as no space as well.
+bool QueryFreeBytes(const std::string& clientRoot, uint64_t& outFreeBytes);
+
 } // namespace launcher
 
 class CDivisionManager {

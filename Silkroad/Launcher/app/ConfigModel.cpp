@@ -62,7 +62,8 @@ bool LoadLauncherConfig(SLauncherConfig& config) {
         uint32_t width = 0;
         uint32_t height = 0;
         // +409 and +410 keep their constructor defaults unless format == 3.
-        std::array<uint8_t, 7> tail{1, 2, 0, 1, 0, 1, 1};
+        // ConfigWindow.cpp:166,170 in the reference: graphic2 starts at 2.
+        std::array<uint8_t, 7> tail{2, 2, 0, 1, 0, 2, 1};
         ok = ReadExact(file, &version, sizeof(version)) &&
              ReadExact(file, &width, sizeof(width)) &&
              ReadExact(file, &height, sizeof(height)) &&

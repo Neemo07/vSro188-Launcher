@@ -573,6 +573,34 @@ std::list<DivisionEntry> BuildGatewayCandidates(const SDivisionEntry& entry) {
     return divisions;
 }
 
+bool DiskSpaceCoversPending(uint64_t freeBytes, const std::list<DownloadPatchFile*>& pending) {
+    // DownloadMgr.cpp:391-399 sums dwSize over the received map; the pending list
+    // is the equivalent total for files still to come.
+    uint64_t required = 0;
+    for (const DownloadPatchFile* file : pending) {
+        if (file != nullptr) {
+            required += file->sizeBytes;
+        }
+    }
+    return freeBytes >= required;
+}
+
+bool QueryFreeBytes(const std::string& clientRoot, uint64_t& outFreeBytes) {
+    outFreeBytes = 0;
+    if (clientRoot.empty()) {
+        return false;
+    }
+    // DownloadMgr.cpp:405-413 splits the drive off the client path and calls
+    // GetDiskFreeSpaceExA with it. The call takes any path on the volume, so the
+    // client root goes through unchanged and no _splitpath is needed.
+    ULARGE_INTEGER freeToCaller{};
+    if (!::GetDiskFreeSpaceExA(clientRoot.c_str(), &freeToCaller, nullptr, nullptr)) {
+        return false;
+    }
+    outFreeBytes = freeToCaller.QuadPart;
+    return true;
+}
+
 } // namespace launcher
 
 void CDownloadMgr::Cancel() {

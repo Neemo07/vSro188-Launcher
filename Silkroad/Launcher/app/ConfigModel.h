@@ -13,7 +13,7 @@ struct SLauncherConfig {
     uint32_t width{1024};
     uint32_t height{768};
     // +404: graphic-quality-1 combo index (0..4).
-    uint8_t graphic{1};
+    uint8_t graphic{2};
     // +405: brightness combo index (0..4).
     uint8_t brightness{2};
     // +406: dirty flag, always forced to 1 by sub_43D2E0.
@@ -23,7 +23,7 @@ struct SLauncherConfig {
     // +408: selected language id (only meaningful when four languages exist).
     uint8_t language{0};
     // +409: graphic-quality-2 combo index (0..4).
-    uint8_t graphic2{1};
+    uint8_t graphic2{2};
     // +410: graphic-quality-1 checkbox state (1 = checked, 2 = unchecked).
     uint8_t graphic1Check{1};
 

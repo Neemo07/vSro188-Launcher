@@ -283,7 +283,11 @@ BOOL CConfigWindow::OnInitDialog() {
     m_font.CreateFontA(12, 6, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 2, fontName.c_str());
 
     if (!LoadLauncherConfig(m_config)) {
+        // ConfigWindow.cpp:227-236 (Init): a failed read sets the dirty flag and
+        // writes the defaults, so the client finds a usable silkcfg.dat on a
+        // first run instead of whatever it had before.
         m_config.changed = 1;
+        SaveLauncherConfig(m_config);
     }
     CreateControls();
     DrawCachedBackground();
@@ -554,8 +558,14 @@ void CConfigWindow::OnDestroy() {
 }
 
 void CConfigWindow::Reload() {
+    // ConfigWindow.cpp:241-256 (Refresh): the working values are re-seeded from
+    // the constructor defaults before the read, and a failed read writes those
+    // defaults out instead of leaving whatever was there. Without the re-seed a
+    // corrupt silkcfg.dat would keep the previous values alive.
+    m_config = SLauncherConfig{};
     if (!LoadLauncherConfig(m_config)) {
         m_config.changed = 1;
+        SaveLauncherConfig(m_config);
     }
     SyncControls();
     DrawCachedBackground();
@@ -838,14 +848,23 @@ void CDownloadWindow::CreateGauges() {
 
 // sub_440870: returns 0 when the download gauntlet started, otherwise the init
 // error code the launcher prints in "Download Manager Init Failed".
-int CDownloadWindow::Begin(const std::string& gatewayIp, uint32_t fileCount) {
+int CDownloadWindow::Begin(const std::string& gatewayIp, const std::string& clientRoot,
+                           const std::list<DownloadPatchFile*>& pendingFiles) {
     m_download.Reset();
     m_gatewayIp = gatewayIp;
-    m_fileCount = fileCount;
+    m_fileCount = static_cast<uint32_t>(pendingFiles.size());
     m_currentFile.clear();
     m_overallPercent = 0;
     m_currentPercent = 0;
     m_complete = false;
+    // DownloadMgr.cpp:148-149: Start refuses to begin when the client volume
+    // cannot hold the pending files, and OnPatchResult (BSClientDlg.cpp:1034-1038)
+    // turns that code into the init-failed box without contacting the server.
+    uint64_t freeBytes = 0;
+    const bool queried = launcher::QueryFreeBytes(clientRoot, freeBytes);
+    if (!queried || !launcher::DiskSpaceCoversPending(freeBytes, pendingFiles)) {
+        return launcher::kDownloadStartNoDisk;
+    }
     if (!m_download.Start(nullptr, gatewayIp, std::string())) {
         return 1;
     }
