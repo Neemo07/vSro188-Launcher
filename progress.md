@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (218/218 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 22:50:51Z
+**Progress: [####################] 100% proven** (219/219 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 22:53:56Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -65,6 +65,7 @@
 | Phase 60: row 8 - the snapshot thread, the last reference row | 4 | 4 | 100% |
 | Phase 61: row 5's click path - reflection instead of the dead id 0 bind | 3 | 3 | 100% |
 | Phase 62: start-button diagnosis - client loader failure, not a launcher defect | 1 | 1 | 100% |
+| Phase 63: start button retest with the clean client | 1 | 1 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -420,3 +421,4 @@
 - [2026-12-08 22:49:04Z] DONE T61.3 Record the id 0 evidence, the reflection fix and the live Korea proof in findings.md | evidence: run
 - [2026-12-08 22:49:20Z] HANDOFF written
 - [2026-12-08 22:50:51Z] DONE T62.1 Record the vMaxKit.dll diagnosis and the evidence in findings.md | evidence: run
+- [2026-12-08 22:53:56Z] DONE T63.1 Record the clean-client retest (direct and through Start) in findings.md | evidence: run

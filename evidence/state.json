@@ -871,6 +871,10 @@
     "T62.1": {
       "proven": true,
       "line": "Record the vMaxKit.dll diagnosis and the evidence in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T63.1": {
+      "proven": true,
+      "line": "Record the clean-client retest (direct and through Start) in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

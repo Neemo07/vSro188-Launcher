@@ -343,3 +343,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 
 ## Phase 62: start-button diagnosis - client loader failure, not a launcher defect
 - [x] T62.1 Record the vMaxKit.dll diagnosis and the evidence in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 63: start button retest with the clean client
+- [x] T63.1 Record the clean-client retest (direct and through Start) in findings.md | accept: `python tools\re\verify_docs.py`

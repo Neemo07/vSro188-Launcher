@@ -3225,3 +3225,24 @@ with the right name would only move the failure to the first missing export.
 report an abnormal early exit. That is a deviation from the reference, which
 closes the handles immediately, so it is recorded as a decision for the user
 rather than folded in silently.
+
+## Phase 63: start button retest - the clean client starts
+
+The user replaced `sro_client.exe` in the client folder with the original build
+that does not import `vMaxKit.dll` (the dependents list no longer contains it;
+the copy preserved the size and timestamp). Retested the same day:
+
+- Direct launches (no arguments and launcher-style arguments) now load and stay
+  alive, showing the client's `BSLib Debug Module` window within a second,
+  where the injected build exited 0xC0000135 before any window.
+- Through the deployed launcher: a posted press on Start hid the button, the
+  launcher spawned `sro_client.exe` and ended its dialog as designed, and the
+  client process was alive with its window. The start path is proven.
+
+The client then stops at its own debug assertion (`Client.cpp:831`, and further
+assertions past it) - it is a debug build running without a live gateway
+session in this environment. That is client-internal behaviour past the
+launcher's handoff, not something the launcher port owns; the test process was
+exited and nothing was left running. No launcher code changed for this phase,
+and the early-exit reporting deviation floated in Phase 62 was not taken: the
+clean client made it moot.
