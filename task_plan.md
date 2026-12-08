@@ -326,3 +326,10 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T59.5 Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | accept: `python tools\re\verify_docs.py`
 
 - [x] T59.6 Correct the tool bar click path, the hover face and the dead image path, and reopen the hover timing | accept: `ctest --preset x64-debug --output-on-failure`
+
+
+## Phase 60: row 8 - the snapshot thread, the last reference row
+- [x] T60.1 Port the snapshot worker and KillOtherLaunchers, replacing the process-name scan | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T60.2 Prove the snapshot fixture on the release configuration as well | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T60.3 Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T60.4 Record row 8, its intentional differences and the access deviation in findings.md | accept: `python tools\re\verify_docs.py`

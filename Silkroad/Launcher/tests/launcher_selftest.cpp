@@ -4,6 +4,7 @@
 #include "Managers.h"
 #include "PatchResume.h"
 #include "Dialogs.h"
+#include "BSClientApp.h"
 
 #include "AssetBytes.h"
 #include "BlowFish.h"
@@ -27,6 +28,7 @@
 #include <fstream>
 #include <iterator>
 #include <list>
+#include <process.h>
 #include <string>
 #include <vector>
 
@@ -2286,6 +2288,73 @@ int CheckReviewWindow() {
     return 0;
 }
 
+// BSClientApp.cpp:147-201 (row 8): FindModule asks a worker thread for a module
+// snapshot of another process, so a wedged snapshot is abandoned after five
+// seconds instead of blocking the launcher, and the module's own file name is
+// compared - a renamed copy of the launcher is still recognised. This fixture
+// drives the real worker on the global app object against this process: its own
+// module is found, a module it does not have is not, and an invalid pid reads
+// as not found. KillOtherLaunchers itself is not called, because it would
+// terminate a real launcher on this machine.
+int CheckSnapshotThread() {
+    const auto fail = [](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        return code;
+    };
+
+    SSnapshotThread& snapshot = theApp.m_snapshot;
+    // Unnamed events: the named pair is global, and a running launcher on this
+    // machine already owns it.
+    snapshot.request = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    snapshot.acknowledge = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    if (snapshot.request == nullptr || snapshot.acknowledge == nullptr) {
+        return fail(1, "cannot create the snapshot rendezvous events");
+    }
+    snapshot.thread =
+        reinterpret_cast<HANDLE>(_beginthread(&CBSClientApp::SnapshotThreadProc, 0, &snapshot));
+    if (snapshot.thread == nullptr) {
+        CloseHandle(snapshot.request);
+        CloseHandle(snapshot.acknowledge);
+        return fail(2, "cannot start the snapshot worker");
+    }
+    const auto stopWorker = [&snapshot]() {
+        snapshot.stop = true;
+        SetEvent(snapshot.request);
+        const DWORD waited = WaitForSingleObject(snapshot.thread, 5000);
+        CloseHandle(snapshot.thread);
+        CloseHandle(snapshot.request);
+        CloseHandle(snapshot.acknowledge);
+        snapshot.thread = nullptr;
+        snapshot.request = nullptr;
+        snapshot.acknowledge = nullptr;
+        return waited == WAIT_OBJECT_0;
+    };
+
+    char modulePath[MAX_PATH]{};
+    GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+    const char* slash = std::strrchr(modulePath, '\\');
+    const char* ownModule = slash != nullptr ? slash + 1 : modulePath;
+    const DWORD self = GetCurrentProcessId();
+
+    if (theApp.FindModule(self, ownModule) != 1) {
+        stopWorker();
+        return fail(3, "this process must report its own module");
+    }
+    if (theApp.FindModule(self, "sro_module_that_is_not_loaded.exe") != 0) {
+        stopWorker();
+        return fail(4, "a module this process does not have must read as not found");
+    }
+    // No such process: the snapshot cannot be taken, which reads as 0.
+    if (theApp.FindModule(0x3FFFFFFF, ownModule) != 0) {
+        stopWorker();
+        return fail(5, "an invalid pid must read as not found");
+    }
+    if (!stopWorker()) {
+        return fail(6, "the snapshot worker must stop when asked");
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
         return RunReplacerStub(argc, argv);
@@ -2386,6 +2455,9 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckReviewWindow(); rc != 0) {
         return 190 + rc;
+    }
+    if (const int rc = CheckSnapshotThread(); rc != 0) {
+        return 200 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;

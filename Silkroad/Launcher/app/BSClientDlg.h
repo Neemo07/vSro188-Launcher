@@ -112,7 +112,6 @@ private:
     void ApplyPatchResume(uint32_t version);
     void ShowLauncherError(const char* key);
     void OpenLink(uint16_t index);
-    bool DetectOtherClient();
     bool LaunchClient(uint32_t& lastError);
     bool LoadDib(CDIB& target, const char* name) const;
     bool LoadBackground(CDIB& target) const;

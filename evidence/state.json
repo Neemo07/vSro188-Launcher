@@ -839,6 +839,22 @@
     "T59.6": {
       "proven": true,
       "line": "Correct the tool bar click path, the hover face and the dead image path, and reopen the hover timing | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T60.1": {
+      "proven": true,
+      "line": "Port the snapshot worker and KillOtherLaunchers, replacing the process-name scan | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T60.2": {
+      "proven": true,
+      "line": "Prove the snapshot fixture on the release configuration as well | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T60.3": {
+      "proven": true,
+      "line": "Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T60.4": {
+      "proven": true,
+      "line": "Record row 8, its intentional differences and the access deviation in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

@@ -11,6 +11,8 @@
 
 #include "StdAfx.h"
 
+#include "BSClientApp.h"
+
 #include "BSClientDlg.h"
 #include "Dialogs.h"
 #include "Managers.h"
@@ -23,6 +25,7 @@
 #include <ctime>
 #include <filesystem>
 #include <memory>
+#include <process.h>
 #include <string>
 
 namespace {
@@ -32,123 +35,243 @@ constexpr int32_t kApiVersion = gfx::fm::kDllVersion;
 constexpr const char* kMediaContainer = "Media.pk2";
 constexpr const char* kMediaPassword = "169841";
 
+// BSClientApp.cpp:152: five seconds is the reference's own budget for a module
+// snapshot of another process.
+constexpr DWORD kSnapshotTimeoutMs = 5000;
+// BSClientApp.cpp:213: the module the reference looks for. It is compared
+// against each module's own file name, not against the process name, so a copy
+// of the launcher renamed on disk is still recognised.
+constexpr const char* kOtherClientModule = "Silkroad.exe";
+
 } // namespace
 
-class CBSClientApp : public CWinApp {
-public:
-    CBSClientApp() noexcept = default;
-    ~CBSClientApp() override = default;
+CBSClientApp theApp;
 
-    BOOL InitInstance() override {
-        AfxEnableControlContainer();
-        std::srand(static_cast<unsigned>(std::time(nullptr)));
+// BSClientApp.cpp:193-199: wait for a request, snapshot the announced process,
+// acknowledge, repeat, and leave once stop is set. The stop flag is what lets
+// KillOtherLaunchers end the worker instead of terminating it.
+void __cdecl CBSClientApp::SnapshotThreadProc(void* argument) {
+    auto* snapshot = static_cast<SSnapshotThread*>(argument);
+    WaitForSingleObject(snapshot->request, INFINITE);
+    while (!snapshot->stop) {
+        snapshot->snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, snapshot->processId);
+        SetEvent(snapshot->acknowledge);
+        WaitForSingleObject(snapshot->request, INFINITE);
+    }
+}
 
-        WSADATA wsa{};
-        const int wsaResult = WSAStartup(MAKEWORD(2, 2), &wsa);
-        if (wsaResult != 0) {
-            char message[256]{};
-            std::snprintf(message, sizeof(message),
-                          "Initializing Network Library failed..[ error_code(%d) ] \n"
-                          " Now Silkroad Online Launcher is closing..", wsaResult);
-            MessageBoxA(nullptr, message, "Silkroad Online", MB_ICONSTOP);
+BOOL CBSClientApp::InitInstance() {
+    AfxEnableControlContainer();
+    std::srand(static_cast<unsigned>(std::time(nullptr)));
+
+    WSADATA wsa{};
+    const int wsaResult = WSAStartup(MAKEWORD(2, 2), &wsa);
+    if (wsaResult != 0) {
+        char message[256]{};
+        std::snprintf(message, sizeof(message),
+                      "Initializing Network Library failed..[ error_code(%d) ] \n"
+                      " Now Silkroad Online Launcher is closing..", wsaResult);
+        MessageBoxA(nullptr, message, "Silkroad Online", MB_ICONSTOP);
+        return FALSE;
+    }
+
+    // BSClientApp.cpp:50-51: the worker's rendezvous. The names are global kernel
+    // objects, so they are kept verbatim.
+    m_snapshot.request = CreateEventA(nullptr, FALSE, FALSE, "SnapShot_Req");
+    m_snapshot.acknowledge = CreateEventA(nullptr, FALSE, FALSE, "SnapShot_Ack");
+
+    if (!LoadFileManager()) {
+        return FALSE;
+    }
+    // LauncherConfig.cpp:89 in the reference runs before any text is shown:
+    // type.txt decides the language column and the service identity.
+    launcher::LoadServiceType(m_fileManager);
+    LoadLauncherTextStrings(m_fileManager, "server_dep\\Silkroad\\TextData\\textuisystem.txt");
+
+    // BSClientApp.cpp:57-65 in the reference: the Taiwan service runs the
+    // agreement gate before the launcher window exists and aborts the run
+    // unless it ends accepted. The dialog itself opens Media.pk2 through the
+    // manager it is handed, so no container is released here.
+    if (launcher::RequiresAgreementGate(launcher::ServiceType(),
+                                        launcher::ServiceTypeConfigured())) {
+        CAgreement agreement(nullptr, m_fileManager);
+        if (agreement.DoModal() != IDOK) {
             return FALSE;
         }
+    }
 
-        m_snapshotReq = CreateEventA(nullptr, FALSE, FALSE, "SnapShot_Req");
-        m_snapshotAck = CreateEventA(nullptr, FALSE, FALSE, "SnapShot_Ack");
+    auto* dlg = new CBSClientDlg();
+    m_pMainWnd = dlg;
+    dlg->SetFiles(m_fileManager);
 
-        if (!LoadFileManager()) {
-            return FALSE;
+    const INT_PTR result = dlg->DoModal();
+    delete dlg;
+    m_pMainWnd = nullptr;
+    return result == IDOK ? TRUE : FALSE;
+}
+
+int CBSClientApp::ExitInstance() {
+    if (m_fileManager) {
+        GFXDllReleaseObject(m_fileManager);
+        m_fileManager = nullptr;
+    }
+    if (m_fileManagerDll) {
+        FreeLibrary(m_fileManagerDll);
+        m_fileManagerDll = nullptr;
+    }
+    if (m_snapshot.request) {
+        CloseHandle(m_snapshot.request);
+        m_snapshot.request = nullptr;
+    }
+    if (m_snapshot.acknowledge) {
+        CloseHandle(m_snapshot.acknowledge);
+        m_snapshot.acknowledge = nullptr;
+    }
+    WSACleanup();
+    return CWinApp::ExitInstance();
+}
+
+// BSClientApp.cpp:147-188: announce the process, wait up to five seconds for the
+// worker's snapshot, then walk that snapshot's modules comparing each one's file
+// name. A snapshot that could not be taken (INVALID_HANDLE_VALUE, e.g. a process
+// this bitness cannot enumerate) reads as "no such module", which is the
+// reference's 0.
+char CBSClientApp::FindModule(DWORD processId, const char* moduleName) {
+    m_snapshot.snapshot = nullptr;
+    m_snapshot.processId = processId;
+    SetEvent(m_snapshot.request);
+    WaitForSingleObject(m_snapshot.acknowledge, kSnapshotTimeoutMs);
+
+    const HANDLE handle = m_snapshot.snapshot;
+    if (handle == nullptr) {
+        return -1;
+    }
+    if (handle == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+
+    MODULEENTRY32 entry{};
+    entry.dwSize = sizeof(entry);
+    if (!Module32First(handle, &entry)) {
+        CloseHandle(handle);
+        return 0;
+    }
+    char found = 0;
+    do {
+        // BSClientApp.cpp:174-182 compares the module's own file name and
+        // extension, built with _makepath_s, not its full path.
+        const char* base = std::strrchr(entry.szExePath, '\\');
+        const char* fileName = base != nullptr ? base + 1 : entry.szExePath;
+        if (_stricmp(moduleName, fileName) == 0) {
+            found = 1;
+            break;
         }
-        // LauncherConfig.cpp:89 in the reference runs before any text is shown:
-        // type.txt decides the language column and the service identity.
-        launcher::LoadServiceType(m_fileManager);
-        LoadLauncherTextStrings(m_fileManager, "server_dep\\Silkroad\\TextData\\textuisystem.txt");
+    } while (Module32Next(handle, &entry));
 
-        // BSClientApp.cpp:57-65 in the reference: the Taiwan service runs the
-        // agreement gate before the launcher window exists and aborts the run
-        // unless it ends accepted. The dialog itself opens Media.pk2 through the
-        // manager it is handed, so no container is released here.
-        if (launcher::RequiresAgreementGate(launcher::ServiceType(),
-                                            launcher::ServiceTypeConfigured())) {
-            CAgreement agreement(nullptr, m_fileManager);
-            if (agreement.DoModal() != IDOK) {
-                return FALSE;
+    CloseHandle(handle);
+    return found;
+}
+
+// BSClientApp.cpp:204-253: every other process is asked for a Silkroad.exe
+// module; the ones that have it are terminated with their own exit code. The
+// worker is then stopped through its flag rather than terminated, and the two
+// events are closed.
+bool CBSClientApp::KillOtherLaunchers() {
+    m_snapshot.thread = reinterpret_cast<HANDLE>(
+        _beginthread(SnapshotThreadProc, 0, &m_snapshot));
+
+    const HANDLE handle = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (handle == INVALID_HANDLE_VALUE) {
+        // No process list means no verdict about other launchers. Stop the worker
+        // and report the failure the way a timed-out query would.
+        m_snapshot.stop = true;
+        SetEvent(m_snapshot.request);
+        WaitForSingleObject(m_snapshot.thread, kSnapshotTimeoutMs);
+        CloseHandle(m_snapshot.request);
+        CloseHandle(m_snapshot.acknowledge);
+        m_snapshot.request = nullptr;
+        m_snapshot.acknowledge = nullptr;
+        return false;
+    }
+
+    PROCESSENTRY32 entry{};
+    entry.dwSize = sizeof(entry);
+    const DWORD self = GetCurrentProcessId();
+    bool result = true;
+
+    bool first = true;
+    while (first ? Process32First(handle, &entry) != FALSE
+                 : Process32Next(handle, &entry) != FALSE) {
+        first = false;
+        if (entry.th32ProcessID == self || entry.th32ProcessID == 0) {
+            continue;
+        }
+        const char found = FindModule(entry.th32ProcessID, kOtherClientModule);
+        if (found == -1) {
+            result = false;
+            break;
+        }
+        if (found == 1) {
+            HANDLE process = OpenProcess(PROCESS_ALL_ACCESS, FALSE, entry.th32ProcessID);
+            if (process != nullptr) {
+                DWORD exitCode = 0;
+                GetExitCodeProcess(process, &exitCode);
+                // BUG(LD-062): only this last result survives; an earlier failure
+                // is forgotten. Kept as the reference behaves.
+                result = TerminateProcess(process, exitCode) != FALSE;
+                CloseHandle(process);
             }
         }
-
-        auto* dlg = new CBSClientDlg();
-        m_pMainWnd = dlg;
-        dlg->SetFiles(m_fileManager);
-
-        const INT_PTR result = dlg->DoModal();
-        delete dlg;
-        m_pMainWnd = nullptr;
-        return result == IDOK ? TRUE : FALSE;
     }
+    CloseHandle(handle);
 
-    int ExitInstance() override {
-        if (m_fileManager) {
-            GFXDllReleaseObject(m_fileManager);
-            m_fileManager = nullptr;
-        }
-        if (m_fileManagerDll) {
-            FreeLibrary(m_fileManagerDll);
-            m_fileManagerDll = nullptr;
-        }
-        if (m_snapshotReq) {
-            CloseHandle(m_snapshotReq);
-            m_snapshotReq = nullptr;
-        }
-        if (m_snapshotAck) {
-            CloseHandle(m_snapshotAck);
-            m_snapshotAck = nullptr;
-        }
-        WSACleanup();
-        return CWinApp::ExitInstance();
+    if (result) {
+        m_snapshot.stop = true;
+        SetEvent(m_snapshot.request);
+        WaitForSingleObject(m_snapshot.thread, kSnapshotTimeoutMs);
+    } else {
+        // BSClientApp.cpp:248: a worker that is still waiting cannot be asked to
+        // leave, so the reference terminates the thread outright.
+        TerminateThread(m_snapshot.thread, 0);
     }
+    CloseHandle(m_snapshot.request);
+    CloseHandle(m_snapshot.acknowledge);
+    m_snapshot.request = nullptr;
+    m_snapshot.acknowledge = nullptr;
+    return result;
+}
 
-protected:
-    BOOL OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) override {
-        return CWinApp::OnCmdMsg(code, id, extra, handler);
+BOOL CBSClientApp::OnCmdMsg(UINT code, int id, void* extra, AFX_CMDHANDLERINFO* handler) {
+    return CWinApp::OnCmdMsg(code, id, extra, handler);
+}
+
+bool CBSClientApp::LoadFileManager() {
+    char modulePath[MAX_PATH]{};
+    GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
+    std::filesystem::path base = std::filesystem::path(modulePath).parent_path();
+    const std::string dllPath = (base / "GFXFileManager.dll").string();
+    const std::string containerPath = (base / kMediaContainer).string();
+
+    m_fileManagerDll = LoadLibraryA(dllPath.c_str());
+    if (!m_fileManagerDll) {
+        MessageBoxA(nullptr,
+                    " Couldn't find FileManager.dll \n Now Silkroad Online Launcher is closing..",
+                    "Silkroad Online", MB_ICONSTOP);
+        return false;
     }
-
-private:
-    bool LoadFileManager() {
-        char modulePath[MAX_PATH]{};
-        GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
-        std::filesystem::path base = std::filesystem::path(modulePath).parent_path();
-        const std::string dllPath = (base / "GFXFileManager.dll").string();
-        const std::string containerPath = (base / kMediaContainer).string();
-
-        m_fileManagerDll = LoadLibraryA(dllPath.c_str());
-        if (!m_fileManagerDll) {
-            MessageBoxA(nullptr,
-                        " Couldn't find FileManager.dll \n Now Silkroad Online Launcher is closing..",
-                        "Silkroad Online", MB_ICONSTOP);
-            return false;
-        }
-        using CreateFn = int32_t(GFX_FM_CALL*)(int32_t, IFileManager**, int32_t);
-        auto* create = reinterpret_cast<CreateFn>(GetProcAddress(m_fileManagerDll, "GFXDllCreateObject"));
-        if (!create || create(kPackedMode, &m_fileManager, kApiVersion) != 0 || !m_fileManager) {
-            MessageBoxA(nullptr,
-                        " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
-                        "Silkroad Online", MB_ICONSTOP);
-            return false;
-        }
-        if (m_fileManager->OpenContainer(containerPath.c_str(), kMediaPassword, 0) == 0) {
-            MessageBoxA(nullptr,
-                        " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
-                        "Silkroad Online", MB_ICONSTOP);
-            return false;
-        }
-        return true;
+    using CreateFn = int32_t(GFX_FM_CALL*)(int32_t, IFileManager**, int32_t);
+    auto* create = reinterpret_cast<CreateFn>(GetProcAddress(m_fileManagerDll, "GFXDllCreateObject"));
+    if (!create || create(kPackedMode, &m_fileManager, kApiVersion) != 0 || !m_fileManager) {
+        MessageBoxA(nullptr,
+                    " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
+                    "Silkroad Online", MB_ICONSTOP);
+        return false;
     }
-
-    HMODULE      m_fileManagerDll{nullptr};
-    IFileManager* m_fileManager{nullptr};
-    HANDLE       m_snapshotReq{nullptr};
-    HANDLE       m_snapshotAck{nullptr};
-};
-
-CBSClientApp theApp;
+    if (m_fileManager->OpenContainer(containerPath.c_str(), kMediaPassword, 0) == 0) {
+        MessageBoxA(nullptr,
+                    " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
+                    "Silkroad Online", MB_ICONSTOP);
+        return false;
+    }
+    return true;
+}

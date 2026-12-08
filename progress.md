@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (210/210 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 21:14:16Z
+**Progress: [####################] 100% proven** (214/214 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 22:34:12Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -62,6 +62,7 @@
 | Phase 57: the Taiwan agreement gate port (row 3) | 4 | 4 | 100% |
 | Phase 58: the Korea home page chooser (row 6) | 3 | 3 | 100% |
 | Phase 59: rows 4, 5 and 7 - the last three reference branches | 6 | 6 | 100% |
+| Phase 60: row 8 - the snapshot thread, the last reference row | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -408,3 +409,7 @@
 - [2026-12-08 20:43:00Z] DONE T59.4 Prove both configurations build without warnings and the suite passes | evidence: run
 - [2026-12-08 20:43:43Z] DONE T59.5 Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | evidence: run
 - [2026-12-08 21:14:15Z] DONE T59.6 Correct the tool bar click path, the hover face and the dead image path, and reopen the hover timing | evidence: run
+- [2026-12-08 22:34:07Z] DONE T60.1 Port the snapshot worker and KillOtherLaunchers, replacing the process-name scan | evidence: run
+- [2026-12-08 22:34:08Z] DONE T60.2 Prove the snapshot fixture on the release configuration as well | evidence: run
+- [2026-12-08 22:34:12Z] DONE T60.3 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-08 22:34:12Z] DONE T60.4 Record row 8, its intentional differences and the access deviation in findings.md | evidence: run

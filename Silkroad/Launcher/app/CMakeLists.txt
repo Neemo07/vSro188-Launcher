@@ -22,6 +22,7 @@ add_library(sro_launcher_app STATIC
     PatchResume.cpp
     BSClientDlg.h
     BSClientDlg.cpp
+    BSClientApp.h
     _app_module.cpp
 )
 

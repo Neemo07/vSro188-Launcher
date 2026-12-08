@@ -3076,3 +3076,63 @@ mine rather than the reference's.
 Verified after the fix: both presets build `Silkroad.exe` with zero `/W4`
 warnings, `ctest` passes 5/5 on both, and the new check was falsified and
 restored.
+
+## Phase 60: row 8 - the snapshot thread, the last reference row
+
+The inventory that opened this work (findings, "Ported in P2" section, item 8)
+was the one row still unported: the reference runs `SnapshotThreadProc` on a
+worker thread and reads other processes' modules through it, while the project
+created the two events and never started a thread, so they sat inert. It is
+ported now, which closes the service-gated set: rows 1-8 are all in.
+
+**What it does.** `BSClientApp.cpp:204-253` enumerates every process, asks the
+worker for a module snapshot of each one, and terminates the ones that have a
+module named `Silkroad.exe` - compared against each module's own file name, not
+the process name, so a renamed copy of the launcher is still caught. The
+project's previous `DetectOtherClient` compared `szExeFile` only, which a
+renamed copy slips through; it is deleted and the dialog now calls
+`theApp.KillOtherLaunchers()` at the same point in `OnInitDialog`, with the same
+"Detected Abnormal Process" refusal behind it.
+
+`FindModule` (`BSClientApp.cpp:147-188`) sets the request event and waits up to
+five seconds for the acknowledgement, so a wedged snapshot is abandoned rather
+than blocking startup; it returns -1 on timeout, 0 when no snapshot could be
+taken or no module matches, and 1 on a match. The worker stops through its flag
+in the normal path and is terminated outright only when a query timed out, as
+the reference does at `:248`. `BUG(LD-062)` is inherited deliberately: the result
+is only the last `TerminateProcess`, an earlier failure forgotten.
+
+**Intentional differences, three.**
+
+1. The `SNAPSHOT_THREAD` layout is restated in this project's idiom (named
+   members, no packed offsets, no `C_ASSERT(sizeof == 0x18)`). The two event
+   names, `SnapShot_Req` and `SnapShot_Ack`, are kept verbatim because they are
+   global kernel objects two launchers rendezvous on by name.
+2. `FindModule` and `SnapshotThreadProc` are public here where the reference
+   keeps them protected. The fixture has to drive the worker, and constructing
+   a second `CWinApp` in the selftest aborts on an MFC debug assertion
+   (STATUS_BREAKPOINT, observed) because the global `theApp` already exists;
+   driving the global object needs the access. `m_snapshot` is public in both.
+3. The worker snapshots with `TH32CS_SNAPMODULE` only, as the reference does.
+   From this x64 build that cannot enumerate a 32-bit target's modules (that
+   needs `TH32CS_SNAPMODULE32`), so a 32-bit launcher running alongside would
+   read as "no such module". Every launcher this deployment runs is the x64
+   build, so the case does not arise here; recorded rather than silently
+   papered over with a flag change no live test covers.
+
+**Fixture.** `CheckSnapshotThread` (6 checks, dispatch 200) drives the real
+worker on `theApp` with unnamed events - the named pair belongs to any running
+launcher - against this process: its own module is found, a module it does not
+have is not, an invalid pid reads as not found, and the worker stops on request.
+`KillOtherLaunchers` itself is deliberately not called: it would terminate a
+real launcher. The fixture was falsified by inverting the module comparison
+(exit 204, check 4) and restored.
+
+**Build wiring.** `BSClientApp` gained a header. The `.cpp` stays in the
+`Silkroad_x64` executable target (moving it into `sro_launcher_app` would leave
+that target with no source file) and is additionally compiled into
+`launcher_selftest`, which is the only other consumer of `theApp`.
+
+Verified: `x64-debug` and `x64-release` both build `Silkroad.exe` and
+`launcher_selftest` with zero `/W4` warnings, `ctest` passes 5/5 on both
+presets, and the fixture passes after restoration.

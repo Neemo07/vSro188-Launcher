@@ -8,10 +8,9 @@
 
 #include "BSClientDlg.h"
 
+#include "BSClientApp.h"
 #include "AssetBytes.h"
 #include "GFXFileManager/GFXFileManagerAPI.hpp"
-
-#include <tlhelp32.h>
 
 #include <algorithm>
 #include <array>
@@ -245,7 +244,7 @@ BOOL CBSClientDlg::OnInitDialog() {
         }
     }
 
-    if (!DetectOtherClient()) {
+    if (!theApp.KillOtherLaunchers()) {
         AfxMessageBox(_T("Detected Abnormal Process..(System Error)"), MB_ICONSTOP | MB_ICONEXCLAMATION);
         EndDialog(IDABORT);
         return FALSE;
@@ -1407,33 +1406,6 @@ void CBSClientDlg::CloseClient() {
 void CBSClientDlg::CloseLauncher() {
     CloseClient();
     EndDialog(IDABORT);
-}
-
-bool CBSClientDlg::DetectOtherClient() {
-    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (snapshot == INVALID_HANDLE_VALUE) {
-        return false;
-    }
-    PROCESSENTRY32W entry{};
-    entry.dwSize = sizeof(entry);
-    const DWORD self = GetCurrentProcessId();
-    bool ok = true;
-    BOOL more = Process32FirstW(snapshot, &entry);
-    while (more) {
-        if (entry.th32ProcessID != self && entry.th32ProcessID != 0 &&
-            _wcsicmp(entry.szExeFile, L"Silkroad.exe") == 0) {
-            HANDLE process = OpenProcess(PROCESS_ALL_ACCESS, FALSE, entry.th32ProcessID);
-            if (process) {
-                DWORD exitCode = 0;
-                GetExitCodeProcess(process, &exitCode);
-                ok = TerminateProcess(process, exitCode) != FALSE;
-                CloseHandle(process);
-            }
-        }
-        more = Process32NextW(snapshot, &entry);
-    }
-    CloseHandle(snapshot);
-    return ok;
 }
 
 bool CBSClientDlg::LaunchClient(uint32_t& lastError) {

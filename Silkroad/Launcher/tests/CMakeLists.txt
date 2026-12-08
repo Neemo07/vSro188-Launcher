@@ -1,4 +1,7 @@
-add_executable(launcher_selftest launcher_selftest.cpp)
+# BSClientApp.cpp defines theApp and the snapshot worker the dialog calls; it
+# lives in the Silkroad_x64 executable target, so the test compiles it too.
+add_executable(launcher_selftest launcher_selftest.cpp
+    ${CMAKE_SOURCE_DIR}/Silkroad/Launcher/app/BSClientApp.cpp)
 
 target_link_libraries(launcher_selftest PRIVATE
     sro_launcher_app
