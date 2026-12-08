@@ -413,6 +413,17 @@ void CBSClientDlg::OnOption() {
 }
 
 void CBSClientDlg::OnHomePage() {
+    // BSClientDlg.cpp:886-891 in the reference: the Korean service offers a
+    // choice between its two home page channels; every other service opens the
+    // home page link directly.
+    if (launcher::UsesHomePageChooser(launcher::ServiceType())) {
+        CDlgSelectHomePage dialog(this);
+        dialog.DoModal();
+        if (dialog.SelectedLink() != 0) {
+            OpenLink(dialog.SelectedLink());
+        }
+        return;
+    }
     OpenLink(1);
 }
 

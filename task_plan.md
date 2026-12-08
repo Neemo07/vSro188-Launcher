@@ -310,3 +310,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T57.2 Gate the run on the Taiwan service, and accept only on OK with the agree box checked | accept: `python tools\re\verify_agreement_gate.py`
 - [x] T57.3 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T57.4 Record the gate, the check box rule and the BOM handling in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 58: the Korea home page chooser (row 6)
+- [x] T58.1 Show the two-channel home page chooser for the Korean service and open the chosen link | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T58.2 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T58.3 Record the chooser, the link mapping and the deferred rows in findings.md | accept: `python tools\re\verify_docs.py`

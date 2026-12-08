@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (201/201 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 16:37:12Z
+**Progress: [####################] 100% proven** (204/204 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 17:51:07Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -60,6 +60,7 @@
 | Phase 55: the resume record must be written on every graceful exit | 4 | 4 | 100% |
 | Phase 56: apply the resume record before the request list is built | 3 | 3 | 100% |
 | Phase 57: the Taiwan agreement gate port (row 3) | 4 | 4 | 100% |
+| Phase 58: the Korea home page chooser (row 6) | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -397,3 +398,6 @@
 - [2026-12-08 16:32:09Z] DONE T57.2 Gate the run on the Taiwan service, and accept only on OK with the agree box checked | evidence: run
 - [2026-12-08 16:33:13Z] DONE T57.3 Prove both configurations build without warnings and the suite passes | evidence: run
 - [2026-12-08 16:34:34Z] DONE T57.4 Record the gate, the check box rule and the BOM handling in findings.md | evidence: run
+- [2026-12-08 17:50:16Z] DONE T58.1 Show the two-channel home page chooser for the Korean service and open the chosen link | evidence: run
+- [2026-12-08 17:50:18Z] DONE T58.2 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-08 17:50:18Z] DONE T58.3 Record the chooser, the link mapping and the deferred rows in findings.md | evidence: run

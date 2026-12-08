@@ -259,6 +259,14 @@ ELauncherService ServiceType() {
 bool RequiresAgreementGate(ELauncherService service, bool configured) {
     return configured && service == ELauncherService::Taiwan;
 }
+
+// BSClientDlg.cpp:884-893 in the reference: the home page button opens a chooser
+// between two home page links for Korea and the plain link for everything else.
+// There is no "configured" half here: the reference compares the raw value, and
+// an unparsed type.txt leaves it at Korea, so that case shows the chooser too.
+bool UsesHomePageChooser(ELauncherService service) {
+    return service == ELauncherService::Korea;
+}
 } // namespace launcher
 
 uint8_t launcher::ReadSavedDivision(const std::string& application) {

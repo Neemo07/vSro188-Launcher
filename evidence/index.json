@@ -2537,6 +2537,42 @@
       "exit": 0,
       "log": "evidence/T57.4-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T58.1",
+      "n": 1,
+      "ts": "2026-12-08 17:50:16Z",
+      "git": "b3f6f50",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T58.1-001.log",
+      "out_sha": "fc72b22841227ef6"
+    },
+    {
+      "task": "T58.2",
+      "n": 1,
+      "ts": "2026-12-08 17:50:18Z",
+      "git": "b3f6f50",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T58.2-001.log",
+      "out_sha": "8bef831003ae4209"
+    },
+    {
+      "task": "T58.3",
+      "n": 1,
+      "ts": "2026-12-08 17:50:18Z",
+      "git": "b3f6f50",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T58.3-001.log",
+      "out_sha": "82278fa58c772258"
     }
   ],
   "blocked": {},

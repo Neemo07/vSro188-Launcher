@@ -261,7 +261,11 @@ public:
     explicit CDlgSelectHomePage(CWnd* parent = nullptr) : CDialog(IDD, parent) {}
     ~CDlgSelectHomePage() override = default;
 
-    [[nodiscard]] int32_t Selection() const noexcept { return m_selection; }
+    // The link the dialog opened: 1 for the first channel, 7 for the second.
+    // DlgSelectHomePage.cpp:61-71 in the reference ends with 0 and opens the
+    // link itself; this port reports the choice so the launcher owns the shell
+    // call, matching the rest of the build.
+    [[nodiscard]] uint16_t SelectedLink() const noexcept { return m_selectedLink; }
 
 protected:
     BOOL OnInitDialog() override;
@@ -271,5 +275,5 @@ protected:
     DECLARE_MESSAGE_MAP()
 
 private:
-    int32_t m_selection{0};
+    uint16_t m_selectedLink{0};
 };

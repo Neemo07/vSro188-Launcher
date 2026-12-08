@@ -2884,3 +2884,68 @@ Verified: `x64-release` and `x64-debug` build with no new `/W4` warnings,
 `ctest` passes 5/5 on both, the selftest fixture passes 11 sub-checks,
 `verify_docs.py` reports `verifiers=30` and `docs consistent`.
 
+
+## Phase 58: the Korea home page chooser was declared but never shown (2026-12-08)
+
+Row 6 of the service-gated set, and the first one taken rather than deferred,
+because both its dependencies are real: the shipped dialog 198 template and
+links 1 and 7 of `launcher\reflinkurl.txt`.
+
+**The dialog, decoded from the shipped bytes.** `res\r5_198_1042.bin` is a
+144-byte `DLGTEMPLATEEX` (dlgVer 1, signature `FFFF`), style `0x80C800C8`,
+112x46 dialog units, 8pt "MS Shell Dlg", title `HomePage`:
+
+```
+ctl0 id=1024 BS_DEFPUSHBUTTON rect=(7,7,97,14)  text=''
+ctl1 id=1025 BS_PUSHBUTTON     rect=(7,25,97,14) text=''
+```
+
+Both buttons ship with empty captions and get their text at runtime from
+`UILM_STT_CHANNEL_01` / `UILM_STT_CHANNEL_02`, which resolve to "JOYMAX" and
+"Pepper" in the shipped `textuisystem.txt`. The reference's own ids agree
+(`resource.h`: `IDC_HOMEPAGE_CHANNEL_1 1024`, `IDC_HOMEPAGE_CHANNEL_2 1025`).
+
+**The mapping.** `DlgSelectHomePage.cpp:13-17` defines `LINK_CHANNEL_1 = 1` and
+`LINK_CHANNEL_2 = 7`, and `61-71` opens that link of `launcher\reflinkurl.txt`
+then ends the dialog with 0. Link 1 is `http://www.silkroadonline.net`; link 7
+is absent from the shipped file, so channel 2 resolves to nothing and opens
+nothing, exactly like the reference.
+
+**Branch.** `BSClientDlg.cpp:886-891` shows the chooser only for
+`SERVICE_KOREA` and calls `OpenLinkInExplorer(LINK_HOMEPAGE)` otherwise. That is
+a one-condition test on the raw value, not two on one value like the agreement
+gate: the reference starts that value at Korea, so an unparsed `type.txt`
+behaves like Korea and also sees the chooser. `launcher::UsesHomePageChooser`
+is therefore `service == Korea` with no `configured` half, and the port follows
+that rather than inventing a second condition.
+
+The project already had the dialog class, the two ids, the spec rects and the
+`OpenLink` helper; it simply never constructed the dialog and always opened link
+1. `CDlgSelectHomePage` bound `OnOK` and reported a made-up 1/2 selection; it
+now reports the reference's link ids, fills both captions at init, and ends
+with `EndDialog(0)`. The launcher keeps the shell call, which is the same
+division of labour the rest of this build uses.
+
+**Falsification.** `UsesHomePageChooser` returning `false` fails check 1
+(`the Korean service must open the home page chooser`); the restored build
+passes. The fixture also pins the two control ids, since a wrong id binds no
+handler and no compiler can see it.
+
+**A stale note corrected.** Phase 53 said `config\agreement.txt` is absent from
+`Media.pk2`. It is not: it ships as 5598 bytes of UTF-16LE behind `FF FE`, which
+is why Phase 57's live gate could run at all. The Phase 53 note is left as it
+was written and this entry is the correction.
+
+**Still deferred.** Row 4 (Korea review window) and row 7 (Global language
+combo) stay deferred, both for a measured reason rather than a guess:
+`Launcher\LauncherReview.dat` is in no shipped archive (`verify_review_asset.py`,
+re-run today) and no file named `manylanguage*` exists anywhere in `Media.pk2`
+(searched at every depth today). Row 5 (Korea tool bar) stays deferred too: its
+button text is a hardcoded CP949 string in `ToolBarButton.cpp:20-23`, its
+backdrop comes from `Launcher_Europe\bg_4/5.dat`, and clicking it writes the
+HKCU Internet Explorer start page (`ToolBarManager.cpp:117-127`) - a
+system-wide side effect that should not be added for a branch this client can
+never reach without being asked first.
+
+Verified: `x64-release` builds with no new `/W4` warnings, `ctest` passes 5/5,
+the new fixture passes and was falsified.

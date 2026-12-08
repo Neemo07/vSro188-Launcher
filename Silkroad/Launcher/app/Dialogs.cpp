@@ -1311,17 +1311,27 @@ END_MESSAGE_MAP()
 
 BOOL CDlgSelectHomePage::OnInitDialog() {
     CDialog::OnInitDialog();
+    // DlgSelectHomePage.cpp:39-45: the two channel buttons carry the
+    // UILM_STT_CHANNEL_01 / _02 texts; the template ships them empty.
+    if (CWnd* first = GetDlgItem(IDC_HOME_FIRST)) {
+        first->SetWindowTextA(Text("UILM_STT_CHANNEL_01").c_str());
+    }
+    if (CWnd* second = GetDlgItem(IDC_HOME_SECOND)) {
+        second->SetWindowTextA(Text("UILM_STT_CHANNEL_02").c_str());
+    }
     return TRUE;
 }
 
 void CDlgSelectHomePage::OnFirstHomePage() {
-    m_selection = 1;
-    OnOK();
+    // DlgSelectHomePage.cpp:13 LINK_CHANNEL_1 = 1.
+    m_selectedLink = 1;
+    EndDialog(0);
 }
 
 void CDlgSelectHomePage::OnSecondHomePage() {
-    m_selection = 2;
-    OnOK();
+    // DlgSelectHomePage.cpp:16 LINK_CHANNEL_2 = 7.
+    m_selectedLink = 7;
+    EndDialog(0);
 }
 
 BEGIN_MESSAGE_MAP(CDlgSelectHomePage, CDialog)

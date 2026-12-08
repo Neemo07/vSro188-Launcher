@@ -84,6 +84,11 @@ ELauncherService ServiceType();
 // `configured` is false when type.txt never named a Country, in which case the
 // value is the reference's zero (Korea) and no gate runs.
 bool RequiresAgreementGate(ELauncherService service, bool configured);
+// BSClientDlg.cpp:884-893 in the reference: the home page button opens a chooser
+// between the two home page links for the Korean service and the plain link for
+// every other one. Unlike the agreement gate this has no "configured" half: the
+// reference compares the raw value, and an unparsed type.txt leaves it at Korea.
+bool UsesHomePageChooser(ELauncherService service);
 
 // SV.T is a length-prefixed Blowfish blob keyed with "SILKROAD"; GATEPORT.TXT
 // is the ASCII gateway port (sub_439AD0).

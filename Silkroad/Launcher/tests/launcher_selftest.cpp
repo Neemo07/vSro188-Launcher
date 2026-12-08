@@ -1993,6 +1993,40 @@ int CheckAgreementGate() {
     return cleanup(0);
 }
 
+// BSClientDlg.cpp:884-893 gates the home page chooser on the service, and
+// DlgSelectHomePage.cpp:61-71 maps the two buttons to links 1 and 7 of
+// launcher\reflinkurl.txt. Both are policy, and this client is Vietnam, so the
+// chooser is unreachable live and the fixture is the only proof.
+int CheckHomePageChooser() {
+    using launcher::ELauncherService;
+    const auto fail = [](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        return code;
+    };
+
+    // Korea opens the chooser; every other service goes straight to the link.
+    // The reference compares the raw value and Korea is zero, so an unparsed
+    // type.txt behaves like Korea and must also show the chooser.
+    if (!launcher::UsesHomePageChooser(ELauncherService::Korea)) {
+        return fail(1, "the Korean service must open the home page chooser");
+    }
+    if (launcher::UsesHomePageChooser(ELauncherService::Taiwan) ||
+        launcher::UsesHomePageChooser(ELauncherService::Vietnam) ||
+        launcher::UsesHomePageChooser(ELauncherService::Global) ||
+        launcher::UsesHomePageChooser(ELauncherService::Chinese) ||
+        launcher::UsesHomePageChooser(ELauncherService::Japan)) {
+        return fail(2, "only Korea opens the chooser; other services must not");
+    }
+
+    // The two button ids the shipped dialog 198 template carries. A wrong id
+    // would leave a handler bound to a control that does not exist, which no
+    // build can see.
+    if (IDC_HOME_FIRST != 1024 || IDC_HOME_SECOND != 1025) {
+        return fail(3, "the chooser buttons must be 1024 and 1025");
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
         return RunReplacerStub(argc, argv);
@@ -2081,6 +2115,9 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckAgreementGate(); rc != 0) {
         return 150 + rc;
+    }
+    if (const int rc = CheckHomePageChooser(); rc != 0) {
+        return 160 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;
