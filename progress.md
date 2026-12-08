@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (204/204 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 17:51:07Z
+**Progress: [####################] 100% proven** (209/209 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 20:44:45Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -61,6 +61,7 @@
 | Phase 56: apply the resume record before the request list is built | 3 | 3 | 100% |
 | Phase 57: the Taiwan agreement gate port (row 3) | 4 | 4 | 100% |
 | Phase 58: the Korea home page chooser (row 6) | 3 | 3 | 100% |
+| Phase 59: rows 4, 5 and 7 - the last three reference branches | 5 | 5 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -401,3 +402,8 @@
 - [2026-12-08 17:50:16Z] DONE T58.1 Show the two-channel home page chooser for the Korean service and open the chosen link | evidence: run
 - [2026-12-08 17:50:18Z] DONE T58.2 Prove both configurations build without warnings and the suite passes | evidence: run
 - [2026-12-08 17:50:18Z] DONE T58.3 Record the chooser, the link mapping and the deferred rows in findings.md | evidence: run
+- [2026-12-08 20:41:13Z] DONE T59.1 Port the Korean tool bar: button, caption, hover frames and the Internet Explorer start-page write | evidence: run
+- [2026-12-08 20:41:44Z] DONE T59.2 Port the Korean review window as a guarded branch that no-ops without its asset | evidence: run
+- [2026-12-08 20:42:20Z] DONE T59.3 Port the Global language combo as a guarded branch over manylanguage.txt | evidence: run
+- [2026-12-08 20:43:00Z] DONE T59.4 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-08 20:43:43Z] DONE T59.5 Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | evidence: run

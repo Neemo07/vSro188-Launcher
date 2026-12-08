@@ -528,6 +528,14 @@ void CImgStaticWnd::OnPaint() {
     if (rect.IsRectEmpty()) {
         return;
     }
+    // ImgStaticWnd.cpp:152-156: image-only blits the normal image and returns,
+    // skipping both the plate and the caption.
+    if (m_imageOnly) {
+        if (m_background.Bitmap()) {
+            m_background.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+        }
+        return;
+    }
     const bool focusPlate = !m_selected && m_hovered && m_focus.Bitmap();
     const CDIB* plate = m_selected ? &m_selection : (focusPlate ? &m_focus : nullptr);
     const bool hasPlate = plate != nullptr && plate->Bitmap();
@@ -740,15 +748,99 @@ void CDlgHoverButton::OnPaint() {
 }
 
 BEGIN_MESSAGE_MAP(CToolBarButton, CButton)
+    ON_WM_ERASEBKGND()
+    ON_WM_MOUSEMOVE()
+    ON_WM_LBUTTONUP()
+    ON_WM_SETCURSOR()
     ON_WM_PAINT()
+    ON_MESSAGE(WM_MOUSELEAVE, &CToolBarButton::OnMouseLeave)
 END_MESSAGE_MAP()
 
+void CToolBarButton::SetFontFace(std::string face) {
+    // ToolBarButton.cpp:63-67: CreateFontA(12, 6, ..., FW_SEMIBOLD, ..., italic
+    // for the hover face, ..., VARIABLE_PITCH, the launcher's face). Height 12
+    // with width 6 is the reference's own sizing, not a derived metric.
+    m_font.CreateFontA(12, 6, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, 0,
+                       VARIABLE_PITCH, face.c_str());
+    m_fontHover.CreateFontA(12, 6, 0, 0, FW_SEMIBOLD, FALSE, TRUE, FALSE, DEFAULT_CHARSET, 0, 0, 0,
+                            VARIABLE_PITCH, face.c_str());
+    Invalidate();
+}
+
+BOOL CToolBarButton::OnEraseBkgnd(CDC*) { return TRUE; }
+
+void CToolBarButton::OnMouseMove(UINT flags, CPoint point) {
+    if (!m_hover) {
+        m_hover = true;
+        Invalidate();
+        TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, m_hWnd, 0};
+        TrackMouseEvent(&track);
+    }
+    CButton::OnMouseMove(flags, point);
+}
+
+LRESULT CToolBarButton::OnMouseLeave(WPARAM, LPARAM) {
+    m_hover = false;
+    Invalidate();
+    return 0;
+}
+
+// ToolBarButton.cpp:130-133: the click is forwarded to the manager with the
+// button index; the manager decides what the action is.
+void CToolBarButton::OnLButtonUp(UINT flags, CPoint point) {
+    CRect rect;
+    GetClientRect(&rect);
+    if (rect.PtInRect(point)) {
+        CWnd* parent = GetParent();
+        if (parent != nullptr) {
+            // BN_CLICKED through the reflected control notification, so a parent
+            // that ignores OWNERDRAW bookkeeping still sees the press.
+            parent->PostMessage(WM_COMMAND, MAKEWPARAM(0, BN_CLICKED),
+                                reinterpret_cast<LPARAM>(m_hWnd));
+        }
+    }
+    CButton::OnLButtonUp(flags, point);
+}
+
+// ToolBarButton.cpp:151-155: the button keeps the hand cursor the reference
+// installs in PreSubclassWindow.
+BOOL CToolBarButton::OnSetCursor(CWnd*, UINT, UINT) {
+    ::SetCursor(::LoadCursorA(nullptr, IDC_HAND));
+    return TRUE;
+}
+
+// ToolBarButton.cpp:82-108: the background slice, then the caption twice - the
+// black shadow offset by +3/+2, then the coloured text - both right-aligned.
 void CToolBarButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
     GetClientRect(&rect);
+    if (rect.IsRectEmpty()) {
+        return;
+    }
     PaintBackdrop(dc, rect);
-    if (m_normal.Bitmap()) {
-        m_normal.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    const CDIB& image = m_hover && m_focus.Bitmap() ? m_focus : m_normal;
+    if (image.Bitmap()) {
+        image.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
+    }
+    if (m_caption.empty()) {
+        return;
+    }
+
+    CFont* face = m_hover && m_fontHover.GetSafeHandle() != nullptr ? &m_fontHover
+                  : (m_font.GetSafeHandle() != nullptr ? &m_font : nullptr);
+    CFont* previous = face != nullptr ? dc.SelectObject(face) : nullptr;
+    dc.SetBkMode(TRANSPARENT);
+
+    CRect shadow = rect;
+    shadow.OffsetRect(3, 2);
+    dc.SetTextColor(RGB(0, 0, 0));
+    dc.DrawTextA(m_caption.c_str(), static_cast<int>(m_caption.size()), &shadow, DT_RIGHT);
+
+    dc.SetTextColor(m_captionColor);
+    dc.DrawTextA(m_caption.c_str(), static_cast<int>(m_caption.size()), &rect, DT_RIGHT);
+    if (previous != nullptr) {
+        dc.SelectObject(previous);
     }
 }
+

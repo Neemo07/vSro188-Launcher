@@ -90,6 +90,10 @@ private:
     void DrawCachedBackground();
     void SyncControls();
     void Commit();
+    // ConfigWindow.cpp:263-329 / 390-405: reads manylanguage.txt and, when it
+    // yields ids, creates the language combo and its label. Absent or empty
+    // leaves the page as it was.
+    void LoadLanguages();
     void SetFiles(IFileManager* files) noexcept { m_files = files; }
 
     IFileManager* m_files{nullptr};
@@ -109,6 +113,11 @@ private:
     CImgComboBox m_graphic1;
     CImgComboBox m_graphic2;
     CImgComboBox m_brightness;
+    // ConfigWindow.cpp:395: the Global service's language selector, created only
+    // when manylanguage.txt yielded ids. The shipped client has no such file, so
+    // this stays an uncreated control and the page looks exactly as it did.
+    CImgComboBox m_language;
+    std::vector<int32_t> m_languages;
 };
 
 class CDivisionWindow : public CDialog {

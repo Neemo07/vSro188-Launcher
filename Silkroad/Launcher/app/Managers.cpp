@@ -267,6 +267,115 @@ bool RequiresAgreementGate(ELauncherService service, bool configured) {
 bool UsesHomePageChooser(ELauncherService service) {
     return service == ELauncherService::Korea;
 }
+
+// BSClientDlg.cpp:548-549 in the reference creates the bar only for Korea, and
+// ToolBarManager.cpp:27 creates the start-page button alone. An unparsed
+// type.txt leaves the service at Korea, so it gets the bar too.
+bool UsesToolBar(ELauncherService service) {
+    return service == ELauncherService::Korea;
+}
+
+// ToolBarManager.cpp:48-56: the first button sits on spec 12 and every further
+// one steps down by the spec height.
+CRect ToolBarButtonRect(int32_t index) {
+    const int32_t offset = index * kToolBarHeight;
+    return CRect(kToolBarLeft, kToolBarTop + offset, kToolBarLeft + kToolBarWidth,
+                 kToolBarTop + offset + kToolBarHeight);
+}
+
+// ToolBarButton.cpp:19-23 stores this caption as code-page-949 bytes because the
+// native build is MBCS. This build compiles without _UNICODE too, so the bytes
+// are handed to DrawTextA unchanged: the code page of the running system decides
+// how they render, exactly as it does for the reference.
+const char* ToolBarButtonText(int32_t index) {
+    static constexpr char kStartPage[] =
+        "\xBD\xC7\xC5\xA9\xB7\xCE\xB5\xE5\xB8\xA6 \xBD\xC3\xC0\xDB\xC6\xE4\xC0\xCC\xC1\xF6\xB7\xCE";
+    return index == 0 ? kStartPage : nullptr;
+}
+
+// ToolBarManager.cpp:117-127: RegOpenKeyExA on the Internet Explorer Main key
+// with KEY_WRITE, then RegSetValueExA "Start Page" as REG_SZ. The reference
+// writes length + 1 bytes, i.e. it includes the terminating NUL; std::string's
+// own buffer provides it.
+bool WriteInternetExplorerStartPage(const std::string& url) {
+    HKEY key = nullptr;
+    if (RegOpenKeyExA(HKEY_CURRENT_USER, "Software\\Microsoft\\Internet Explorer\\Main", 0,
+                      KEY_WRITE, &key) != ERROR_SUCCESS) {
+        return false;
+    }
+    const LSTATUS status =
+        RegSetValueExA(key, "Start Page", 0, REG_SZ,
+                       reinterpret_cast<const BYTE*>(url.c_str()),
+                       static_cast<DWORD>(url.size() + 1));
+    RegCloseKey(key);
+    return status == ERROR_SUCCESS;
+}
+
+// ConfigWindow.cpp:390-391 in the reference returns before creating the combo
+// unless the service is Global.
+bool UsesLanguageCombo(ELauncherService service) {
+    return service == ELauncherService::Global;
+}
+
+// BSClientDlg.cpp:271-275 and 589-590 in the reference guard the review window
+// on the raw service value, so an unparsed type.txt (which leaves it at Korea)
+// takes the branch too. The picture itself decides whether anything appears.
+bool UsesReviewWindow(ELauncherService service) {
+    return service == ELauncherService::Korea;
+}
+
+// ConfigWindow.cpp:265-276: _makepath of server_dep\<client>\TextData\manylanguage.txt.
+std::string ManyLanguagePath(uint8_t contentType) {
+    return std::string("server_dep\\") + ClientContentName(contentType) +
+           "\\TextData\\manylanguage.txt";
+}
+
+// ConfigWindow.cpp:298-327: the reference reads the UTF-16 payload as
+// CP_ACP after skipping the BOM word, then takes one atol per line and stops at
+// the first empty token. Lines are split on CR/LF and the id is whatever
+// strtol reads from the line's start.
+std::vector<int32_t> ParseManyLanguageIds(const std::vector<std::byte>& bytes) {
+    std::vector<int32_t> ids;
+    if (bytes.size() < 2) {
+        return ids;
+    }
+    // WideCharToMultiByte(CP_ACP) of the payload: keep the ASCII digits and
+    // separators, drop everything else, which is all a decimal id needs.
+    std::string text;
+    text.reserve(bytes.size() / 2);
+    const size_t chars = bytes.size() / 2;
+    for (size_t i = 1; i < chars; ++i) {
+        const auto low = static_cast<uint16_t>(bytes[i * 2]);
+        const auto high = static_cast<uint16_t>(bytes[i * 2 + 1]) << 8;
+        const uint16_t unit = static_cast<uint16_t>(low | high);
+        text.push_back(unit < 0x80 ? static_cast<char>(unit) : ' ');
+    }
+
+    size_t pos = 0;
+    while (pos < text.size()) {
+        size_t end = text.find_first_of("\r\n", pos);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        std::string line = text.substr(pos, end - pos);
+        // The reference's tokenizer also splits on tab. An empty line carries no
+        // token, so it is skipped rather than ending the scan.
+        const size_t tab = line.find('\t');
+        if (tab != std::string::npos) {
+            line.resize(tab);
+        }
+        if (!line.empty()) {
+            ids.push_back(static_cast<int32_t>(std::strtol(line.c_str(), nullptr, 10)));
+        }
+        // Skip the whole CRLF pair; treating them as two breaks would end the
+        // list on the empty line between them.
+        pos = end;
+        while (pos < text.size() && (text[pos] == '\r' || text[pos] == '\n')) {
+            ++pos;
+        }
+    }
+    return ids;
+}
 } // namespace launcher
 
 uint8_t launcher::ReadSavedDivision(const std::string& application) {
@@ -564,6 +673,7 @@ void CToolBarManager::Clear() {
 void CToolBarManager::Add(SToolBarButtonSpec spec) {
     m_buttons.push_back(std::move(spec));
 }
+
 
 bool CDownloadMgr::Start(IFileManager*, const std::string&, const std::string&) {
     m_done = true;

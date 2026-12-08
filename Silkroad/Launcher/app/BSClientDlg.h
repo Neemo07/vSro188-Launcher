@@ -38,6 +38,10 @@ public:
     [[nodiscard]] bool ReadAssetBytes(const char* name, std::vector<std::byte>& out) const;
     [[nodiscard]] bool ReadMediaFile(const std::string& path, std::vector<std::byte>& out) const;
 
+    // launcher\reflinkurl.txt entry, empty when the index is absent. The tool
+    // bar reads link 1 to write the start page (ToolBarManager.cpp:83).
+    [[nodiscard]] std::string LinkUrl(uint16_t index) const;
+
     void RefreshAssets();
 
 protected:
@@ -59,6 +63,9 @@ protected:
     afx_msg void OnGuide();
     afx_msg void OnMovie();
     afx_msg void OnDivision();
+    // ToolBarButton.cpp:130-133 -> ToolBarManager.cpp:79-96: the tool bar's only
+    // button writes the Internet Explorer start page.
+    afx_msg void OnToolBarButton();
     afx_msg void OnUpdate();
     afx_msg void OnExit();
     afx_msg LRESULT OnGameMessage(WPARAM, LPARAM);
@@ -87,6 +94,9 @@ private:
     bool LoadServerConfig();
     bool ConnectGateway();
     void CreateClientWindows();
+    // BSClientDlg.cpp:548-549 / ToolBarManager.cpp:42-58: the Korean service gets
+    // the start-page tool bar above the home page button.
+    void CreateToolBar();
     void CreateHeadlineRows();
     void FillHeadlineRows();
     void SelectHeadlineRow(uint8_t index);
@@ -112,6 +122,11 @@ private:
     // BSClientDlg.cpp:727 CheckDirectX in the reference: the DirectX gate, its
     // download link and the "Ready" mutex the client waits for.
     void CheckDirectX();
+    // BSClientDlg.cpp:587-616: the Korean review picture over the launcher, and
+    // BSClientDlg.cpp:1151-1176 for the timer that closes it and restores the
+    // home page button.
+    void ShowReviewWindow();
+    void CloseReviewWindow();
 
     static CBSClientDlg* s_instance;
 
@@ -137,6 +152,12 @@ private:
     CConfigWindow*   m_configWindow{nullptr};
     CArticleWindow*  m_articleWindow{nullptr};
     CImgStaticWnd    m_headlineRows[4];
+    // ToolBarManager.cpp:42-58: the Korean start-page button. The reference keeps
+    // these in a heap vector; one button means a fixed slot is enough.
+    CToolBarButton   m_toolBarButton;
+    // BSClientDlg.cpp:592-616: the review picture is a heap child the close timer
+    // deletes; null until a review has been shown.
+    CImgStaticWnd*   m_reviewWindow{nullptr};
     CWnd*            m_pages[4]{nullptr, nullptr, nullptr, nullptr};
     uint8_t          m_pageIndex{launcher::kNoDivision};
     CString       m_agreementText;

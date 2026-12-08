@@ -204,6 +204,10 @@ public:
     void SetRowText(std::string text);
     void SetSelected(bool selected);
     [[nodiscard]] bool Selected() const noexcept { return m_selected; }
+    // ImgStaticWnd.h:69 m_bImageOnly at +0xD4, read by ImgStaticWnd.cpp:152: the
+    // control blits m_background and returns, without the text and plate path.
+    // The review picture uses it.
+    void SetImageOnly(bool imageOnly) noexcept { m_imageOnly = imageOnly; }
 
     DECLARE_MESSAGE_MAP()
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
@@ -223,6 +227,7 @@ protected:
     std::string m_text;
     bool        m_selected{false};
     bool        m_hovered{false};
+    bool        m_imageOnly{false};
 };
 
 class CBitmapCheckButton : public CButton, public CImageBackdrop {
@@ -314,12 +319,46 @@ public:
     CToolBarButton() noexcept = default;
     ~CToolBarButton() override = default;
 
-    void SetImages(CDIB normal, CDIB focus = {}, CDIB = {}) { m_normal = std::move(normal); m_focus = std::move(focus); Invalidate(); }
+    // ToolBarButton.cpp:29-34: the button carries its index, and both the hover
+    // and the tracking flags start cleared.
+    void SetIndex(uint8_t index) noexcept { m_index = index; }
+    [[nodiscard]] uint8_t Index() const noexcept { return m_index; }
+
+    // ToolBarButton.cpp:19-23: the caption is a code-page-949 literal, and the
+    // shadow is the same string drawn black at +3/+2. The colour is the
+    // reference's TEXT_COLOR_0 for buttons 0 and 1.
+    void SetCaption(std::string text, COLORREF color) {
+        m_caption = std::move(text);
+        m_captionColor = color;
+        Invalidate();
+    }
+
+    // ToolBarButton.cpp:63-67: two faces, the second italic for the hover state,
+    // both FW_SEMIBOLD at 12x6 in the launcher's own face.
+    void SetFontFace(std::string face);
+
+    void SetImages(CDIB normal, CDIB focus = {}, CDIB = {}) {
+        m_normal = std::move(normal);
+        m_focus = std::move(focus);
+        Invalidate();
+    }
 
     DECLARE_MESSAGE_MAP()
+    afx_msg BOOL OnEraseBkgnd(CDC* dc);
+    afx_msg void OnMouseMove(UINT flags, CPoint point);
+    afx_msg LRESULT OnMouseLeave(WPARAM, LPARAM);
+    afx_msg void OnLButtonUp(UINT flags, CPoint point);
+    afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);
     afx_msg void OnPaint();
 
 protected:
-    CDIB m_normal;
-    CDIB m_focus;
+    uint8_t  m_index{0};
+    bool     m_hover{false};
+    std::string m_caption;
+    COLORREF m_captionColor{RGB(0xE6, 0xFF, 0x82)};
+    CFont    m_font;
+    CFont    m_fontHover;
+    CDIB     m_normal;
+    CDIB     m_focus;
 };
+

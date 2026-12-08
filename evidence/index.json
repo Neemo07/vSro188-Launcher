@@ -2573,6 +2573,66 @@
       "exit": 0,
       "log": "evidence/T58.3-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T59.1",
+      "n": 1,
+      "ts": "2026-12-08 20:41:13Z",
+      "git": "1ee3c2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T59.1-001.log",
+      "out_sha": "f6b033b22bc1916e"
+    },
+    {
+      "task": "T59.2",
+      "n": 1,
+      "ts": "2026-12-08 20:41:44Z",
+      "git": "1ee3c2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T59.2-001.log",
+      "out_sha": "589e05869939cd5f"
+    },
+    {
+      "task": "T59.3",
+      "n": 1,
+      "ts": "2026-12-08 20:42:19Z",
+      "git": "1ee3c2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T59.3-001.log",
+      "out_sha": "40334b0a2f0c5c52"
+    },
+    {
+      "task": "T59.4",
+      "n": 1,
+      "ts": "2026-12-08 20:43:00Z",
+      "git": "1ee3c2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release --target Silkroad_x64",
+      "exit": 0,
+      "log": "evidence/T59.4-001.log",
+      "out_sha": "2654d2562094b177"
+    },
+    {
+      "task": "T59.5",
+      "n": 1,
+      "ts": "2026-12-08 20:43:43Z",
+      "git": "1ee3c2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T59.5-001.log",
+      "out_sha": "82278fa58c772258"
     }
   ],
   "blocked": {},

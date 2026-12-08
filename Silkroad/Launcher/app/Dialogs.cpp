@@ -367,6 +367,9 @@ BOOL CConfigWindow::OnInitDialog() {
         SaveLauncherConfig(m_config);
     }
     CreateControls();
+    // ConfigWindow.cpp:390-405: the language combo is built after the other four
+    // and only for the Global service with a readable manylanguage.txt.
+    LoadLanguages();
     DrawCachedBackground();
     SyncControls();
     return TRUE;
@@ -566,6 +569,74 @@ void CConfigWindow::DrawCachedBackground() {
     Invalidate(FALSE);
 }
 
+// ConfigWindow.cpp:263-329: the Global service's language list. The reference
+// reads server_dep\<client>\TextData\manylanguage.txt as UTF-16 and takes one
+// atol per line into m_vecLanguages; :390-405 then creates the combo with one
+// "UILM_TEXT_MANY_LANGUAGES_SUPPORT_<id>" entry per language. The shipped client
+// carries no such file, so this reads it when present and otherwise leaves the
+// page exactly as it was - no combo, no label, no behaviour change.
+void CConfigWindow::LoadLanguages() {
+    if (!launcher::UsesLanguageCombo(launcher::ServiceType())) {
+        return;
+    }
+    if (m_files == nullptr) {
+        return;
+    }
+    // ConfigWindow.cpp:267-272: the client folder under server_dep comes from the
+    // division-info content byte, not from type.txt.
+    uint8_t contentType = 0;
+    launcher::PeekDivisionContentType(m_files, contentType);
+    const std::string path = launcher::ManyLanguagePath(contentType);
+    const int32_t handle = m_files->Open(path.c_str(), 0x80000000, 0);
+    if (handle < 0) {
+        return;
+    }
+    const uint32_t size = m_files->GetFileSize(handle, nullptr);
+    std::vector<std::byte> bytes(size);
+    uint32_t read = 0;
+    m_files->Read(handle, bytes.data(), size, &read);
+    m_files->Close(handle);
+    bytes.resize(read);
+
+    m_languages = launcher::ParseManyLanguageIds(bytes);
+    if (m_languages.empty()) {
+        return;
+    }
+
+    // ConfigWindow.cpp:340-350: the combo shares config_box.dat and the same
+    // new_scroll_down.dat arrow strip as the four above it.
+    CDIB box;
+    LoadAsset(m_files, "config_box.dat", box);
+    m_language.Create(WS_CHILD | WS_VISIBLE | WS_VSCROLL | CBS_DROPDOWNLIST,
+                      ToClientRect(kSpecLanguageCombo), this, kIdLanguage);
+    m_language.SetImages(std::move(box));
+    m_language.SetFontObject(&m_font);
+    std::vector<std::string> labels;
+    labels.reserve(m_languages.size());
+    for (const int32_t id : m_languages) {
+        labels.push_back(Text(("UILM_TEXT_MANY_LANGUAGES_SUPPORT_" + std::to_string(id)).c_str()));
+    }
+    AddStrings(m_language, labels);
+
+    std::vector<std::byte> arrowBytes;
+    if (ReadAsset(m_files, "new_scroll_down.dat", arrowBytes)) {
+        CDIB normal, pressed, focus;
+        if (normal.LoadVerticalFrameFromMemory(arrowBytes.data(), arrowBytes.size(), 0, 3) &&
+            pressed.LoadVerticalFrameFromMemory(arrowBytes.data(), arrowBytes.size(), 1, 3) &&
+            focus.LoadVerticalFrameFromMemory(arrowBytes.data(), arrowBytes.size(), 2, 3)) {
+            m_language.SetArrow(std::move(normal), std::move(pressed), std::move(focus));
+        }
+    }
+    if (m_background != nullptr && m_background->Bitmap()) {
+        CRect rect;
+        m_language.GetWindowRect(&rect);
+        ScreenToClient(&rect);
+        m_language.SetBackdrop(m_background,
+                               CPoint(m_backgroundOrigin.x + rect.left,
+                                      m_backgroundOrigin.y + rect.top));
+    }
+}
+
 void CConfigWindow::SyncControls() {
     const auto resolutionIndex = [](uint32_t width, uint32_t height) {
         const auto& values = Resolutions();
@@ -589,6 +660,17 @@ void CConfigWindow::SyncControls() {
     const bool soundEnabled = m_config.sound != 0;
     m_soundOn.SetChecked(soundEnabled);
     m_soundOff.SetChecked(!soundEnabled);
+    // ConfigWindow.cpp:484-494: select the last entry whose id matches the saved
+    // language, which leaves index 0 selected when nothing matches.
+    if (m_language.GetSafeHwnd() != nullptr) {
+        size_t selected = 0;
+        for (size_t i = 0; i < m_languages.size(); ++i) {
+            if (m_languages[i] == static_cast<int32_t>(m_config.language)) {
+                selected = i;
+            }
+        }
+        m_language.SetCurSel(static_cast<int>(selected));
+    }
 }
 
 void CConfigWindow::Commit() {
@@ -610,6 +692,16 @@ void CConfigWindow::Commit() {
     m_config.graphic2 = graphic2 >= 0 ? static_cast<uint8_t>(graphic2) : m_config.graphic2;
     m_config.graphic1Check = m_graphic1Check.Checked() ? 1 : 2;
     m_config.sound = m_soundOn.Checked() ? 1 : 0;
+    // ConfigWindow.cpp:629-633: only the Global service rewrites the language,
+    // and it takes the id behind the selected combo row. GetCurSel defaults to
+    // row 0 when nothing is selected, matching the reference's helper.
+    if (m_language.GetSafeHwnd() != nullptr && !m_languages.empty()) {
+        const int selection = m_language.GetCurSel();
+        const size_t index = selection >= 0 ? static_cast<size_t>(selection) : 0;
+        if (index < m_languages.size()) {
+            m_config.language = static_cast<uint8_t>(m_languages[index]);
+        }
+    }
     m_config.changed = 1;
     SaveLauncherConfig(m_config);
     CWnd* parent = GetParent();

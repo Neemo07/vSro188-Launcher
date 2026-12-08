@@ -316,3 +316,11 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T58.1 Show the two-channel home page chooser for the Korean service and open the chosen link | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
 - [x] T58.2 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T58.3 Record the chooser, the link mapping and the deferred rows in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 59: rows 4, 5 and 7 - the last three reference branches
+- [x] T59.1 Port the Korean tool bar: button, caption, hover frames and the Internet Explorer start-page write | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T59.2 Port the Korean review window as a guarded branch that no-ops without its asset | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T59.3 Port the Global language combo as a guarded branch over manylanguage.txt | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T59.4 Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T59.5 Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | accept: `python tools\re\verify_docs.py`

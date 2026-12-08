@@ -2027,6 +2027,260 @@ int CheckHomePageChooser() {
     return 0;
 }
 
+// ToolBarManager.cpp:42-58 and ToolBarButton.cpp:19-23: the Korean tool bar is
+// one owner-draw button on spec 12 that writes the Internet Explorer start page
+// from link 1. This client is Vietnam, so the bar never builds live and the
+// fixture is the only proof of the layout and the caption bytes.
+int CheckToolBar() {
+    using launcher::ELauncherService;
+    const auto fail = [](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        return code;
+    };
+
+    // Only Korea builds the bar; the raw value is compared, so an unparsed
+    // type.txt (which leaves the service at Korea) gets it too.
+    if (!launcher::UsesToolBar(ELauncherService::Korea)) {
+        return fail(1, "the Korean service must build the tool bar");
+    }
+    if (launcher::UsesToolBar(ELauncherService::Taiwan) ||
+        launcher::UsesToolBar(ELauncherService::Vietnam) ||
+        launcher::UsesToolBar(ELauncherService::Global) ||
+        launcher::UsesToolBar(ELauncherService::Chinese) ||
+        launcher::UsesToolBar(ELauncherService::Japan)) {
+        return fail(2, "only Korea builds the tool bar; other services must not");
+    }
+
+    // Spec 12 of launcher\refresources.txt is { 12, 505, 70, 180, 17 }.
+    if (launcher::kToolBarLeft != 505 || launcher::kToolBarTop != 70 ||
+        launcher::kToolBarWidth != 180 || launcher::kToolBarHeight != 17) {
+        return fail(3, "the tool bar must sit on spec 12 { 505, 70, 180, 17 }");
+    }
+    const CRect first = launcher::ToolBarButtonRect(0);
+    if (first.left != 505 || first.top != 70 || first.right != 685 || first.bottom != 87) {
+        return fail(4, "button 0 must fill the spec rect");
+    }
+    // ToolBarManager.cpp:55-56 steps each further button down one spec height.
+    const CRect second = launcher::ToolBarButtonRect(1);
+    if (second.left != 505 || second.top != 87 || second.right != 685 || second.bottom != 104) {
+        return fail(5, "each further button must step down one spec height");
+    }
+
+    // ToolBarManager.cpp:27 creates BUTTON_START_PAGE only.
+    if (launcher::kToolBarButtonCount != 1) {
+        return fail(6, "the shipped bar creates the start-page button alone");
+    }
+    // ToolBarManager.cpp:22 reads link 1 of reflinkurl.txt.
+    if (launcher::kToolBarStartPageLink != 1) {
+        return fail(7, "the start page comes from link 1");
+    }
+
+    // The caption is the reference's code-page-949 literal, so its bytes are the
+    // only reliable check: 22 bytes, with the two-word space at offset 10.
+    const char* caption = launcher::ToolBarButtonText(0);
+    if (caption == nullptr) {
+        return fail(8, "button 0 must carry a caption");
+    }
+    const std::string text(caption);
+    if (text.size() != 23) {
+        return fail(9, "the caption must be 23 code-page-949 bytes");
+    }
+    static constexpr unsigned char kExpected[23] = {
+        0xBD, 0xC7, 0xC5, 0xA9, 0xB7, 0xCE, 0xB5, 0xE5, 0xB8, 0xA6, 0x20,
+        0xBD, 0xC3, 0xC0, 0xDB, 0xC6, 0xE4, 0xC0, 0xCC, 0xC1, 0xF6, 0xB7, 0xCE};
+    if (std::memcmp(text.data(), kExpected, sizeof(kExpected) - 1) != 0) {
+        return fail(10, "the caption bytes must match the reference literal");
+    }
+    if (launcher::ToolBarButtonText(1) != nullptr) {
+        return fail(11, "there is no caption for a second button");
+    }
+    // ToolBarButton.cpp:25: buttons 0 and 1 are painted RGB(0xE6, 0xFF, 0x82).
+    if (launcher::kToolBarTextColor != RGB(0xE6, 0xFF, 0x82)) {
+        return fail(12, "the caption colour must be RGB(0xE6, 0xFF, 0x82)");
+    }
+    return 0;
+}
+
+// ConfigWindow.cpp:263-329 and 390-405: the Global service reads
+// server_dep\<client>\TextData\manylanguage.txt, one id per line, and builds a
+// combo from it. The shipped client has no such file, so this fixture seeds one
+// into a throwaway archive and proves the parser and the path rule; the real
+// page then takes the same code path.
+int CheckLanguageCombo() {
+    namespace fs = std::filesystem;
+    using launcher::ELauncherService;
+    const auto fail = [](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        return code;
+    };
+
+    // Only Global builds the combo; an unparsed type.txt leaves Korea and must
+    // not build it either.
+    if (!launcher::UsesLanguageCombo(ELauncherService::Global)) {
+        return fail(1, "the Global service must offer the language combo");
+    }
+    if (launcher::UsesLanguageCombo(ELauncherService::Korea) ||
+        launcher::UsesLanguageCombo(ELauncherService::Taiwan) ||
+        launcher::UsesLanguageCombo(ELauncherService::Vietnam) ||
+        launcher::UsesLanguageCombo(ELauncherService::Chinese) ||
+        launcher::UsesLanguageCombo(ELauncherService::Japan)) {
+        return fail(2, "only Global offers the language combo");
+    }
+
+    // ConfigWindow.cpp:267-276: the folder under server_dep comes from the
+    // division-info content byte.
+    if (launcher::ManyLanguagePath(1) !=
+        "server_dep\\Silkroad_TestIn\\TextData\\manylanguage.txt") {
+        return fail(3, "content 1 must map to Silkroad_TestIn");
+    }
+    if (launcher::ManyLanguagePath(6) !=
+        "server_dep\\Silkroad_TestExt\\TextData\\manylanguage.txt") {
+        return fail(4, "content 6 must map to Silkroad_TestExt");
+    }
+    if (launcher::ManyLanguagePath(0) !=
+        "server_dep\\Silkroad\\TextData\\manylanguage.txt") {
+        return fail(5, "every other content byte must map to Silkroad");
+    }
+
+    // ConfigWindow.cpp:306-327: the reference starts at pwszText + 1, i.e. it
+    // always drops the first UTF-16 unit, then takes one atol per line and stops
+    // at the first empty token.
+    const auto wide = [](const std::string& ascii, bool bom) {
+        std::vector<std::byte> bytes;
+        if (bom) {
+            bytes.push_back(std::byte{0xFF});
+            bytes.push_back(std::byte{0xFE});
+        }
+        for (const char ch : ascii) {
+            bytes.push_back(std::byte{static_cast<unsigned char>(ch)});
+            bytes.push_back(std::byte{0x00});
+        }
+        return bytes;
+    };
+
+    const std::vector<std::byte> three = wide("1\r\n4\r\n7\r\n", true);
+    const std::vector<int32_t> ids = launcher::ParseManyLanguageIds(three);
+    if (ids != std::vector<int32_t>({1, 4, 7})) {
+        return fail(6, "three lines must yield three ids");
+    }
+    // No byte order mark: the first unit is dropped all the same, which eats the
+    // leading '1' and leaves the scan starting at the following line break.
+    const std::vector<std::byte> noBom = wide("1\r\n4\r\n", false);
+    if (launcher::ParseManyLanguageIds(noBom) != std::vector<int32_t>({4})) {
+        return fail(7, "a payload without a byte order mark must lose its first unit");
+    }
+    // A blank line carries no token, so it is skipped and the scan continues.
+    const std::vector<std::byte> blank = wide("1\r\n\r\n7\r\n", true);
+    if (launcher::ParseManyLanguageIds(blank) != std::vector<int32_t>({1, 7})) {
+        return fail(8, "a blank line must be skipped, not end the list");
+    }
+    // Fewer than one UTF-16 unit cannot name anything.
+    if (!launcher::ParseManyLanguageIds({}).empty() ||
+        !launcher::ParseManyLanguageIds({std::byte{0xFF}}).empty()) {
+        return fail(9, "a payload shorter than one unit must yield nothing");
+    }
+
+    // The seeded-archive pass: write the file the reference would read, reopen
+    // it and run the same parser over the bytes that came back.
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_language_combo_selftest";
+    if (ec) {
+        return fail(10, "temp directory unavailable");
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root, ec);
+    IFileManager* writer = nullptr;
+    if (GFXDllCreateObject(1, &writer, gfx::fm::kDllVersion) != 0 || writer == nullptr) {
+        fs::remove_all(root, ec);
+        return fail(11, "cannot create a pk2 manager");
+    }
+    bool seeded = writer->CreateContainer((root / "Media.pk2").string().c_str(), "169841", 1) != 0;
+    if (seeded) {
+        const std::string path = launcher::ManyLanguagePath(0);
+        const int32_t handle = writer->Create(path.c_str(), 1u);
+        if (handle < 0) {
+            seeded = false;
+        } else {
+            uint32_t written = 0;
+            seeded = writer->Write(handle, three.data(), static_cast<uint32_t>(three.size()),
+                                   &written) == 1 && written == three.size();
+            writer->Close(handle);
+        }
+    }
+    writer->CloseContainer();
+    GFXDllReleaseObject(writer);
+    if (!seeded) {
+        fs::remove_all(root, ec);
+        return fail(12, "cannot seed the throwaway archive");
+    }
+
+    IFileManager* reader = nullptr;
+    if (GFXDllCreateObject(1, &reader, gfx::fm::kDllVersion) != 0 || reader == nullptr ||
+        reader->OpenContainer((root / "Media.pk2").string().c_str(), "169841", 0) == 0) {
+        if (reader != nullptr) {
+            GFXDllReleaseObject(reader);
+        }
+        fs::remove_all(root, ec);
+        return fail(13, "cannot reopen the seeded archive");
+    }
+    const std::string path = launcher::ManyLanguagePath(0);
+    const int32_t handle = reader->Open(path.c_str(), 0x80000000, 0);
+    std::vector<std::byte> read(handle >= 0 ? reader->GetFileSize(handle, nullptr) : 0);
+    uint32_t got = 0;
+    if (handle >= 0) {
+        reader->Read(handle, read.data(), static_cast<uint32_t>(read.size()), &got);
+        reader->Close(handle);
+        read.resize(got);
+    }
+    GFXDllReleaseObject(reader);
+    fs::remove_all(root, ec);
+    if (handle < 0 || read != three) {
+        return fail(14, "the seeded manylanguage.txt must read back byte-identical");
+    }
+    if (launcher::ParseManyLanguageIds(read) != std::vector<int32_t>({1, 4, 7})) {
+        return fail(15, "the archive copy must parse to the same three ids");
+    }
+    return 0;
+}
+
+// BSClientDlg.cpp:587-616 and 1151-1176: the Korean review picture is a
+// 700x340 image-only child that hides the home page button for REVIEW_TIME and
+// restores it. The shipped client carries no LauncherReview.dat, so the guarded
+// branch is the port and this fixture proves the constants and the gate; the
+// picture itself cannot be exercised without the asset.
+int CheckReviewWindow() {
+    using launcher::ELauncherService;
+    const auto fail = [](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        return code;
+    };
+
+    if (!launcher::UsesReviewWindow(ELauncherService::Korea)) {
+        return fail(1, "the Korean service must take the review branch");
+    }
+    if (launcher::UsesReviewWindow(ELauncherService::Taiwan) ||
+        launcher::UsesReviewWindow(ELauncherService::Vietnam) ||
+        launcher::UsesReviewWindow(ELauncherService::Global) ||
+        launcher::UsesReviewWindow(ELauncherService::Chinese) ||
+        launcher::UsesReviewWindow(ELauncherService::Japan)) {
+        return fail(2, "only Korea takes the review branch");
+    }
+
+    // BSClientDlg.cpp:593 builds the picture at (0, 0, 700, 340).
+    if (launcher::kReviewWidth != 700 || launcher::kReviewHeight != 340) {
+        return fail(3, "the review picture must be 700x340");
+    }
+    // BSClientDlg.cpp:65-69: the window id doubles as the close timer, the show
+    // timer is one higher, and the two periods are 3 s and 1 h.
+    if (launcher::kReviewTimerClose != 190 || launcher::kReviewTimerShow != 191) {
+        return fail(4, "the review timers must be 190 and 191");
+    }
+    if (launcher::kReviewTimeMs != 3000 || launcher::kReviewIntervalMs != 3600000) {
+        return fail(5, "the review must close after 3 s and repeat hourly");
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
         return RunReplacerStub(argc, argv);
@@ -2118,6 +2372,15 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckHomePageChooser(); rc != 0) {
         return 160 + rc;
+    }
+    if (const int rc = CheckToolBar(); rc != 0) {
+        return 170 + rc;
+    }
+    if (const int rc = CheckLanguageCombo(); rc != 0) {
+        return 180 + rc;
+    }
+    if (const int rc = CheckReviewWindow(); rc != 0) {
+        return 190 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;

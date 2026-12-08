@@ -16,6 +16,8 @@
 #include <vector>
 
 class IFileManager;
+class CToolBarButton;
+class CDIB;
 
 class CAutoFileManager {
 public:
@@ -89,6 +91,60 @@ bool RequiresAgreementGate(ELauncherService service, bool configured);
 // every other one. Unlike the agreement gate this has no "configured" half: the
 // reference compares the raw value, and an unparsed type.txt leaves it at Korea.
 bool UsesHomePageChooser(ELauncherService service);
+// ToolBarManager.cpp:42-58 in the reference: the Korean service gets a tool bar
+// of owner-draw buttons laid out from spec 12 { 505, 70, 180, 17 }, each further
+// button one spec height lower. The shipped bar creates the start-page button
+// alone (ToolBarManager.cpp:27), so the count is one.
+bool UsesToolBar(ELauncherService service);
+constexpr int32_t kToolBarLeft = 505;
+constexpr int32_t kToolBarTop = 70;
+constexpr int32_t kToolBarWidth = 180;
+constexpr int32_t kToolBarHeight = 17;
+constexpr int32_t kToolBarButtonCount = 1;
+// ToolBarButton.cpp:25-26: buttons 0 and 1 use this green; the caption's shadow
+// is black at +3/+2.
+constexpr COLORREF kToolBarTextColor = RGB(0xE6, 0xFF, 0x82);
+// ToolBarManager.cpp:20-24: the bar reads link 1 of reflinkurl.txt.
+constexpr uint16_t kToolBarStartPageLink = 1;
+CRect ToolBarButtonRect(int32_t index);
+// ToolBarButton.cpp:94-106: the caption ships as code-page-949 bytes
+// ("Make Silkroad the start page"); it is decoded once so the paint code can
+// draw it with DrawTextA like the reference's MBCS build.
+const char* ToolBarButtonText(int32_t index);
+// ToolBarManager.cpp:117-127: writes <url> to the Internet Explorer start page
+// under HKCU, REG_SZ with the terminating NUL. Returns false when the key
+// cannot be opened for writing.
+bool WriteInternetExplorerStartPage(const std::string& url);
+
+// ConfigWindow.cpp:263-329 in the reference: the Global service offers a
+// language combo filled from server_dep\<client>\TextData\manylanguage.txt, one
+// language id per line. The shipped client has no such file, so the port takes
+// the same guarded shape: no ids, no combo. `service` is the raw type.txt value,
+// so an unparsed file (which leaves it at Korea) gets no combo either.
+bool UsesLanguageCombo(ELauncherService service);
+// ConfigWindow.cpp:265-276: the client folder under server_dep is chosen by the
+// division-info content byte (1 -> Silkroad_TestIn, 6 -> Silkroad_TestExt, else
+// Silkroad), then TextData\manylanguage.txt below it.
+std::string ManyLanguagePath(uint8_t contentType);
+// ConfigWindow.cpp:298-327: UTF-16 payload, one decimal id per line. The
+// reference reads the whole file and starts at `pwszText + 1`, so the first
+// UTF-16 unit is always skipped - that is the byte order mark in the shipped
+// shape. Blank or unparsable lines stop the list, matching the reference's
+// `break` on an empty token.
+std::vector<int32_t> ParseManyLanguageIds(const std::vector<std::byte>& bytes);
+
+// BSClientDlg.cpp:587-616 in the reference: the Korean service shows a review
+// picture over the launcher for REVIEW_TIME milliseconds, hide the home page
+// button while it is up and restores it with OnNotices afterwards. The picture
+// comes from Launcher\LauncherReview.dat, which the shipped client does not
+// carry, so the branch loads it when present and does nothing when absent.
+bool UsesReviewWindow(ELauncherService service);
+constexpr int32_t kReviewWidth = 700;
+constexpr int32_t kReviewHeight = 340;
+constexpr UINT kReviewTimerClose = 190;
+constexpr UINT kReviewTimerShow = 191;
+constexpr UINT kReviewTimeMs = 3000;
+constexpr UINT kReviewIntervalMs = 3600000;
 
 // SV.T is a length-prefixed Blowfish blob keyed with "SILKROAD"; GATEPORT.TXT
 // is the ASCII gateway port (sub_439AD0).
@@ -238,6 +294,7 @@ public:
 private:
     std::vector<SToolBarButtonSpec> m_buttons;
 };
+
 
 class CDownloadMgr {
 public:

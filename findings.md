@@ -2949,3 +2949,101 @@ never reach without being asked first.
 
 Verified: `x64-release` builds with no new `/W4` warnings, `ctest` passes 5/5,
 the new fixture passes and was falsified.
+
+## Phase 59: rows 4, 5 and 7 - the last three reference branches
+
+Phase 58 closed by calling rows 4, 5 and 7 deferred. Two of those reasons still
+hold and one does not, so this phase ports all three and records which shape
+each one took.
+
+**Row 5 - the Korean tool bar (`ToolBarManager.cpp`, `ToolBarButton.cpp`).**
+Ported faithfully, as asked. `launcher::UsesToolBar` is `service == Korea` on the
+raw value, matching `BSClientDlg.cpp:548-549`; spec 12 of
+`launcher/refresources.txt` is `{ 12, 505, 70, 180, 17 }` and `ToolBarButtonRect`
+steps down one spec height per index. The shipped bar creates one button
+(`ToolBarManager.cpp:27` lists `BUTTON_START_PAGE` alone), so `kToolBarButtonCount`
+is 1 and the dialog holds a single `m_toolBarButton` rather than the reference's
+heap vector.
+
+`CToolBarButton` grew from a stub into the reference widget: index, hover with
+`WM_MOUSELEAVE` tracking, `IDC_HAND`, a `FW_SEMIBOLD` face plus an italic hover
+face, and a paint that draws the caption twice - black at +3/+2, then
+`RGB(0xE6, 0xFF, 0x82)` - both `DT_RIGHT`. The caption is the reference's 23-byte
+code-page-949 literal, handed to `DrawTextA` unchanged; this build also compiles
+without `_UNICODE`, so the system code page decides the rendering, exactly as it
+does for the reference.
+
+The click reaches `CBSClientDlg::OnToolBarButton` through `ON_BN_CLICKED(0, ...)`
+because `ToolBarManager.cpp:53` creates the button with control id 0. It reads
+link 1 of `reflinkurl.txt` and writes
+`HKCU\Software\Microsoft\Internet Explorer\Main\Start Page` as a `REG_SZ` with
+the terminating NUL, then reports with `UILM_MSG_SILKROAD_STARTING_HOME`. Both
+that key and `UIC_STT_FONTNAME` were confirmed present in `textuisystem.txt`
+today.
+
+Two intentional differences, both written into the code:
+
+1. **The backdrop.** The reference copies `Launcher_Europe\bg_4.dat` or
+   `bg_5.dat` into the button's own DC. This build's asset set has no Europe
+   bitmaps; it paints `Launcher\bg_1..3.dat`. The button therefore slices
+   `m_sceneBackground` at its own position instead, which yields the same
+   visible result - the button shows the pixels underneath it - without
+   inventing an asset. Both are 700x419 8bpp, but they are different artwork, so
+   the pixels differ even though the shape does not.
+2. **`BUG(LD-085)` is not inherited.** `ToolBarManager.cpp:96` passes the URL as
+   the format string of a `sprintf`. The URL is used verbatim here.
+
+**Row 4 - the Korean review window (`BSClientDlg.cpp:587-616`, `1151-1176`).**
+Ported as a guarded branch, as asked. `launcher::UsesReviewWindow` gates on the
+raw service value; the constants are 700x340, close timer 190, show timer 191,
+3 s and 1 h. `CImgStaticWnd` gained `SetImageOnly`, which is the reference's
+`m_bImageOnly` at +0xD4: blit the image and return, skipping the plate and the
+caption path.
+
+`ShowReviewWindow` loads `Launcher\LauncherReview.dat` and returns without a
+trace when the load fails, so an absent asset leaves the launcher untouched
+instead of parking an empty black window over it. When the asset is there the
+full sequence runs: image-only child at (0,0,700,340), home page button and tool
+bar button hidden, close timer armed, config page hidden. `CloseReviewWindow`
+reverses it and repaints. `OnDestroy` releases a live picture so a graceful exit
+cannot leak it.
+
+That asset is genuinely absent. `verify_review_asset.py` re-run today finds
+`Launcher\LauncherReview.dat` at no depth of `Media.pk2`, which is why the
+guarded shape was chosen and why the fixture - not a live run - is the proof.
+
+**Row 7 - the Global language combo (`ConfigWindow.cpp:263-329`, `390-405`,
+`484-494`, `629-633`).** Same guarded shape. `launcher::UsesLanguageCombo` is
+`service == Global`; `ManyLanguagePath` picks the folder under `server_dep` from
+the division-info content byte (1 -> `Silkroad_TestIn`, 6 -> `Silkroad_TestExt`,
+else `Silkroad`), then `TextData\manylanguage.txt`. When the file yields ids the
+combo is created on spec `{32, 254, 112, 20}` with one
+`UILM_TEXT_MANY_LANGUAGES_SUPPORT_<id>` label per id, sharing `config_box.dat`
+and the `new_scroll_down.dat` arrow strip with the four combos above it.
+`SyncControls` selects the last row whose id matches the saved language, leaving
+row 0 when nothing matches; `Commit` writes the id back, and only when the combo
+exists. No file, no combo, and the page looks as it did.
+
+**The parser, and why it is not a literal transliteration.**
+`ParseManyLanguageIds` always drops the first UTF-16 unit, because the reference
+starts at `pwszText + 1` unconditionally - that unit is the byte order mark in
+the shipped shape. The line loop then diverges from a naive reading of the
+reference. `ConfigWindow.cpp:315-327` tokenises with `GetToken` and breaks on an
+empty token; that tokenizer skips empty lines, so an empty token only appears at
+true end of input. Treating a mid-list blank line as a terminator would stop the
+list where the reference does not, so this parser skips blank lines and
+continues. The fixture pins the resulting behaviour, including the no-BOM case,
+which yields `{4}` from `"1\r\n4\r\n"` because the leading `1` is the unit that
+gets dropped.
+
+**Falsification.** Three new fixtures, each falsified and restored: `CheckToolBar`
+(12 checks, exit 171 on a flipped `UsesToolBar`), `CheckLanguageCombo` (15 checks
+including a seeded-archive round trip, exit 181 on a flipped `UsesLanguageCombo`)
+and `CheckReviewWindow` (5 checks, exit 191 on a flipped `UsesReviewWindow`). A
+stale `ctest` binary produced a spurious failure once - `Copy-Item` preserves
+timestamps, so the build skipped the restore. The lesson from Phase 57 repeated
+itself: reset `LastWriteTime` and rebuild before trusting a test result.
+
+Verified: `x64-debug` and `x64-release` both build `Silkroad.exe` with zero `/W4`
+warnings, `ctest` passes 5/5 on both presets, and all three fixtures pass after
+restoration.

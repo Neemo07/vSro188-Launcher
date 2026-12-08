@@ -256,6 +256,13 @@ BOOL CBSClientDlg::OnInitDialog() {
     }
 
     SetTimer(kLauncherTimer, kLauncherTimerPeriodMs, nullptr);
+    // BSClientDlg.cpp:271-275: the Korean service shows the review picture when
+    // the launcher opens and re-arms it once an hour.
+    if (launcher::UsesReviewWindow(launcher::ServiceType())) {
+        ShowReviewWindow();
+        ::SetTimer(GetSafeHwnd(), launcher::kReviewTimerShow, launcher::kReviewIntervalMs,
+                   nullptr);
+    }
     m_initialized = true;
     return TRUE;
 }
@@ -270,6 +277,15 @@ int CBSClientDlg::OnCreate(LPCREATESTRUCT create) {
 
 void CBSClientDlg::OnDestroy() {
     KillTimer(kLauncherTimer);
+    // BSClientDlg.cpp:774-807 releases the review picture with everything else;
+    // the close timer cannot run once the window is going away.
+    ::KillTimer(GetSafeHwnd(), launcher::kReviewTimerShow);
+    ::KillTimer(GetSafeHwnd(), launcher::kReviewTimerClose);
+    if (m_reviewWindow != nullptr) {
+        m_reviewWindow->DestroyWindow();
+        delete m_reviewWindow;
+        m_reviewWindow = nullptr;
+    }
     // ReleaseAll (BSClientDlg.cpp:774-807) reaches m_DownloadMgr.Release() ->
     // SaveInfo on every teardown, so the record must be written here rather than
     // in CloseClient: the window-close and exit-button paths end at EndDialog
@@ -377,6 +393,13 @@ void CBSClientDlg::OnTimer(UINT_PTR eventId) {
     if (eventId == kLauncherTimer) {
         RefreshAssets();
     }
+    // BSClientDlg.cpp:1151-1176: the review picture closes itself after
+    // REVIEW_TIME, and the periodic timer raises a new one every hour.
+    if (eventId == launcher::kReviewTimerClose) {
+        CloseReviewWindow();
+    } else if (eventId == launcher::kReviewTimerShow) {
+        ShowReviewWindow();
+    }
 }
 
 void CBSClientDlg::OnClose() {
@@ -446,6 +469,75 @@ void CBSClientDlg::OpenLink(uint16_t index) {
                                                  nullptr, nullptr, SW_SHOWNORMAL)) < 32) {
         ::MessageBoxA(nullptr, "Explorer Execute ERROR", "Silkroad Online", MB_OK);
     }
+}
+
+// ToolBarButton.cpp:130-133 forwards the press to the manager with the button
+// index; ToolBarManager.cpp:81-96 then writes link 1 of reflinkurl.txt as the
+// Internet Explorer start page and reports it. Both halves are here because this
+// build has no separate manager window.
+void CBSClientDlg::OnToolBarButton() {
+    if (!launcher::UsesToolBar(launcher::ServiceType())) {
+        return;
+    }
+    const std::string url = LinkUrl(launcher::kToolBarStartPageLink);
+    if (url.empty()) {
+        return;
+    }
+    launcher::WriteInternetExplorerStartPage(url);
+    const std::string message =
+        LauncherTextStrings().Resolve("UILM_MSG_SILKROAD_STARTING_HOME");
+    ::MessageBoxA(GetSafeHwnd(), message.c_str(), "Silkroad Online", MB_OK);
+}
+
+// BSClientDlg.cpp:587-616: the Korean review picture. The reference allocates a
+// CImgStaticWnd at (0,0,700,340), loads Launcher\LauncherReview.dat into all
+// three slots, switches the control to image-only, hides the home page button and
+// the tool bar's first button, and arms the close timer. The shipped client has
+// no LauncherReview.dat, so an absent picture leaves the launcher untouched
+// rather than parking an empty black window over it.
+void CBSClientDlg::ShowReviewWindow() {
+    if (!launcher::UsesReviewWindow(launcher::ServiceType()) || m_reviewWindow != nullptr) {
+        return;
+    }
+    CDIB picture;
+    if (!LoadDib(picture, "LauncherReview.dat")) {
+        return;
+    }
+    auto* window = new CImgStaticWnd();
+    const CRect rect(0, 0, launcher::kReviewWidth, launcher::kReviewHeight);
+    if (!window->Create("", WS_CHILD | WS_VISIBLE, rect, this, 0)) {
+        delete window;
+        return;
+    }
+    window->SetImageOnly(true);
+    window->SetImages(std::move(picture), {}, {});
+    window->ShowWindow(SW_SHOW);
+    m_reviewWindow = window;
+    ::SetTimer(GetSafeHwnd(), launcher::kReviewTimerClose, launcher::kReviewTimeMs, nullptr);
+    m_toolbarButtons[4].ShowWindow(SW_HIDE);
+    if (m_toolBarButton.GetSafeHwnd() != nullptr) {
+        m_toolBarButton.ShowWindow(SW_HIDE);
+    }
+    // BSClientDlg.cpp:614-615 hides the config panel while the picture is up.
+    HidePage();
+}
+
+// BSClientDlg.cpp:1157-1170: the close timer deletes the picture, kills both
+// timers, restores the home page and tool bar buttons, re-runs the notice fetch
+// and repaints the launcher.
+void CBSClientDlg::CloseReviewWindow() {
+    if (m_reviewWindow == nullptr) {
+        return;
+    }
+    m_reviewWindow->DestroyWindow();
+    delete m_reviewWindow;
+    m_reviewWindow = nullptr;
+    ::KillTimer(GetSafeHwnd(), launcher::kReviewTimerClose);
+    m_toolbarButtons[4].ShowWindow(SW_SHOW);
+    if (m_toolBarButton.GetSafeHwnd() != nullptr) {
+        m_toolBarButton.ShowWindow(SW_SHOW);
+    }
+    ::InvalidateRect(GetSafeHwnd(), nullptr, TRUE);
 }
 
 void CBSClientDlg::OnDivision() {
@@ -564,6 +656,29 @@ void CBSClientDlg::CreateClientWindows() {
     if (m_launchFrame.mode != launcher::ELaunchFrameMode::Article) {
         ShowPage(1);
     }
+    CreateToolBar();
+}
+
+// BSClientDlg.cpp:548-549 / ToolBarManager.cpp:42-58: only the Korean service
+// builds the bar. The reference copies Launcher_Europe\bg_4.dat or bg_5.dat into
+// the button's own DC; here the button slices the main window's background
+// instead, because this build paints Launcher\bg_1..3.dat and the reference's
+// Europe bitmaps are not in its asset set. Slicing the live background gives the
+// same result - the button shows exactly the pixels underneath it.
+void CBSClientDlg::CreateToolBar() {
+    if (!launcher::UsesToolBar(launcher::ServiceType())) {
+        return;
+    }
+    const CRect rect = launcher::ToolBarButtonRect(0);
+    // ToolBarManager.cpp:53: BS_BITMAP | BS_OWNERDRAW, child id 0.
+    if (!m_toolBarButton.Create(nullptr, WS_CHILD | WS_VISIBLE | BS_BITMAP | BS_OWNERDRAW, rect,
+                                this, 0)) {
+        return;
+    }
+    m_toolBarButton.SetIndex(0);
+    m_toolBarButton.SetBackdrop(&m_sceneBackground, CPoint(rect.left, rect.top));
+    m_toolBarButton.SetCaption(launcher::ToolBarButtonText(0), launcher::kToolBarTextColor);
+    m_toolBarButton.SetFontFace(AnsiFromUtf8(LauncherTextStrings().Resolve("UIC_STT_FONTNAME")));
 }
 
 // sub_44C4A0: four hidden headline rows at spec 5. Each row paints the slice of
@@ -931,6 +1046,11 @@ LRESULT CBSClientDlg::OnGatewaySelect(WPARAM wParam, LPARAM) {
 
 bool CBSClientDlg::ReadAssetBytes(const char* name, std::vector<std::byte>& out) const {
     return launcher::ReadAssetBytes(m_clientRoot, m_files, name, out);
+}
+
+std::string CBSClientDlg::LinkUrl(uint16_t index) const {
+    const auto it = m_linkUrls.find(index);
+    return it == m_linkUrls.end() ? std::string() : it->second;
 }
 
 bool CBSClientDlg::ReadMediaFile(const std::string& path, std::vector<std::byte>& out) const {
@@ -1409,6 +1529,8 @@ BEGIN_MESSAGE_MAP(CBSClientDlg, CDialog)
     ON_BN_CLICKED(ID_LAUNCHER_GUIDE, &CBSClientDlg::OnGuide)
     ON_BN_CLICKED(ID_LAUNCHER_MOVIE, &CBSClientDlg::OnMovie)
     ON_BN_CLICKED(ID_LAUNCHER_EXIT, &CBSClientDlg::OnExit)
+    // ToolBarManager.cpp:53 creates the bar button with control id 0.
+    ON_BN_CLICKED(0, &CBSClientDlg::OnToolBarButton)
     ON_MESSAGE(0x13F0, &CBSClientDlg::OnGameMessage)
     ON_MESSAGE(0x13F1, &CBSClientDlg::OnClientNotify)
     ON_MESSAGE(0x13F4, &CBSClientDlg::OnArticleList)
