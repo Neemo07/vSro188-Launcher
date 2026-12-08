@@ -670,9 +670,10 @@ void CBSClientDlg::CreateToolBar() {
         return;
     }
     const CRect rect = launcher::ToolBarButtonRect(0);
-    // ToolBarManager.cpp:53: BS_BITMAP | BS_OWNERDRAW, child id 0.
+    // ToolBarManager.cpp:53: BS_BITMAP | BS_OWNERDRAW, child id 0. The id is
+    // shared with the ON_BN_CLICKED binding below so the two cannot drift.
     if (!m_toolBarButton.Create(nullptr, WS_CHILD | WS_VISIBLE | BS_BITMAP | BS_OWNERDRAW, rect,
-                                this, 0)) {
+                                this, launcher::kToolBarButtonCommand)) {
         return;
     }
     m_toolBarButton.SetIndex(0);
@@ -1530,7 +1531,7 @@ BEGIN_MESSAGE_MAP(CBSClientDlg, CDialog)
     ON_BN_CLICKED(ID_LAUNCHER_MOVIE, &CBSClientDlg::OnMovie)
     ON_BN_CLICKED(ID_LAUNCHER_EXIT, &CBSClientDlg::OnExit)
     // ToolBarManager.cpp:53 creates the bar button with control id 0.
-    ON_BN_CLICKED(0, &CBSClientDlg::OnToolBarButton)
+    ON_BN_CLICKED(launcher::kToolBarButtonCommand, &CBSClientDlg::OnToolBarButton)
     ON_MESSAGE(0x13F0, &CBSClientDlg::OnGameMessage)
     ON_MESSAGE(0x13F1, &CBSClientDlg::OnClientNotify)
     ON_MESSAGE(0x13F4, &CBSClientDlg::OnArticleList)

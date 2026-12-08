@@ -101,6 +101,10 @@ constexpr int32_t kToolBarTop = 70;
 constexpr int32_t kToolBarWidth = 180;
 constexpr int32_t kToolBarHeight = 17;
 constexpr int32_t kToolBarButtonCount = 1;
+// ToolBarManager.cpp:53 creates the single button with control id 0, which is
+// what the dialog binds ON_BN_CLICKED to. Shared here so the create and the bind
+// cannot drift apart.
+constexpr int32_t kToolBarButtonCommand = 0;
 // ToolBarButton.cpp:25-26: buttons 0 and 1 use this green; the caption's shadow
 // is black at +3/+2.
 constexpr COLORREF kToolBarTextColor = RGB(0xE6, 0xFF, 0x82);

@@ -333,32 +333,25 @@ public:
         Invalidate();
     }
 
-    // ToolBarButton.cpp:63-67: two faces, the second italic for the hover state,
-    // both FW_SEMIBOLD at 12x6 in the launcher's own face.
+    // ToolBarButton.cpp:63-67: two faces, both FW_SEMIBOLD at 12x6 in the
+    // launcher's own face; the hover one is underlined (fdwUnderline, the
+    // seventh CreateFontA argument), not italic.
     void SetFontFace(std::string face);
-
-    void SetImages(CDIB normal, CDIB focus = {}, CDIB = {}) {
-        m_normal = std::move(normal);
-        m_focus = std::move(focus);
-        Invalidate();
-    }
 
     DECLARE_MESSAGE_MAP()
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
     afx_msg void OnMouseMove(UINT flags, CPoint point);
+    afx_msg LRESULT OnMouseHover(WPARAM, LPARAM);
     afx_msg LRESULT OnMouseLeave(WPARAM, LPARAM);
-    afx_msg void OnLButtonUp(UINT flags, CPoint point);
     afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);
     afx_msg void OnPaint();
 
 protected:
-    uint8_t  m_index{0};
-    bool     m_hover{false};
+    uint8_t    m_index{0};
+    bool       m_hover{false};
     std::string m_caption;
-    COLORREF m_captionColor{RGB(0xE6, 0xFF, 0x82)};
-    CFont    m_font;
-    CFont    m_fontHover;
-    CDIB     m_normal;
-    CDIB     m_focus;
+    COLORREF   m_captionColor{RGB(0xE6, 0xFF, 0x82)};
+    CFont      m_font;
+    CFont      m_fontHover;
 };
 

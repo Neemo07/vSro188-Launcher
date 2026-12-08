@@ -750,16 +750,17 @@ void CDlgHoverButton::OnPaint() {
 BEGIN_MESSAGE_MAP(CToolBarButton, CButton)
     ON_WM_ERASEBKGND()
     ON_WM_MOUSEMOVE()
-    ON_WM_LBUTTONUP()
     ON_WM_SETCURSOR()
     ON_WM_PAINT()
+    ON_MESSAGE(WM_MOUSEHOVER, &CToolBarButton::OnMouseHover)
     ON_MESSAGE(WM_MOUSELEAVE, &CToolBarButton::OnMouseLeave)
 END_MESSAGE_MAP()
 
 void CToolBarButton::SetFontFace(std::string face) {
-    // ToolBarButton.cpp:63-67: CreateFontA(12, 6, ..., FW_SEMIBOLD, ..., italic
-    // for the hover face, ..., VARIABLE_PITCH, the launcher's face). Height 12
-    // with width 6 is the reference's own sizing, not a derived metric.
+    // ToolBarButton.cpp:64-67: CreateFontA(12, 6, 0, 0, FW_SEMIBOLD, FALSE,
+    // FALSE, FALSE, DEFAULT_CHARSET, 0, 0, 0, VARIABLE_PITCH, face) for the
+    // normal face; the hover face passes TRUE for fdwUnderline. Height 12 with
+    // width 6 is the reference's own sizing, not a derived metric.
     m_font.CreateFontA(12, 6, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0, 0, 0,
                        VARIABLE_PITCH, face.c_str());
     m_fontHover.CreateFontA(12, 6, 0, 0, FW_SEMIBOLD, FALSE, TRUE, FALSE, DEFAULT_CHARSET, 0, 0, 0,
@@ -769,37 +770,29 @@ void CToolBarButton::SetFontFace(std::string face) {
 
 BOOL CToolBarButton::OnEraseBkgnd(CDC*) { return TRUE; }
 
+// ToolBarButton.cpp:110-114: TrackMouseHover arms the WM_MOUSEHOVER that turns
+// the caption underline on; the leave message clears both flags.
 void CToolBarButton::OnMouseMove(UINT flags, CPoint point) {
-    if (!m_hover) {
-        m_hover = true;
-        Invalidate();
-        TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, m_hWnd, 0};
-        TrackMouseEvent(&track);
-    }
+    TRACKMOUSEEVENT track{sizeof(track), TME_HOVER | TME_LEAVE, m_hWnd, 1};
+    TrackMouseEvent(&track);
     CButton::OnMouseMove(flags, point);
 }
 
-LRESULT CToolBarButton::OnMouseLeave(WPARAM, LPARAM) {
-    m_hover = false;
-    Invalidate();
+// ToolBarButton.cpp:124-128: SetStateAndRedraw sets the hover flag and repaints.
+LRESULT CToolBarButton::OnMouseHover(WPARAM, LPARAM) {
+    if (!m_hover) {
+        m_hover = true;
+        Invalidate(FALSE);
+    }
     return 0;
 }
 
-// ToolBarButton.cpp:130-133: the click is forwarded to the manager with the
-// button index; the manager decides what the action is.
-void CToolBarButton::OnLButtonUp(UINT flags, CPoint point) {
-    CRect rect;
-    GetClientRect(&rect);
-    if (rect.PtInRect(point)) {
-        CWnd* parent = GetParent();
-        if (parent != nullptr) {
-            // BN_CLICKED through the reflected control notification, so a parent
-            // that ignores OWNERDRAW bookkeeping still sees the press.
-            parent->PostMessage(WM_COMMAND, MAKEWPARAM(0, BN_CLICKED),
-                                reinterpret_cast<LPARAM>(m_hWnd));
-        }
+LRESULT CToolBarButton::OnMouseLeave(WPARAM, LPARAM) {
+    if (m_hover) {
+        m_hover = false;
+        Invalidate(FALSE);
     }
-    CButton::OnLButtonUp(flags, point);
+    return 0;
 }
 
 // ToolBarButton.cpp:151-155: the button keeps the hand cursor the reference
@@ -809,8 +802,10 @@ BOOL CToolBarButton::OnSetCursor(CWnd*, UINT, UINT) {
     return TRUE;
 }
 
-// ToolBarButton.cpp:82-108: the background slice, then the caption twice - the
-// black shadow offset by +3/+2, then the coloured text - both right-aligned.
+// ToolBarButton.cpp:36-44 wires ON_CONTROL_REFLECT(BN_CLICKED), so the button
+// itself receives the notification the standard button procedure sends on
+// mouse-up. This port binds the same BN_CLICKED on the dialog instead, which is
+// one delivery either way; no handler posts a second WM_COMMAND by hand.
 void CToolBarButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;
@@ -819,10 +814,6 @@ void CToolBarButton::OnPaint() {
         return;
     }
     PaintBackdrop(dc, rect);
-    const CDIB& image = m_hover && m_focus.Bitmap() ? m_focus : m_normal;
-    if (image.Bitmap()) {
-        image.Draw(dc.m_hDC, 0, 0, rect.Width(), rect.Height());
-    }
     if (m_caption.empty()) {
         return;
     }

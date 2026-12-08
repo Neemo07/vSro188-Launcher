@@ -2098,6 +2098,11 @@ int CheckToolBar() {
     if (launcher::kToolBarTextColor != RGB(0xE6, 0xFF, 0x82)) {
         return fail(12, "the caption colour must be RGB(0xE6, 0xFF, 0x82)");
     }
+    // ToolBarManager.cpp:53 creates the button with control id 0. A wrong id
+    // binds no handler and no compiler can see it, so the value is pinned.
+    if (launcher::kToolBarButtonCommand != 0) {
+        return fail(13, "the tool bar button must be created with control id 0");
+    }
     return 0;
 }
 
