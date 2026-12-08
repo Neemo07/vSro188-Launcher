@@ -2693,6 +2693,42 @@
       "exit": 0,
       "log": "evidence/T60.4-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T61.1",
+      "n": 1,
+      "ts": "2026-12-08 22:49:00Z",
+      "git": "0bc8c29",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T61.1-001.log",
+      "out_sha": "b208b0bf74cc1bb6"
+    },
+    {
+      "task": "T61.2",
+      "n": 1,
+      "ts": "2026-12-08 22:49:03Z",
+      "git": "0bc8c29",
+      "v": 2,
+      "kind": "run",
+      "cmd": "cmake --build --preset x64-release --target Silkroad_x64",
+      "exit": 0,
+      "log": "evidence/T61.2-001.log",
+      "out_sha": "2654d2562094b177"
+    },
+    {
+      "task": "T61.3",
+      "n": 1,
+      "ts": "2026-12-08 22:49:04Z",
+      "git": "0bc8c29",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T61.3-001.log",
+      "out_sha": "82278fa58c772258"
     }
   ],
   "blocked": {},

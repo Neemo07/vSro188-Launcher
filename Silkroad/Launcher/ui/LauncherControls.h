@@ -314,6 +314,16 @@ protected:
     CDIB m_pressedImage;
 };
 
+// ToolBarButton.cpp:130-133 forwards the press to the manager with the button
+// index. Here the button posts this message to its parent instead (the manager
+// and the dialog are one class in this build). A private message rather than
+// WM_COMMAND: the button is created with control id 0 exactly as the reference
+// creates it (ToolBarManager.cpp:53), and a BN_CLICKED carrying id 0 never
+// reaches an ON_BN_CLICKED(0) handler - verified live, the notification is
+// dropped on the way. Reflection on the button itself has no id in it, which is
+// why the reference uses it. Free slot next to the dialog's 0x13F0-0x13FB range.
+inline constexpr UINT kToolBarButtonClickedMessage = 0x13FC;
+
 class CToolBarButton : public CButton, public CImageBackdrop {
 public:
     CToolBarButton() noexcept = default;
@@ -341,6 +351,7 @@ public:
     DECLARE_MESSAGE_MAP()
     afx_msg BOOL OnEraseBkgnd(CDC* dc);
     afx_msg void OnMouseMove(UINT flags, CPoint point);
+    afx_msg void OnBnClicked();
     afx_msg LRESULT OnMouseHover(WPARAM, LPARAM);
     afx_msg LRESULT OnMouseLeave(WPARAM, LPARAM);
     afx_msg BOOL OnSetCursor(CWnd* window, UINT hitTest, UINT message);

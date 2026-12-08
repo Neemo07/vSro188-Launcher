@@ -752,9 +752,18 @@ BEGIN_MESSAGE_MAP(CToolBarButton, CButton)
     ON_WM_MOUSEMOVE()
     ON_WM_SETCURSOR()
     ON_WM_PAINT()
+    ON_CONTROL_REFLECT(BN_CLICKED, &CToolBarButton::OnBnClicked)
     ON_MESSAGE(WM_MOUSEHOVER, &CToolBarButton::OnMouseHover)
     ON_MESSAGE(WM_MOUSELEAVE, &CToolBarButton::OnMouseLeave)
 END_MESSAGE_MAP()
+
+// ToolBarButton.cpp:130-133: the press is forwarded with the button index. The
+// parent is the launcher dialog, which owns the action (ToolBarManager.cpp:81).
+void CToolBarButton::OnBnClicked() {
+    if (CWnd* parent = GetParent()) {
+        parent->PostMessage(kToolBarButtonClickedMessage, m_index, 0);
+    }
+}
 
 void CToolBarButton::SetFontFace(std::string face) {
     // ToolBarButton.cpp:64-67: CreateFontA(12, 6, 0, 0, FW_SEMIBOLD, FALSE,
@@ -802,10 +811,11 @@ BOOL CToolBarButton::OnSetCursor(CWnd*, UINT, UINT) {
     return TRUE;
 }
 
-// ToolBarButton.cpp:36-44 wires ON_CONTROL_REFLECT(BN_CLICKED), so the button
+// ToolBarButton.cpp:36-44 wires ON_CONTROL_REFLECT(BN_CLICKED): the button
 // itself receives the notification the standard button procedure sends on
-// mouse-up. This port binds the same BN_CLICKED on the dialog instead, which is
-// one delivery either way; no handler posts a second WM_COMMAND by hand.
+// mouse-up, and OnBnClicked forwards it. The dialog-side ON_BN_CLICKED(0) bind
+// this port had instead never fired (verified live), because the notification
+// carries control id 0, which the dialog's command routing drops.
 void CToolBarButton::OnPaint() {
     CPaintDC dc(this);
     CRect rect;

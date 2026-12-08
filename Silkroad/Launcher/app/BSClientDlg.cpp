@@ -488,6 +488,16 @@ void CBSClientDlg::OnToolBarButton() {
     ::MessageBoxA(GetSafeHwnd(), message.c_str(), "Silkroad Online", MB_OK);
 }
 
+// ToolBarButton.cpp:130-133 reaches the dialog as kToolBarButtonClickedMessage
+// (see LauncherControls.h for why not BN_CLICKED): index 0 is the start-page
+// button, the only one ToolBarManager.cpp:27 creates.
+LRESULT CBSClientDlg::OnToolBarClicked(WPARAM index, LPARAM) {
+    if (index == 0) {
+        OnToolBarButton();
+    }
+    return 0;
+}
+
 // BSClientDlg.cpp:587-616: the Korean review picture. The reference allocates a
 // CImgStaticWnd at (0,0,700,340), loads Launcher\LauncherReview.dat into all
 // three slots, switches the control to image-only, hides the home page button and
@@ -1502,8 +1512,7 @@ BEGIN_MESSAGE_MAP(CBSClientDlg, CDialog)
     ON_BN_CLICKED(ID_LAUNCHER_GUIDE, &CBSClientDlg::OnGuide)
     ON_BN_CLICKED(ID_LAUNCHER_MOVIE, &CBSClientDlg::OnMovie)
     ON_BN_CLICKED(ID_LAUNCHER_EXIT, &CBSClientDlg::OnExit)
-    // ToolBarManager.cpp:53 creates the bar button with control id 0.
-    ON_BN_CLICKED(launcher::kToolBarButtonCommand, &CBSClientDlg::OnToolBarButton)
+    ON_MESSAGE(kToolBarButtonClickedMessage, &CBSClientDlg::OnToolBarClicked)
     ON_MESSAGE(0x13F0, &CBSClientDlg::OnGameMessage)
     ON_MESSAGE(0x13F1, &CBSClientDlg::OnClientNotify)
     ON_MESSAGE(0x13F4, &CBSClientDlg::OnArticleList)

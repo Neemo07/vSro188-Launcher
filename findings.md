@@ -3136,3 +3136,56 @@ that target with no source file) and is additionally compiled into
 Verified: `x64-debug` and `x64-release` both build `Silkroad.exe` and
 `launcher_selftest` with zero `/W4` warnings, `ctest` passes 5/5 on both
 presets, and the fixture passes after restoration.
+
+## Phase 61: row 5's click never fired - the id 0 correction, proven live
+
+Phase 60 closed row 8. Testing row 5 live (item 3 of the queue: set
+`Country = "Korea"`, launch, click) found a real defect in the Phase 59 tool
+bar port, and the earlier "double-fire" reasoning in commit `04d5107` was wrong
+in the direction that mattered.
+
+**What was observed in the Korea-mode run.** The button rendered correctly at
+spec 12 (505,70,180,17) with the green right-aligned caption. But no click path
+reached the handler: posted mouse down/up, `BM_CLICK`, and a direct
+`WM_COMMAND` with id 0 / `BN_CLICKED` sent to the dialog all left the registry
+unchanged with no message box, while the same direct command with the home
+button's id 1001 opened the chooser normally (`HomePage` dialog, JOYMAX/Pepper -
+row 6 verified live in passing). Two facts stood out: a notification carrying
+control id 0 never reaches an `ON_BN_CLICKED(0)` handler in this routing, and
+the button's `GWLP_ID` slot held a heap-pointer value instead of 0, so even the
+default procedure's own notification carried a garbage id. Setting the id to 0
+live did not rescue `BM_CLICK`, which pinned the routing, not the slot, as the
+dead end. The reference never depends on either: `ToolBarButton.cpp:40` handles
+the click by reflection on the button itself, where no control id is involved.
+
+**The fix.** `CToolBarButton` now wires `ON_CONTROL_REFLECT(BN_CLICKED)` exactly
+as the reference does, and `OnBnClicked` forwards the press to the parent as
+`kToolBarButtonClickedMessage` (0x13FC, the free slot after the dialog's
+0x13F0-0x13FB range) carrying the button index, mirroring
+`ToolBarButton.cpp:130-133` calling the manager with `m_byIndex`. The dialog
+routes that message to `OnToolBarButton` and the `ON_BN_CLICKED(0)` bind is
+gone: keeping it would risk a double fire in any routing where id 0 did arrive,
+and it provably never does. The button is still created with control id 0 as
+`ToolBarManager.cpp:53` creates it; fixture check 13 still pins the constant.
+One delivery total, by construction rather than by id matching.
+
+**Live proof.** With `type.txt` rewritten in the client archive to
+`Country = "Korea"` (a loose override file is ignored by the file manager -
+checked first), the deployed release build rendered the caption, and a posted
+press produced both expected effects: `HKCU\...\Internet Explorer\Main\Start
+Page` became link 1 of `reflinkurl.txt` (`http://www.silkroadonline.net`) and
+the message box read "Silkroad homepage is now set up as the default
+homepage." Everything was then put back: the registry value restored to its
+prior fwlink URL, the archive entry rewritten from the exact 71 backup bytes
+(`Country = "Vietnam"`, no trailing CRLF), no loose `type.txt` left behind, no
+launcher running, `verify_deploy.py` still `failures=0`.
+
+**Automation caveats, for the next live test.** Real mouse input was unusable:
+`WindowFromPoint` at the toolbar centre returned a Chrome overlay window, so
+clicks were posted messages instead - still end-to-end through the button
+procedure and handler. And the message box's OK would not honour a posted
+`BM_CLICK`; it took a sent `WM_CLOSE`. Posted messages are a probe, not a user.
+
+Verified: both presets build `Silkroad.exe` and `launcher_selftest` with zero
+`/W4` warnings, `ctest` passes 5/5 on both, row 5 now works live in Korea mode,
+and the client/archive/registry are byte-identical to before the test.

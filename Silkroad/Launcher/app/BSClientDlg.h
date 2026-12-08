@@ -66,6 +66,9 @@ protected:
     // ToolBarButton.cpp:130-133 -> ToolBarManager.cpp:79-96: the tool bar's only
     // button writes the Internet Explorer start page.
     afx_msg void OnToolBarButton();
+    // The button reflects its click to this message (see LauncherControls.h);
+    // index 0 is the start-page button, the only one the bar creates.
+    afx_msg LRESULT OnToolBarClicked(WPARAM index, LPARAM);
     afx_msg void OnUpdate();
     afx_msg void OnExit();
     afx_msg LRESULT OnGameMessage(WPARAM, LPARAM);

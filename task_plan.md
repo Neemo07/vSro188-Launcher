@@ -333,3 +333,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T60.2 Prove the snapshot fixture on the release configuration as well | accept: `ctest --preset x64-release --output-on-failure`
 - [x] T60.3 Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`
 - [x] T60.4 Record row 8, its intentional differences and the access deviation in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 61: row 5's click path - reflection instead of the dead id 0 bind
+- [x] T61.1 Route the tool bar click by reflection to a private message | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T61.2 Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T61.3 Record the id 0 evidence, the reflection fix and the live Korea proof in findings.md | accept: `python tools\re\verify_docs.py`
