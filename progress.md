@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (209/209 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 20:48:21Z
+**Progress: [####################] 100% proven** (210/210 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 21:14:16Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -61,7 +61,7 @@
 | Phase 56: apply the resume record before the request list is built | 3 | 3 | 100% |
 | Phase 57: the Taiwan agreement gate port (row 3) | 4 | 4 | 100% |
 | Phase 58: the Korea home page chooser (row 6) | 3 | 3 | 100% |
-| Phase 59: rows 4, 5 and 7 - the last three reference branches | 5 | 5 | 100% |
+| Phase 59: rows 4, 5 and 7 - the last three reference branches | 6 | 6 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -407,3 +407,4 @@
 - [2026-12-08 20:42:20Z] DONE T59.3 Port the Global language combo as a guarded branch over manylanguage.txt | evidence: run
 - [2026-12-08 20:43:00Z] DONE T59.4 Prove both configurations build without warnings and the suite passes | evidence: run
 - [2026-12-08 20:43:43Z] DONE T59.5 Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | evidence: run
+- [2026-12-08 21:14:15Z] DONE T59.6 Correct the tool bar click path, the hover face and the dead image path, and reopen the hover timing | evidence: run

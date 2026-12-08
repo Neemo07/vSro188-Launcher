@@ -324,3 +324,5 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T59.3 Port the Global language combo as a guarded branch over manylanguage.txt | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T59.4 Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`
 - [x] T59.5 Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | accept: `python tools\re\verify_docs.py`
+
+- [x] T59.6 Correct the tool bar click path, the hover face and the dead image path, and reopen the hover timing | accept: `ctest --preset x64-debug --output-on-failure`

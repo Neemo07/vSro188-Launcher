@@ -2633,6 +2633,18 @@
       "exit": 0,
       "log": "evidence/T59.5-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T59.6",
+      "n": 1,
+      "ts": "2026-12-08 21:14:15Z",
+      "git": "04d5107",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T59.6-001.log",
+      "out_sha": "8113be01e60bc245"
     }
   ],
   "blocked": {},

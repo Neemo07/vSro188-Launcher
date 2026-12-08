@@ -3047,3 +3047,32 @@ itself: reset `LastWriteTime` and rebuild before trusting a test result.
 Verified: `x64-debug` and `x64-release` both build `Silkroad.exe` with zero `/W4`
 warnings, `ctest` passes 5/5 on both presets, and all three fixtures pass after
 restoration.
+
+**Correction (same phase, second pass).** Re-reading `ToolBarButton.cpp` against
+what was committed turned up three defects in the tool bar port, all of them
+mine rather than the reference's.
+
+1. **The click fired twice.** `OnLButtonUp` posted `WM_COMMAND`/`BN_CLICKED` by
+   hand and then called `CButton::OnLButtonUp`, whose default procedure sends its
+   own `BN_CLICKED`. Two deliveries per press means the start-page write and its
+   message box would each have run twice. The manual post is gone; one delivery
+   arrives, which is also the reference's shape - `ToolBarButton.cpp:40` handles
+   `ON_CONTROL_REFLECT(BN_CLICKED)`. The control id is now
+   `launcher::kToolBarButtonCommand`, shared by the `Create` call and the
+   `ON_BN_CLICKED` binding, because a drifted id binds nothing and no compiler
+   can see it. Fixture check 13 pins it and was falsified at exit 183.
+2. **The hover face is underlined, not italic.** `CreateFontA`'s seventh argument
+   is `fdwUnderline` and `ToolBarButton.cpp:66` passes `TRUE` there, while
+   `fdwItalic` stays `FALSE`. Two comments in this phase said italic; both are
+   corrected. The rendering was already right, which is exactly why the comments
+   mattered - they would have taught the next reader the wrong thing.
+3. **Hover now follows the reference's timing.** `ToolBarButton.cpp:110-128`
+   arms `TME_HOVER` on mouse move and only turns the flag on at `WM_MOUSEHOVER`,
+   clearing it at `WM_MOUSELEAVE`. Setting it on the first move made it instant.
+   `SetImages` went with the same cleanup: it had no callers, so `m_normal`,
+   `m_focus` and the blit they fed were unreachable, and the button paints only
+   its backdrop slice.
+
+Verified after the fix: both presets build `Silkroad.exe` with zero `/W4`
+warnings, `ctest` passes 5/5 on both, and the new check was falsified and
+restored.

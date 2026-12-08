@@ -835,6 +835,10 @@
     "T59.5": {
       "proven": true,
       "line": "Record rows 4, 5 and 7, the intentional differences and the parser decision in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T59.6": {
+      "proven": true,
+      "line": "Correct the tool bar click path, the hover face and the dead image path, and reopen the hover timing | accept: `ctest --preset x64-debug --output-on-failure`"
     }
   }
 }
