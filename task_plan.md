@@ -339,3 +339,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T61.1 Route the tool bar click by reflection to a private message | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T61.2 Prove both configurations build without warnings and the suite passes | accept: `cmake --build --preset x64-release --target Silkroad_x64`
 - [x] T61.3 Record the id 0 evidence, the reflection fix and the live Korea proof in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 62: start-button diagnosis - client loader failure, not a launcher defect
+- [x] T62.1 Record the vMaxKit.dll diagnosis and the evidence in findings.md | accept: `python tools\re\verify_docs.py`

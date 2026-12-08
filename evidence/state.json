@@ -867,6 +867,10 @@
     "T61.3": {
       "proven": true,
       "line": "Record the id 0 evidence, the reflection fix and the live Korea proof in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T62.1": {
+      "proven": true,
+      "line": "Record the vMaxKit.dll diagnosis and the evidence in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

@@ -3189,3 +3189,39 @@ procedure and handler. And the message box's OK would not honour a posted
 Verified: both presets build `Silkroad.exe` and `launcher_selftest` with zero
 `/W4` warnings, `ctest` passes 5/5 on both, row 5 now works live in Korea mode,
 and the client/archive/registry are byte-identical to before the test.
+
+## Phase 62: the start button - diagnosed, not a launcher defect
+
+Reported: clicking Start does not start `sro_client.exe`. Reproduced live
+against the deployed build, and the launcher side is innocent at every step.
+
+**What happens.** The click reaches `OnStart` (the button hides, which only
+that handler does), `LaunchClient` calls `CreateProcessA` successfully, the
+launcher ends its dialog and exits - and no client process exists a second
+later. No error box, because `CreateProcess` succeeded; the failure is inside
+the child after creation. Launching `sro_client.exe` directly, with launcher
+style arguments and with none, exits within a second with code 3221225781
+(0xC0000135, STATUS_DLL_NOT_FOUND), before any window. No crash event is
+logged, consistent with a loader failure rather than a fault.
+
+**Which DLL.** `dumpbin /dependents` on the x86 client lists 17 imports. Every
+one is present in SysWOW64 except `vMaxKit.dll`, which exists in none of the
+client folder, System32, SysWOW64, the reference client tree under
+`Desktop\OpenVSRO`, or anywhere under Desktop/Downloads to depth 4. That is the
+whole cause: the loader refuses the process image, `CreateProcess` still
+returns success, and both this launcher and the reference one close the handles
+and exit without a word. The reference behaved this way on a machine missing
+that file too; there is no argument, path, or routing fix on the launcher side
+that makes a client load without its DLL.
+
+**What is needed.** The genuine `vMaxKit.dll` that shipped with this client
+distribution, placed beside `sro_client.exe` in the client folder. It was
+searched for on this machine and is not on it; it has to come from whoever
+supplied the client (its original archive or backup). Fabricating or fetching
+a same-named DLL from elsewhere is not an option worth taking blind - a stub
+with the right name would only move the failure to the first missing export.
+
+**Optional, not taken.** The launcher could wait on the child briefly and
+report an abnormal early exit. That is a deviation from the reference, which
+closes the handles immediately, so it is recorded as a decision for the user
+rather than folded in silently.
