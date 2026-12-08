@@ -79,6 +79,11 @@ enum class ELauncherService : int {
 // tell the two apart.
 bool ServiceTypeConfigured();
 ELauncherService ServiceType();
+// BSClientApp.cpp:57-65 in the reference: the agreement gate runs before the
+// launcher window when the service is Taiwan, and declining ends the run.
+// `configured` is false when type.txt never named a Country, in which case the
+// value is the reference's zero (Korea) and no gate runs.
+bool RequiresAgreementGate(ELauncherService service, bool configured);
 
 // SV.T is a length-prefixed Blowfish blob keyed with "SILKROAD"; GATEPORT.TXT
 // is the ASCII gateway port (sub_439AD0).

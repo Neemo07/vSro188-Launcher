@@ -2489,6 +2489,54 @@
       "exit": 0,
       "log": "evidence/T56.3-001.log",
       "out_sha": "6567aff48c5f2be1"
+    },
+    {
+      "task": "T57.1",
+      "n": 1,
+      "ts": "2026-12-08 16:31:43Z",
+      "git": "192cb1f",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release -R Launcher_UnitTest --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T57.1-001.log",
+      "out_sha": "5354ce6b03fa798e"
+    },
+    {
+      "task": "T57.2",
+      "n": 1,
+      "ts": "2026-12-08 16:32:09Z",
+      "git": "192cb1f",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_agreement_gate.py",
+      "exit": 0,
+      "log": "evidence/T57.2-001.log",
+      "out_sha": "4b50da72c0cd528e"
+    },
+    {
+      "task": "T57.3",
+      "n": 1,
+      "ts": "2026-12-08 16:33:13Z",
+      "git": "192cb1f",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T57.3-001.log",
+      "out_sha": "f46f4d3f57722d67"
+    },
+    {
+      "task": "T57.4",
+      "n": 1,
+      "ts": "2026-12-08 16:34:34Z",
+      "git": "192cb1f",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T57.4-001.log",
+      "out_sha": "82278fa58c772258"
     }
   ],
   "blocked": {},

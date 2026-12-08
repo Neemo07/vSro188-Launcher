@@ -1,0 +1,17 @@
+$ python tools\re\verify_agreement_gate.py
+(exit 0)
+
+ok   the archive was switched to the Taiwan service
+ok   the gate appeared before the launcher window
+ok   both check boxes start clear
+ok   the OK button starts disabled
+ok   OK on the disabled button leaves the gate open
+ok   declining leaves the agree box clear
+ok   declining enables OK
+ok   OK after declining does not accept the gate
+ok   agreeing checks the agree box
+ok   agreeing leaves the decline box clear
+ok   OK after agreeing closes the gate
+ok   the launcher window opens once the gate is accepted
+ok   the archive was restored to its original type.txt
+failures=0

@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (197/197 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 14:08:07Z
+**Progress: [####################] 100% proven** (201/201 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 16:37:12Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -59,6 +59,7 @@
 | Phase 54: close the three gaps Phase 53 found | 4 | 4 | 100% |
 | Phase 55: the resume record must be written on every graceful exit | 4 | 4 | 100% |
 | Phase 56: apply the resume record before the request list is built | 3 | 3 | 100% |
+| Phase 57: the Taiwan agreement gate port (row 3) | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -392,3 +393,7 @@
 - [2026-12-08 14:03:32Z] DONE T56.1 Apply the resume record on the network thread before the download session builds its requests | evidence: run
 - [2026-12-08 14:04:01Z] DONE T56.2 Prove both configurations build without warnings and the suite passes | evidence: run
 - [2026-12-08 14:07:15Z] DONE T56.3 Record the request-build race and the fix in findings.md | evidence: run
+- [2026-12-08 16:31:43Z] DONE T57.1 Load the agreement text from Media.pk2 as UTF-16 behind the byte order mark | evidence: run
+- [2026-12-08 16:32:09Z] DONE T57.2 Gate the run on the Taiwan service, and accept only on OK with the agree box checked | evidence: run
+- [2026-12-08 16:33:13Z] DONE T57.3 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-08 16:34:34Z] DONE T57.4 Record the gate, the check box rule and the BOM handling in findings.md | evidence: run

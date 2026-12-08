@@ -12,6 +12,7 @@
 #include "StdAfx.h"
 
 #include "BSClientDlg.h"
+#include "Dialogs.h"
 #include "Managers.h"
 
 #include "GFXFileManager/GFXFileManagerAPI.hpp"
@@ -63,6 +64,18 @@ public:
         // type.txt decides the language column and the service identity.
         launcher::LoadServiceType(m_fileManager);
         LoadLauncherTextStrings(m_fileManager, "server_dep\\Silkroad\\TextData\\textuisystem.txt");
+
+        // BSClientApp.cpp:57-65 in the reference: the Taiwan service runs the
+        // agreement gate before the launcher window exists and aborts the run
+        // unless it ends accepted. The dialog itself opens Media.pk2 through the
+        // manager it is handed, so no container is released here.
+        if (launcher::RequiresAgreementGate(launcher::ServiceType(),
+                                            launcher::ServiceTypeConfigured())) {
+            CAgreement agreement(nullptr, m_fileManager);
+            if (agreement.DoModal() != IDOK) {
+                return FALSE;
+            }
+        }
 
         auto* dlg = new CBSClientDlg();
         m_pMainWnd = dlg;

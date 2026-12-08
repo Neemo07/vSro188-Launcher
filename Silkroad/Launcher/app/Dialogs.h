@@ -22,10 +22,14 @@ class CWebView2Host;
 
 class CAgreement : public CDialog {
 public:
-    explicit CAgreement(CWnd* parent = nullptr) : CDialog(IDD_AGREEMENT, parent) {}
+    explicit CAgreement(CWnd* parent = nullptr, IFileManager* files = nullptr)
+        : CDialog(IDD_AGREEMENT, parent), m_files(files) {}
     ~CAgreement() override = default;
 
     [[nodiscard]] const std::string& AgreementText() const noexcept { return m_agreementText; }
+    // Agreement.cpp:82-105 in the reference: the text lives in config\agreement.txt
+    // of Media.pk2, stored as UTF-16 with a byte order mark.
+    static bool LoadAgreementText(IFileManager* files, std::string& out);
 
     enum { IDD = IDD_AGREEMENT };
 
@@ -41,8 +45,15 @@ protected:
     afx_msg void OnDeclined();
     afx_msg int  OnCreate(LPCREATESTRUCT create);
     afx_msg void OnPaint();
+    // Agreement.cpp:61: OK only closes the gate when the agree box is checked.
+    virtual void OnOK();
 
 private:
+    // Agreement.cpp:33-49 in the reference: the two check boxes exclude each
+    // other, so checking one clears the other.
+    void SyncCheckBoxes(bool agreed);
+
+    IFileManager* m_files{nullptr};
     bool        m_agreed{false};
     std::string m_agreementText;
     CHTMLDrawer m_drawer;

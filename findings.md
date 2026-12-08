@@ -2800,4 +2800,87 @@ Verified: `x64-release` and `x64-debug` build with no new `/W4` warnings,
 `ctest` passes 5/5, `verify_docs.py` reports `verifiers=29` and
 `docs consistent`.
 
+## Phase 57: the Taiwan agreement gate was a stub (2026-12-08)
+
+Row 3 of the service-gated set. `CAgreement` existed with the right window
+class and the right Escape swallow, but it gated nothing: the text was read
+from `config\agreement.txt` in the process directory rather than the archive,
+neither check box was bound to a handler, and `OnOK` was the stock one.
+
+**The dialog, decoded from the shipped bytes.** `res\r5_197_1042.bin` is a
+178-byte `DLGTEMPLATE` (not `DLGTEMPLATEEX`), style `0x80C000C0`, 4 controls at
+10pt "stem":
+
+```
+ctl0 id=1027 BS_AUTOCHECKBOX "我同意"  rect=(10,145,55,10)
+ctl1 id=1028 BS_AUTOCHECKBOX "取消"    rect=(65,145,55,10)
+ctl2 id=1    PushButton "OK"           rect=(0,220,145,50)
+ctl3 id=1024 Edit                      rect=(10,10,260,130)
+```
+
+Both check boxes are real controls in the vendor resource, so `1028` is not an
+invented id; `Resource.h` simply never named it, and no message map entry bound
+either one. The reference's ids agree: `IDC_AGREE 1027`, `IDC_DISAGREE 1028`,
+`IDC_AGREEMENT_TEXT 1024` (`resource.h`).
+
+**Policy.** `BSClientApp.cpp:57-65` runs the gate only when
+`g_nServiceType == SERVICE_TAIWAN`, before `LoadRefResources` and before the
+main dialog, and aborts `InitInstance` unless `DoModal() == IDOK` *and*
+`m_nAgree == 1`. That is two conditions on one value, so the port puts the
+service half in `launcher::RequiresAgreementGate(service, configured)` and the
+accept half in `CAgreement::OnOK`. `configured` is the existing
+`ServiceTypeConfigured()`: the reference starts `g_nServiceType` at zero
+(Korea), so an unparsed `type.txt` must not gate. This client ships
+`Country = "Vietnam"`, which makes the branch unreachable here; the function
+exists so the branch is still provable.
+
+**Check box rule.** `Agreement.cpp:33-49`: pressing one box *clears* the other
+and enables OK. It never *sets* the other. Both start clear and OK starts
+disabled (`:56-65`).
+
+**Text.** `Agreement.cpp:82-105` reads `config\agreement.txt` from Media.pk2,
+and `ConvertUnicodeText` (`:69-78`) converts UTF-16 starting one character in,
+which drops the byte order mark. It has no byte-swap branch, so `LoadAgreementText`
+accepts `FF FE` only and skips the same two bytes. The conversion target is
+UTF-8 rather than ANSI because `CHTMLDrawer` parses UTF-8. A file without the
+mark is copied through unchanged, which is what the reference's own
+`strlen(p)`-bounded path does with a narrow file.
+
+**A real bug the live probe caught.** The first `SyncCheckBoxes(false)`
+implementation set `1028` to `BST_CHECKED` on the theory that "not agreed"
+meant "declined". The probe showed the dialog opening with 取消 already ticked,
+which the reference never does, and the fix is `BST_UNCHECKED` unconditionally.
+This is the kind of defect a build and a unit test both pass over: nothing
+compiles wrong and no assertion covers it, only the real window shows it.
+
+**Falsification.** The fixture cannot pass by accident:
+
+* `return false;` in `RequiresAgreementGate` -> check 1 fails
+  (`a configured Taiwan service must show the agreement gate`).
+* `bytes.data()` instead of `bytes.data() + 2` -> text fails with
+  `agreement text came out as "﻿我同意 Agreement 第1"`, the BOM surviving as
+  U+FEFF and the last wide character eaten by the length arithmetic.
+
+**Live proof.** `tools\re\verify_agreement_gate.py` switches the archive to
+`Country = "Taiwan"`, launches, and drives the dialog through its real message
+handling: OK on the disabled button leaves it open, declining enables OK but
+does not accept, agreeing clears decline, OK then closes, and the launcher
+window opens afterwards. 13/13 checks pass. The archive is restored in a
+`finally` block and compared by SHA-256: byte-identical, 1007127096 bytes, and
+`type.txt` back to its 71-byte Vietnam form. A follow-up run confirms no gate
+appears for Vietnam.
+
+**Intentional differences.**
+
+* The reference releases Media.pk2 for the dialog and reloads it afterwards
+  (`:59-64`). This port hands the dialog the live manager instead, because the
+  project's `LoadFileManager` owns the DLL handle and the container together;
+  releasing and reloading would duplicate that ownership for no benefit. The
+  observable behaviour is identical.
+* `Launcher\LauncherReview.dat` and `manylanguage.txt` remain absent from every
+  shipped archive, so rows 4 and 7 stay deferred.
+
+Verified: `x64-release` and `x64-debug` build with no new `/W4` warnings,
+`ctest` passes 5/5 on both, the selftest fixture passes 11 sub-checks,
+`verify_docs.py` reports `verifiers=30` and `docs consistent`.
 

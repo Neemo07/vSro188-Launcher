@@ -217,14 +217,61 @@ void CAgreement::DoDataExchange(CDataExchange* dx) {
     CDialog::DoDataExchange(dx);
 }
 
+bool CAgreement::LoadAgreementText(IFileManager* files, std::string& out) {
+    out.clear();
+    if (!files) {
+        return false;
+    }
+    // Agreement.cpp:86: the reference opens "config\\agreement.txt" inside the
+    // archive it was handed. The path is a plain ANSI name, not a Launcher\
+    // asset, so it is opened exactly as written.
+    const int32_t handle = files->Open("config\\agreement.txt", 0x80000000, 0);
+    if (handle < 0) {
+        return false;
+    }
+    const uint32_t size = files->GetFileSize(handle, nullptr);
+    std::string bytes(size, '\0');
+    uint32_t read = 0;
+    files->Read(handle, bytes.data(), size, &read);
+    files->Close(handle);
+    bytes.resize(read);
+    if (bytes.size() < 2) {
+        return false;
+    }
+    // ConvertUnicodeText (Agreement.cpp:69-78) treats the file as UTF-16LE and
+    // skips the two BOM bytes by starting one character in. It converts to the
+    // ANSI code page; this build draws through CHTMLDrawer, which parses UTF-8,
+    // so the conversion targets UTF-8 and the BOM is skipped the same way.
+    if (bytes[0] == static_cast<char>(0xFF) && bytes[1] == static_cast<char>(0xFE)) {
+        std::wstring text((bytes.size() - 2) / sizeof(wchar_t), L'\0');
+        std::memcpy(text.data(), bytes.data() + 2, text.size() * sizeof(wchar_t));
+        const int length = ::WideCharToMultiByte(CP_UTF8, 0, text.data(),
+                                                 static_cast<int>(text.size()),
+                                                 nullptr, 0, nullptr, nullptr);
+        if (length <= 0) {
+            return false;
+        }
+        out.resize(static_cast<size_t>(length));
+        ::WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
+                              out.data(), length, nullptr, nullptr);
+        return true;
+    }
+    out.assign(bytes.begin(), bytes.end());
+    return true;
+}
+
 BOOL CAgreement::OnInitDialog() {
     CDialog::OnInitDialog();
-    std::ifstream file("config\\agreement.txt", std::ios::binary);
-    if (file.is_open()) {
-        m_agreementText.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-    }
+    static_cast<void>(LoadAgreementText(m_files, m_agreementText));
     m_drawer.Parse(m_agreementText);
     m_drawer.Layout(260);
+    // Agreement.cpp:56-65: both check boxes start clear and the OK button starts
+    // disabled until one of them is pressed.
+    m_agreed = false;
+    SyncCheckBoxes(false);
+    if (CWnd* ok = GetDlgItem(IDC_AGREE_OK)) {
+        ok->EnableWindow(FALSE);
+    }
     return TRUE;
 }
 
@@ -242,13 +289,43 @@ BOOL CAgreement::PreTranslateMessage(MSG* msg) {
 }
 
 void CAgreement::OnAgreed() {
+    // IDC_AGREE (1027). Agreement.cpp:42-49.
     m_agreed = true;
-    OnOK();
+    SyncCheckBoxes(true);
+    if (CWnd* ok = GetDlgItem(IDC_AGREE_OK)) {
+        ok->EnableWindow(TRUE);
+    }
 }
 
 void CAgreement::OnDeclined() {
+    // IDC_DISAGREE (1028) clears the agree box, as the reference's
+    // OnBnClickedDisagree does; the run only continues on an accepted gate.
     m_agreed = false;
-    OnCancel();
+    SyncCheckBoxes(false);
+    if (CWnd* ok = GetDlgItem(IDC_AGREE_OK)) {
+        ok->EnableWindow(TRUE);
+    }
+}
+
+void CAgreement::SyncCheckBoxes(bool agreed) {
+    // Agreement.cpp:33-49: pressing one box *clears* the other; it never sets it.
+    // Starting from clear therefore leaves both clear until the user acts.
+    if (CWnd* agree = GetDlgItem(IDC_AGREE_CHECK)) {
+        agree->SendMessage(BM_SETCHECK, agreed ? BST_CHECKED : BST_UNCHECKED, 0);
+    }
+    if (CWnd* disagree = GetDlgItem(IDC_AGREE_DECLINE)) {
+        disagree->SendMessage(BM_SETCHECK, BST_UNCHECKED, 0);
+    }
+}
+
+void CAgreement::OnOK() {
+    // Agreement.cpp:61: the launcher only continues when the dialog returns IDOK
+    // *and* the agree box is checked. Without this the OK button would accept a
+    // gate the user never agreed to.
+    if (!m_agreed) {
+        return;
+    }
+    CDialog::OnOK();
 }
 
 int CAgreement::OnCreate(LPCREATESTRUCT create) {
@@ -263,8 +340,8 @@ void CAgreement::OnPaint() {
 }
 
 BEGIN_MESSAGE_MAP(CAgreement, CDialog)
-    ON_BN_CLICKED(IDC_AGREE_OK, &CAgreement::OnAgreed)
-    ON_BN_CLICKED(IDCANCEL, &CAgreement::OnDeclined)
+    ON_BN_CLICKED(IDC_AGREE_CHECK, &CAgreement::OnAgreed)
+    ON_BN_CLICKED(IDC_AGREE_DECLINE, &CAgreement::OnDeclined)
     ON_WM_CREATE()
     ON_WM_PAINT()
 END_MESSAGE_MAP()

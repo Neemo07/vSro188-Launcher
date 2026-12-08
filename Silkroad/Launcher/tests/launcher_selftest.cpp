@@ -3,6 +3,7 @@
 // channels collapse into gateway candidates like sub_438330.
 #include "Managers.h"
 #include "PatchResume.h"
+#include "Dialogs.h"
 
 #include "AssetBytes.h"
 #include "BlowFish.h"
@@ -1887,6 +1888,111 @@ int MakeReplacePackageCli(int argc, char** argv) {
     return 0;
 }
 
+// BSClientApp.cpp:57-65 in the reference gates the run on the Taiwan service,
+// and Agreement.cpp:61 only continues when the dialog ends IDOK with the agree
+// box checked. Both are policy, so they are proven here: no live Taiwan client
+// exists in this build, which makes the branch otherwise unreachable. The text
+// loader is exercised too, since Agreement.cpp:69-78 treats the file as UTF-16
+// behind a byte order mark.
+int CheckAgreementGate() {
+    namespace fs = std::filesystem;
+    using launcher::ELauncherService;
+    const auto fail = [](int code, const char* message) {
+        std::printf("FAIL: %s\n", message);
+        return code;
+    };
+
+    // Only a configured Taiwan service gates the run. An unconfigured type.txt
+    // leaves the reference's zero, which is Korea, so it must not gate either.
+    if (!launcher::RequiresAgreementGate(ELauncherService::Taiwan, true)) {
+        return fail(1, "a configured Taiwan service must show the agreement gate");
+    }
+    if (launcher::RequiresAgreementGate(ELauncherService::Vietnam, true) ||
+        launcher::RequiresAgreementGate(ELauncherService::Korea, true) ||
+        launcher::RequiresAgreementGate(ELauncherService::Global, true) ||
+        launcher::RequiresAgreementGate(ELauncherService::Chinese, true) ||
+        launcher::RequiresAgreementGate(ELauncherService::Japan, true)) {
+        return fail(2, "only Taiwan gates the run; other services must not");
+    }
+    if (launcher::RequiresAgreementGate(ELauncherService::Taiwan, false)) {
+        return fail(3, "an unconfigured service type must not gate the run");
+    }
+
+    std::error_code ec;
+    const fs::path root = fs::temp_directory_path(ec) / "sro_agreement_selftest";
+    if (ec) {
+        return fail(4, "temp directory unavailable");
+    }
+    fs::remove_all(root, ec);
+    fs::create_directories(root, ec);
+    const auto cleanup = [&root, &ec](int code) {
+        fs::remove_all(root, ec);
+        return code;
+    };
+
+    // The gate text the reference reads is UTF-16LE behind FF FE. Two CJK
+    // characters make a wrong byte order visible, and the trailing ASCII row
+    // catches a conversion that stops at the first NUL.
+    const wchar_t sample[] = L"\u6211\u540C\u610F Agreement \u7B2C1\u6761";
+    std::string body{static_cast<char>(0xFF), static_cast<char>(0xFE)};
+    body.append(reinterpret_cast<const char*>(sample), sizeof(sample) - sizeof(wchar_t));
+
+    IFileManager* writer = nullptr;
+    if (GFXDllCreateObject(1, &writer, gfx::fm::kDllVersion) != 0 || writer == nullptr) {
+        return cleanup(fail(5, "cannot create a pk2 manager"));
+    }
+    const std::string archive = (root / "Media.pk2").string();
+    if (writer->CreateContainer(archive.c_str(), "169841", 1) == 0) {
+        GFXDllReleaseObject(writer);
+        return cleanup(fail(6, "cannot create the throwaway archive"));
+    }
+    const int32_t handle = writer->Create("config\\agreement.txt", 1u);
+    uint32_t written = 0;
+    const bool writtenOk =
+        handle >= 0 &&
+        writer->Write(handle, body.data(), static_cast<uint32_t>(body.size()), &written) == 1 &&
+        written == body.size();
+    if (handle >= 0) {
+        writer->Close(handle);
+    }
+    writer->CloseContainer();
+    GFXDllReleaseObject(writer);
+    if (!writtenOk) {
+        return cleanup(fail(7, "cannot seed config\\agreement.txt"));
+    }
+
+    IFileManager* reader = nullptr;
+    if (GFXDllCreateObject(1, &reader, gfx::fm::kDllVersion) != 0 || reader == nullptr ||
+        reader->OpenContainer(archive.c_str(), "169841", 0) == 0) {
+        if (reader != nullptr) {
+            GFXDllReleaseObject(reader);
+        }
+        return cleanup(fail(8, "cannot reopen the seeded archive"));
+    }
+    std::string text;
+    const bool loaded = CAgreement::LoadAgreementText(reader, text);
+    GFXDllReleaseObject(reader);
+    if (!loaded) {
+        return cleanup(fail(9, "the agreement text did not load from the archive"));
+    }
+    // "我同意 Agreement 第1条" in UTF-8: the BOM is skipped and the byte order is
+    // honoured, so the two leading characters must be the wide ones, not U+007F.
+    const std::string expected =
+        "\xE6\x88\x91\xE5\x90\x8C\xE6\x84\x8F Agreement "
+        "\xE7\xAC\xAC" "1" "\xE6\x9D\xA1";
+    if (text != expected) {
+        std::printf("FAIL: agreement text came out as \"%s\"\n", text.c_str());
+        return cleanup(10);
+    }
+
+    // A missing file has to fail rather than hand back stale text.
+    std::string absent;
+    if (CAgreement::LoadAgreementText(nullptr, absent) || !absent.empty()) {
+        return cleanup(fail(11, "a null file manager must not load agreement text"));
+    }
+    return cleanup(0);
+}
+
 int main(int argc, char** argv) {
     if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
         return RunReplacerStub(argc, argv);
@@ -1972,6 +2078,9 @@ int main(int argc, char** argv) {
     }
     if (const int rc = CheckServiceIdentity(); rc != 0) {
         return 110 + rc;
+    }
+    if (const int rc = CheckAgreementGate(); rc != 0) {
+        return 150 + rc;
     }
     std::printf("Launcher_UnitTest passed\n");
     return 0;

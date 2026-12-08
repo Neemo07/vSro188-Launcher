@@ -252,9 +252,17 @@ ELauncherService ServiceType() {
     return g_serviceType;
 }
 
+// BSClientApp.cpp:57-65 in the reference: the agreement gate runs only for the
+// Taiwan service, before the launcher window exists, and the run is aborted
+// unless it ends accepted. Kept as a policy function so the branch is provable
+// without a window.
+bool RequiresAgreementGate(ELauncherService service, bool configured) {
+    return configured && service == ELauncherService::Taiwan;
+}
 } // namespace launcher
 
-uint8_t launcher::ReadSavedDivision(const std::string& application) {    const std::string subkey = "SOFTWARE\\Joymax\\" + application;
+uint8_t launcher::ReadSavedDivision(const std::string& application) {
+    const std::string subkey = "SOFTWARE\\Joymax\\" + application;
     HKEY key = nullptr;
     if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, subkey.c_str(), 0, KEY_READ, &key) != ERROR_SUCCESS) {
         return kNoDivision;

@@ -17,6 +17,7 @@
 #define IDB_COPYRIGHT                    130
 
 #define IDC_AGREE_CHECK                  1027
+#define IDC_AGREE_DECLINE                1028
 #define IDC_AGREE_TEXT                   1024
 #define IDC_AGREE_OK                     1
 #define IDC_AGREE_STATIC                 28040

@@ -303,3 +303,10 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T56.1 Apply the resume record on the network thread before the download session builds its requests | accept: `python tools\re\verify_patch_resume.py`
 - [x] T56.2 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T56.3 Record the request-build race and the fix in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 57: the Taiwan agreement gate port (row 3)
+- [x] T57.1 Load the agreement text from Media.pk2 as UTF-16 behind the byte order mark | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
+- [x] T57.2 Gate the run on the Taiwan service, and accept only on OK with the agree box checked | accept: `python tools\re\verify_agreement_gate.py`
+- [x] T57.3 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T57.4 Record the gate, the check box rule and the BOM handling in findings.md | accept: `python tools\re\verify_docs.py`
