@@ -2453,6 +2453,42 @@
       "exit": 0,
       "log": "evidence/T31.5-001.log",
       "out_sha": "a07ff0205465f9f7"
+    },
+    {
+      "task": "T56.1",
+      "n": 1,
+      "ts": "2026-12-08 14:03:32Z",
+      "git": "de3de2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_patch_resume.py",
+      "exit": 0,
+      "log": "evidence/T56.1-001.log",
+      "out_sha": "b348257733d59ba4"
+    },
+    {
+      "task": "T56.2",
+      "n": 1,
+      "ts": "2026-12-08 14:04:01Z",
+      "git": "de3de2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T56.2-001.log",
+      "out_sha": "15568d489003c6e8"
+    },
+    {
+      "task": "T56.3",
+      "n": 1,
+      "ts": "2026-12-08 14:07:15Z",
+      "git": "de3de2c",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T56.3-001.log",
+      "out_sha": "6567aff48c5f2be1"
     }
   ],
   "blocked": {},

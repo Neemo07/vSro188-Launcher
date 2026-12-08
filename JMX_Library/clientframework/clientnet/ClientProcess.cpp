@@ -555,6 +555,13 @@ void CClientProcess::OnMsgPatchInfo(CMsg* msg, CMassiveMsg* massive) {
             DispatchReadBytes(msg, massive, &hasFile, sizeof(hasFile));
         }
         m_shared->fileMgrReady = true;
+        // The resume record has to be applied before the download session opens:
+        // that session identifies itself and builds its request list on this
+        // thread, while the dialog's `Begin` cannot run until the 0x13F1 below
+        // has been processed by the UI thread.
+        if (m_patchFileListHook) {
+            m_patchFileListHook(m_shared->patchTargetVersion);
+        }
         if (engine) {
             if (CMsg* req = engine->AllocMsg(0)) {
                 req->SetMsgID(0x6104u);

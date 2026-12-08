@@ -13,6 +13,7 @@
 
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdarg>
 #include <cstdio>
@@ -1158,6 +1159,12 @@ bool CBSClientDlg::ConnectGateway() {
             m_mediaReleased = false;
         }
     });
+    // The resume record has to be applied on the network thread: the download
+    // session identifies and builds its request list there, which happens before
+    // the dialog's `Begin` can run (that waits for 0x13F1 on the UI queue). Doing
+    // it in `Begin` left a race in which every recorded file was requested again.
+    m_clientNet.SetPatchFileListHook(
+        [this](uint32_t version) { ApplyPatchResume(version); });
     const uint32_t clientTag = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetSafeHwnd()));
     const uint8_t result = m_clientNet.StartupAndConnect(
         1, clientTag, m_serviceType, "SR_Client", m_clientVersion, divisions,
@@ -1173,6 +1180,48 @@ bool CBSClientDlg::ConnectGateway() {
                          static_cast<int>(result), static_cast<int>(::GetLastError()));
     }
     return false;
+}
+
+void CBSClientDlg::ApplyPatchResume(uint32_t version) {
+    // The reference drops a resumed file from the patch list inside LoadInfo
+    // (DownloadMgr.cpp:358-379). Replace.pk is built from this list here, so the
+    // entry is flagged instead and the request loop skips it.
+    const std::list<DownloadPatchFile*>* files = m_clientNet.GetPatchFileList();
+    if (files == nullptr || files->empty() || version == 0) {
+        return;
+    }
+    const std::list<launcher::SPatchResumeEntry> record =
+        launcher::LoadResumeRecord(m_clientRoot, version);
+    if (record.empty()) {
+        return;
+    }
+    std::list<launcher::SPatchResumePlanInput> announced;
+    for (const DownloadPatchFile* file : *files) {
+        if (file != nullptr) {
+            announced.push_back({file->fileIndex, file->sizeBytes});
+        }
+    }
+    // The file manager belongs to the UI thread, and an unpacked entry never
+    // reaches it, so the predicate is given no handle rather than one it must
+    // not touch from here.
+    const launcher::SPatchResumePlan plan = launcher::PlanPatchResume(
+        announced, record,
+        [this](const launcher::SPatchResumeEntry& entry) {
+            return launcher::ResumeEntryStillValid(m_clientRoot, nullptr, entry);
+        });
+    for (DownloadPatchFile* file : *files) {
+        if (file == nullptr) {
+            continue;
+        }
+        const auto known = std::find_if(
+            plan.received.begin(), plan.received.end(),
+            [file](const launcher::SPatchResumeEntry& entry) {
+                return entry.fileId == file->fileIndex;
+            });
+        if (known != plan.received.end()) {
+            file->alreadyReceived = 1;
+        }
+    }
 }
 
 void CBSClientDlg::WritePatchResumeRecord() {

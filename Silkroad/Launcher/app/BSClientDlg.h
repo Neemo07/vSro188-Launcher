@@ -97,6 +97,9 @@ private:
     // SaveInfo at teardown (DownloadMgr.cpp:275-279): one write per process,
     // reached from OnDestroy so every graceful exit covers it.
     void WritePatchResumeRecord();
+    // Applies TempPath\DNINF.dat to the announced patch list before the download
+    // session builds its requests. Runs on the network thread for that reason.
+    void ApplyPatchResume(uint32_t version);
     void ShowLauncherError(const char* key);
     void OpenLink(uint16_t index);
     bool DetectOtherClient();

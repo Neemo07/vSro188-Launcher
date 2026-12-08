@@ -1,0 +1,34 @@
+$ python tools\re\verify_patch_resume.py
+(exit 0)
+
+module 9 at version 9 (6 file(s)), re-announcing as 10
+announced as version 10: 6 real file(s), probe [('a.bin', 25173489), ('b.bin', 25173489)] (served bytes)
+ok   the download server was found before the launch
+ok   the download server was suspended the moment the payload opened
+staged at the freeze: ['media\\config\\agreement.txt', 'media\\config\\cameradata.txt', 'media\\config\\command.txt', 'media\\config\\define.txt', 'media\\config\\mp.txt', 'media\\config\\option.txt', 'resume_probe\\a.bin']
+ok   the launcher closed through its window
+record: 382 bytes
+ok   the record is keyed by the announced version 10
+ok   the record carries at least one finished file
+ok   the record names no payload that never landed (found: [])
+ok   szLocalPath is empty in every entry
+ok   every recorded entry is unpacked
+ok   agreement.txt: the recorded FILETIME is its write time
+ok   cameradata.txt: the recorded FILETIME is its write time
+ok   command.txt: the recorded FILETIME is its write time
+ok   define.txt: the recorded FILETIME is its write time
+ok   mp.txt: the recorded FILETIME is its write time
+ok   option.txt: the recorded FILETIME is its write time
+ok   a.bin: the recorded FILETIME is its write time
+ok   the download server resumed
+ok   the resumed run reached the transfer's end
+ok   the first run left staged files to compare
+ok   no recorded file was downloaded again (moved: [])
+ok   the resumed run ended on its own
+ok   Replace.pk was written for the finished patch
+ok   Replace.pk still names a.bin
+ok   Replace.pk still names b.bin
+ok   Replace.pk still names a skipped config file
+ok   the record is gone once every file arrived
+failures=0
+PASS

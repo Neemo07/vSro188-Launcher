@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (194/194 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 00:58:37Z
+**Progress: [####################] 100% proven** (197/197 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 14:08:07Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -58,6 +58,7 @@
 | Phase 53: reachable-path audit (download, config, controls) | 2 | 2 | 100% |
 | Phase 54: close the three gaps Phase 53 found | 4 | 4 | 100% |
 | Phase 55: the resume record must be written on every graceful exit | 4 | 4 | 100% |
+| Phase 56: apply the resume record before the request list is built | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -388,3 +389,6 @@
 - [2026-12-08 00:51:07Z] DONE T55.4 Record the fix and the live resume proof in findings.md | evidence: run
 - [2026-12-08 00:51:31Z] DONE T31.5 Re-prove the live patch on a reconciled server state | evidence: run
 - [2026-12-08 00:58:37Z] HANDOFF written
+- [2026-12-08 14:03:32Z] DONE T56.1 Apply the resume record on the network thread before the download session builds its requests | evidence: run
+- [2026-12-08 14:04:01Z] DONE T56.2 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-08 14:07:15Z] DONE T56.3 Record the request-build race and the fix in findings.md | evidence: run

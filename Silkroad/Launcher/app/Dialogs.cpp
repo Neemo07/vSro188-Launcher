@@ -860,6 +860,11 @@ int CDownloadWindow::Begin(const std::string& gatewayIp, const std::string& clie
     m_currentPercent = 0;
     m_complete = false;
     resumed.clear();
+    // The same decision was already applied on the network thread
+    // (CBSClientDlg::ApplyPatchResume) before the download session built its
+    // requests. Recomputing it here is what yields the entries to write back, and
+    // both calls read the same record and the same on-disk write times, so they
+    // agree; only ever setting `alreadyReceived` keeps this harmless either way.
     // DownloadMgr.cpp:138-147: only a record of the version about to be
     // installed may be resumed, and the record is consumed once it is read.
     const std::list<launcher::SPatchResumeEntry> record =

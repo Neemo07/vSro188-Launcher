@@ -2745,4 +2745,59 @@ Verified: `x64-release` and `x64-debug` build with no new `/W4` warnings and
 run recorded in Phase 54 — before this change the same `WM_CLOSE` wrote no
 `DNINF.dat` at all.
 
+## Phase 56: the resume record was applied after the requests were built (2026-12-08)
+
+Phase 54 put the resume decision in `CDownloadWindow::Begin`, which runs on the
+UI thread when `0x13F1/2` is processed. That is too late. The download session
+identifies itself on the network thread and builds its request list there, and
+`OnMsgPatchInfo` calls `ConnectHost` (`ClientProcess.cpp:578-586`) *before* it
+posts `0x13F1/2`, so the requests exist before `Begin` can set a single flag.
+
+Timestamps from instrumented runs, in steady-clock milliseconds:
+
+```
+DIAG requests t=36710660 files=8 reqs=8    all received=0
+DIAG begin    t=36710666 version=10 record=7 received=7
+```
+
+`Begin` ran 6 ms after the request list was already built. Three consecutive
+verifier runs requested all 8 files (`reqs=8`) while the record on disk held 7
+correct entries with exact FILETIMEs, so the defect reproduced every time. An
+earlier instrumented run passed only because its extra file write shifted the
+ordering, which is why it first looked like flakiness rather than a race.
+
+**Fix.** `CClientProcess::SetPatchFileListHook(std::function<void(uint32_t)>)`,
+forwarded by `CClientNet`, is invoked in `OnMsgPatchInfo` immediately after the
+file list is parsed and before `ConnectHost`. `CBSClientDlg::ApplyPatchResume`
+registers it, reads `TempPath\DNINF.dat` for the version handed in, and sets
+`alreadyReceived` on the matching entries. The request loop already skipped
+flagged entries (`ClientProcess.cpp:450`), so nothing else changed.
+
+`Begin` still computes the plan, because that is what fills `m_receivedFiles`
+for the record written at teardown. The two calls read the same record and the
+same on-disk write times and both only ever *set* the flag, so the second call
+cannot undo the first. The predicate is given a null file manager from the
+network thread on purpose: an unpacked entry never consults it, and the real
+one belongs to the UI thread.
+
+**Proof.** `tools\re\verify_patch_resume.py` now derives its watched set from
+the record's actual entries and passes 4/4 runs with `failures=0` and
+`moved: []`. Before the fix the same check failed 3/3.
+
+**Record under-recording, measured not assumed.** A run that freezes inside a
+payload can write a record naming fewer files than were staged. `OnPatchFile`
+is posted per finished file (`ClientProcess.cpp:807-813`) and the record is
+written in `OnDestroy`, so a file whose `0x13F7` was still queued when the
+window closed is missing and is downloaded again next run. One diagnostic run
+recorded 1 entry while 6 config files were complete. This is benign: no
+corruption, only wasted bytes, and the reference has the same shape because it
+also writes its map at teardown. The verifier therefore asserts what must hold
+(every recorded entry is real, unpacked, and still on disk with the recorded
+time, and no payload that never opened is ever named) rather than a fixed
+entry count.
+
+Verified: `x64-release` and `x64-debug` build with no new `/W4` warnings,
+`ctest` passes 5/5, `verify_docs.py` reports `verifiers=29` and
+`docs consistent`.
+
 

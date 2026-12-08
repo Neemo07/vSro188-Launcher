@@ -117,6 +117,12 @@ public:
     void SetPatchContainerHook(std::function<void(bool)> hook) {
         m_process.SetPatchContainerHook(std::move(hook));
     }
+    // Called on the network thread once the patch file list is parsed and before
+    // the download session builds its requests, so a resume record can still
+    // suppress those requests.
+    void SetPatchFileListHook(std::function<void(uint32_t)> hook) {
+        m_process.SetPatchFileListHook(std::move(hook));
+    }
 
 private:
     HWND                   m_hwnd{nullptr};

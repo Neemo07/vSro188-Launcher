@@ -162,6 +162,13 @@ public:
     // Called with true before a patch opens the client containers and with
     // false once the last file is in, so the launcher can let go of Media.pk2.
     void SetPatchContainerHook(std::function<void(bool)> hook) { m_patchContainerHook = std::move(hook); }
+    // Called on the network thread as soon as the patch file list is parsed,
+    // i.e. before the download session connects and builds its requests. The
+    // resume record has to be applied here: the UI thread runs the dialog's
+    // `Begin` only after 0x13F1 is posted, which is later than the identify of
+    // the download server, so flags set from the dialog were always too late.
+    // The argument is the patch version the record is keyed by.
+    void SetPatchFileListHook(std::function<void(uint32_t)> hook) { m_patchFileListHook = std::move(hook); }
 
 private:
     using HandlerFn = void (CClientProcess::*)(CMsg*, CMassiveMsg*);
@@ -206,4 +213,5 @@ private:
     ClientNetSharedState*   m_shared{nullptr};
     ClientNetPatchProgress* m_patch{nullptr};
     std::function<void(bool)> m_patchContainerHook;
+    std::function<void(uint32_t)> m_patchFileListHook;
 };

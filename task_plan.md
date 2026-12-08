@@ -298,3 +298,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T55.2 Prove an interrupted transfer resumes live and the failure leg still reports 0x13F9 | accept: `python tools\re\verify_patch_failure.py`
 - [x] T55.3 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T55.4 Record the fix and the live resume proof in findings.md | accept: `python tools\re\verify_docs.py`
+
+## Phase 56: apply the resume record before the request list is built
+- [x] T56.1 Apply the resume record on the network thread before the download session builds its requests | accept: `python tools\re\verify_patch_resume.py`
+- [x] T56.2 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T56.3 Record the request-build race and the fix in findings.md | accept: `python tools\re\verify_docs.py`

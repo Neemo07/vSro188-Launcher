@@ -86,6 +86,7 @@ non-zero otherwise.
 | `python tools\re\probe_article_click.py` | clicks all four headline rows in a live launcher and fails if any click ends the process |
 | `python tools\re\verify_replacer_resources.py` | the built helper carries the vendor dialog 100/102, string table 7, icon set and manifest byte for byte |
 | `python tools\re\verify_patch_failure.py` | interrupted transfer reports `[Error Code(4)]` and the launcher exits |
+| `python tools\re\verify_patch_resume.py` | abrupt close mid-transfer writes `TempPath\DNINF.dat`; the next launch of the same version skips every recorded file and only the unfinished payload is re-requested |
 | `python tools\re\verify_launcher_texts.py` | every `UILM_MSG_*` key resolves and matches a native reference |
 
 The launcher builds with `/MAP`, so `build/x64-release/Silkroad/Launcher/app/Release/Silkroad.map`
