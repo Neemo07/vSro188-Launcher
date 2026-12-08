@@ -1,0 +1,7 @@
+$ python tools\re\verify_patch_failure.py
+(exit 0)
+
+staging opened, files=6
+box: 'Failed to patch. Please try again. [Error Code(4)]'
+error code=4 launcher exited=True
+PASS

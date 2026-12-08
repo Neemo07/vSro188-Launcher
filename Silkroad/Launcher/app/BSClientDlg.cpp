@@ -269,6 +269,11 @@ int CBSClientDlg::OnCreate(LPCREATESTRUCT create) {
 
 void CBSClientDlg::OnDestroy() {
     KillTimer(kLauncherTimer);
+    // ReleaseAll (BSClientDlg.cpp:774-807) reaches m_DownloadMgr.Release() ->
+    // SaveInfo on every teardown, so the record must be written here rather than
+    // in CloseClient: the window-close and exit-button paths end at EndDialog
+    // without ever reaching that helper, and a cancel skipped the record then.
+    WritePatchResumeRecord();
     m_clientNet.Shutdown();
     m_pages[1] = nullptr;
     m_pages[2] = nullptr;
@@ -1170,23 +1175,27 @@ bool CBSClientDlg::ConnectGateway() {
     return false;
 }
 
-// sub_4375F0: releases the launcher timers, child windows and engine.
-void CBSClientDlg::CloseClient() {
-    KillTimer(kLauncherTimer);
+void CBSClientDlg::WritePatchResumeRecord() {
     // SaveInfo (DownloadMgr.cpp:275-279) runs at teardown and deletes the record
     // once every announced file arrived; SaveResumeRecord deletes it for an
     // empty list. A run that never saw a patch notification must leave an
     // existing record alone — the reference's m_strInfoFile is still empty
     // then, so DeleteInfoFile returns before touching the disk
     // (DownloadMgr.cpp:241-246).
-    if (m_patchVersion != 0) {
-        if (m_restartOnExit) {
-            static_cast<void>(launcher::SaveResumeRecord(m_clientRoot, m_patchVersion, {}));
-        } else {
-            static_cast<void>(launcher::SaveResumeRecord(m_clientRoot, m_patchVersion,
-                                                         m_receivedFiles));
-        }
+    if (m_patchVersion == 0) {
+        return;
     }
+    if (m_restartOnExit) {
+        static_cast<void>(launcher::SaveResumeRecord(m_clientRoot, m_patchVersion, {}));
+    } else {
+        static_cast<void>(launcher::SaveResumeRecord(m_clientRoot, m_patchVersion,
+                                                     m_receivedFiles));
+    }
+}
+
+// sub_4375F0: releases the launcher timers, child windows and engine.
+void CBSClientDlg::CloseClient() {
+    KillTimer(kLauncherTimer);
     m_pages[1] = nullptr;
     m_pages[2] = nullptr;
     m_pages[3] = nullptr;

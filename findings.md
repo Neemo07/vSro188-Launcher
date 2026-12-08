@@ -2650,7 +2650,7 @@ New module `PatchResume.h/.cpp` owns the record; the flow is wired through
 | Resume only when the on-disk write time equals the recorded one (`IsReceivedFileTime`, `332-338`) | `ResumeEntryStillValid`, both halves compared | Yes |
 | Drop resumed files from the patch list (`RemoveReceived`, `358-379`) | `DownloadPatchFile::alreadyReceived` set; the entry stays in the list and is skipped when requests are built (`ClientProcess.cpp:450`) | **Intentional difference** — `Replace.pk` is built from the whole list at `0x13F8`, so erasing an entry would drop it from the manifest. |
 | Nothing is written once every file arrived (`275-279`) | Empty list deletes the record | Yes |
-| Save the record at teardown (`Release`, `154-168`) | `CloseClient` writes it, skipped entirely when no patch notification was seen | Yes, with a guard: without `m_patchVersion != 0` a plain launcher exit would delete a valid record from an interrupted run. The reference is safe here only because its info path is still empty then, so `DeleteInfoFile` no-ops (`241-246`). |
+| Save the record at teardown (`Release`, `154-168`) | `WritePatchResumeRecord` runs from `OnDestroy`, the sink every graceful exit reaches; it returns early when no patch notification was seen (`m_patchVersion == 0`) | Yes, with a guard: without the version check a plain launcher exit would delete a valid record from an interrupted run. The reference is safe here only because its info path is still empty then, so `DeleteInfoFile` no-ops (`241-246`). Where the write sits is Phase 55. |
 | A truncated record leaves `LoadInfo` looping (`BUG(LD-109)`) | `ParseResumeRecord` rejects a foreign version, a short body, a truncated string, a length past the buffer, an unknown record type and a missing end marker | **Intentional difference** — the reference's failure mode is an infinite loop; rejecting the file falls back to a full download. |
 
 Two details the reference does not spell out but the port needs:
@@ -2672,14 +2672,77 @@ ghost id, complete). Four falsifications were run and each failed the expected
 check before being restored: the version compare, the end-marker guard, the
 high-half compare, and the pending-byte sum.
 
-**Not proven end to end.** The resume path is exercised against the record and
-the filesystem, not against an interrupted transfer from the real patch server.
-That needs a served version the client has not installed, which is the same
-server-side dependency blocking `T31.5` — the gateway advertises module-9
-version 3 and the version-2 rows would have to be removed and the services
-restarted. The manual check once that exists: start a patch, kill the launcher
-mid-transfer, relaunch, and confirm the second run requests only the missing
-files (the `0x6004` stream in the server log) and ends with `Replace.pk` written.
+### Live proof against a real interrupted transfer (2026-12-08)
 
+The live leg is closed. The served patch set was re-announced as module-9
+versions 5 through 8 to drive the real `0x6004` path, with one synthetic
+25 MB payload (`Media\resume_probe\payload.bin`) ordered last so the small
+files land first.
+
+**Interruption.** The launcher was started against version 8 and the download
+server was suspended (`NtSuspendProcess`) as soon as the first staging file
+appeared, then the launcher's window was closed with `WM_CLOSE` so `OnDestroy`
+ran. Staging held the six `Media\config` files and nothing else. The record
+`TempPath\DNINF.dat` was written: 333 bytes, `u32` version = 8, six entries,
+`byte 3` end marker at offset 332, `szLocalPath` empty in each entry, and each
+recorded FILETIME equal to the staged file's own write time.
+
+**Resume.** The same build was relaunched with no other change. Only
+`media/resume_probe/payload.bin` was re-staged; none of the six config files
+was requested again. The run finished normally: the record was deleted,
+`Replace.pk` was written, the helper ran, and `Media.pk2` `SV.T` decoded to
+version 8. The six `config/*.txt` entries in `Media.pk2` still match
+`Patch_Internal` byte for byte afterwards, and the payload entry matches the
+inflated served bytes exactly (25165824 bytes, identical digest).
+
+**Failure leg.** `python tools\re\verify_patch_failure.py` passes against a
+re-announced version of the same set (run against version 9 and again against
+version 11 while the set was being stepped): the launcher is caught
+mid-transfer, the download server is frozen and killed, and the box reads
+`Failed to patch. Please try again. [Error Code(4)]` before the launcher exits.
+Code 4 is `PostClientNotify(0x13F9, 4, 0)` from the session-loss branch in
+`ClientProcess.cpp:305-307`.
+
+**Restored state.** Every experiment version above 9 and their file rows were
+deleted, the synthetic payload row was removed from the surviving version,
+`resume_probe` was deleted from `download_files\9_22` and from `Media.pk2`, and
+`Silkroad_probe.exe` was removed. Module 9 now has version 9 as the only valid
+row with the six `Media\config` files (versions 1, 2, 3, 4 and 8 remain
+invalid), and the client is at `SV.T` 9. A control launch in that state shows
+the article list and stages nothing.
+
+Interrupted-transfer manual checks that a build cannot cover, all observed here:
+the record's version key matches the announced version; the resumed run skips
+recorded files silently rather than re-downloading them; a completed run leaves
+no record behind.
+
+## Phase 55: the resume record was only written on three of the exit paths (2026-12-08)
+
+The Phase 54 port put `SaveResumeRecord` inside `CBSClientDlg::CloseClient`,
+which only runs for `0x13F9`, `0x13FA` and `0x13F8`. Three paths never reached
+it: the window close (`OnClose`), the exit button with no transfer in flight
+(`OnExit` falls through to `EndDialog`), and `OnDestroy`. A user who cancelled a
+patch that way left no record, so the next launch downloaded everything again.
+
+The reference has no equivalent hole because its teardown is
+`OnDestroy` -> `ReleaseAll` -> `DestroyConfigWindow` -> `m_DownloadMgr.Release()`
+-> `SaveInfo`, and `OnDestroy` fires on every graceful exit
+(`BSClientDlg.cpp:933-939`, `774-807`, `857-867`).
+
+**Fix.** The write moved into `CBSClientDlg::WritePatchResumeRecord`, called from
+`OnDestroy` right after `KillTimer`, and removed from `CloseClient`. `OnDestroy`
+is the single point every graceful exit passes through, so one call covers all
+five paths and nothing is written twice. `CloseClient` still does its own work
+(timer, child windows, engine) because the `0x13F9`/`0x13FA` paths need it
+before `EndDialog`.
+
+A hard kill still writes nothing: `Release()` never runs, which is the
+reference's behaviour too. The live proof above therefore closed the launcher
+with `WM_CLOSE` rather than `TerminateProcess`.
+
+Verified: `x64-release` and `x64-debug` build with no new `/W4` warnings and
+`ctest` passes 5/5 on both. The behavioural proof is the interrupted-transfer
+run recorded in Phase 54 — before this change the same `WM_CLOSE` wrote no
+`DNINF.dat` at all.
 
 

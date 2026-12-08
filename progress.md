@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (189/190 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-07 22:18:38Z
+**Progress: [####################] 100% proven** (194/194 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-08 00:54:33Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -35,7 +35,7 @@
 | Phase 28: headline-row hover and the asset inventory | 3 | 3 | 100% |
 | Phase 29: byte-exact native matching lane (MSVC 8.0) | 3 | 3 | 100% |
 | Phase 30: call-target validation and the rest of the message map | 3 | 3 | 100% |
-| Phase 31: reported progress gauges, the closed matching lane and the spec audit | 5 | 6 | 83% |
+| Phase 31: reported progress gauges, the closed matching lane and the spec audit | 6 | 6 | 100% |
 | Phase 32: native pk2 launcher-entry editor (C++20) | 5 | 5 | 100% |
 | Phase 33: GUI-subsystem editor named PK2ipinput | 5 | 5 | 100% |
 | Phase 34: Launcher Studio M1 — asset pipeline (C#/.NET 8 WPF) | 4 | 4 | 100% |
@@ -57,6 +57,7 @@
 | Phase 52: P2 reference gap port (Country, gateway ID) | 3 | 3 | 100% |
 | Phase 53: reachable-path audit (download, config, controls) | 2 | 2 | 100% |
 | Phase 54: close the three gaps Phase 53 found | 4 | 4 | 100% |
+| Phase 55: the resume record must be written on every graceful exit | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -378,3 +379,11 @@
 - [2026-12-07 22:14:26Z] DONE T54.3 Resume an interrupted download of the same patch version from TempPath\DNINF.dat | evidence: run
 - [2026-12-07 22:14:28Z] DONE T54.4 Prove both configurations build without warnings and the suite passes | evidence: run
 - [2026-12-07 22:18:39Z] HANDOFF written
+- [2026-12-08 00:45:20Z] DONE T55.1 Write the resume record from OnDestroy so the close and exit-button paths cover it | evidence: run
+- [2026-12-08 00:46:28Z] FAILED T55.2: `python tools\re\verify_patch_failure.py` exit 1 -> evidence/T55.2-001.log
+- [2026-12-08 00:48:21Z] FAILED T55.2: `python tools\re\verify_patch_failure.py` exit 1 -> evidence/T55.2-002.log
+- [2026-12-08 00:50:01Z] FAILED T55.2: `python tools\re\verify_patch_failure.py` exit 1 -> evidence/T55.2-003.log
+- [2026-12-08 00:50:52Z] DONE T55.2 Prove an interrupted transfer resumes live and the failure leg still reports 0x13F9 | evidence: run
+- [2026-12-08 00:51:00Z] DONE T55.3 Prove both configurations build without warnings and the suite passes | evidence: run
+- [2026-12-08 00:51:07Z] DONE T55.4 Record the fix and the live resume proof in findings.md | evidence: run
+- [2026-12-08 00:51:31Z] DONE T31.5 Re-prove the live patch on a reconciled server state | evidence: run

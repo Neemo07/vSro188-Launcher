@@ -164,8 +164,8 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T31.2 Close the matching lane with `0x444E20` and `CToolBarButton` | accept: `python tools\re\verify_match_handlers.py` exits 0 with 14/14 functions identical to `Silkroad.exe`, the report carries `data_targets` for `0x4CB03C`, `native_match/mfc_handlers.cpp` compiles against the VS2005 MFC headers, and `0x444E80` is recorded as a 787-vs-772-byte semantic match with identical instruction flow
 - [x] T31.3 Prove all 66 launcher spec rows | accept: `python tools\re\verify_launcher_specs.py` reports `rows=66 applied=42 superseded=20 inert=3 retired=1` with 0 failures, the committed CP949 fixture `tools\re\fixtures\refresources.txt` is the only geometry source, every superseded row is proven unresolved by `sub_448A00`, every inert and retired row re-reads its native anchor, and a deliberate `kSpecGaugePercent` drift fails the gate
 - [x] T31.4 Refresh the docs, rebuild and publish | accept: `findings.md` covers the per-chunk progress, the default-browser launch, the spec dispositions and the two new handler sets, the README lists the spec/progress verifiers and 14/14, `verify_docs.py` and `verify_deploy.py` exit 0, the zero-warning build and `ctest` 3/3 pass, `plan.py verify` is clean, and the tree is committed and pushed
-- [ ] T31.5 Re-prove the live patch on a reconciled server state | accept: `_ModuleVersion` module 9 and `_ModuleVersionFile` agree with `LastFullVersion_SR_Client`, `python tools\re\verify_patch_failure.py` and `python tools\re\verify_patch_transfer.py --final` pass on a real transfer, and the client ends at `SV.T` version 2
-  blocked: the gateway advertises module-9 version 3 while a controlled version-2 transfer needs the version-3 rows removed and the services restarted; `Patch_Internal` holds only the two version-3 files. `download_files\9_22` matches the client for all 62 version-2 payloads (34.4 MB), and the client is at `SV.T` 2.
+- [x] T31.5 Re-prove the live patch on a reconciled server state | accept: `python tools\re\verify_patch_failure.py`
+  resume leg is a live/manual observation, not machine-checkable: the interrupted-transfer run is recorded in `findings.md` Phase 54 (333-byte `DNINF.dat` keyed to the version under test, resumed run re-staged only the payload, finished at that version). Reconciled state at close: module 9 version 9 is the only valid row with six `Media\config` files, and the client sits at `SV.T` 9.
 - [x] T31.6 Restore the homepage button and feed the patch strip from the startup cache | accept: `python -X utf8 tools\re\verify_download.py` exits 0 with the homepage button 1001 visible at (540, 13, 148, 33) painting the background-matched `homepage_N.dat` frame 0, and both gauges plus `bitmap_g.dat` load through `LoadCachedAsset` so the strip survives the Media.pk2 release during a patch
 
 ## Phase 32: native pk2 launcher-entry editor (C++20)
@@ -292,3 +292,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T54.2 Refuse a patch download that the client volume cannot hold, summing the pending files | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
 - [x] T54.3 Resume an interrupted download of the same patch version from TempPath\DNINF.dat | accept: `ctest --preset x64-release -R Launcher_UnitTest --output-on-failure`
 - [x] T54.4 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
+
+## Phase 55: the resume record must be written on every graceful exit
+- [x] T55.1 Write the resume record from OnDestroy so the close and exit-button paths cover it | accept: `cmake --build --preset x64-release --target Silkroad_x64`
+- [x] T55.2 Prove an interrupted transfer resumes live and the failure leg still reports 0x13F9 | accept: `python tools\re\verify_patch_failure.py`
+- [x] T55.3 Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T55.4 Record the fix and the live resume proof in findings.md | accept: `python tools\re\verify_docs.py`

@@ -1,0 +1,7 @@
+$ python tools\re\verify_patch_failure.py
+(exit 1)
+
+attempt 1: the patch did not start, retrying
+attempt 2: the patch did not start, retrying
+attempt 3: the patch did not start, retrying
+FAIL: the patch never staged a file (is the version bumped?)

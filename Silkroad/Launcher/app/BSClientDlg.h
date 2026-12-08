@@ -94,6 +94,9 @@ private:
     void HidePage();
     void CloseClient();
     void CloseLauncher();
+    // SaveInfo at teardown (DownloadMgr.cpp:275-279): one write per process,
+    // reached from OnDestroy so every graceful exit covers it.
+    void WritePatchResumeRecord();
     void ShowLauncherError(const char* key);
     void OpenLink(uint16_t index);
     bool DetectOtherClient();

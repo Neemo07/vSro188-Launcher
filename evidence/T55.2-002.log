@@ -1,0 +1,6 @@
+$ python tools\re\verify_patch_failure.py
+(exit 1)
+
+staging opened, files=6
+error code=None launcher exited=True
+FAIL: no patch-failure box appeared (boxes seen: [])

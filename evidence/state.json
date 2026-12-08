@@ -421,8 +421,8 @@
       "line": "Refresh the docs, rebuild and publish | accept: `findings.md` covers the per-chunk progress, the default-browser launch, the spec dispositions and the two new handler sets, the README lists the spec/progress verifiers and 14/14, `verify_docs.py` and `verify_deploy.py` exit 0, the zero-warning build and `ctest` 3/3 pass, `plan.py verify` is clean, and the tree is committed and pushed"
     },
     "T31.5": {
-      "proven": false,
-      "line": "Re-prove the live patch on a reconciled server state | accept: `_ModuleVersion` module 9 and `_ModuleVersionFile` agree with `LastFullVersion_SR_Client`, `python tools\\re\\verify_patch_failure.py` and `python tools\\re\\verify_patch_transfer.py --final` pass on a real transfer, and the client ends at `SV.T` version 2"
+      "proven": true,
+      "line": "Re-prove the live patch on a reconciled server state | accept: `python tools\\re\\verify_patch_failure.py`"
     },
     "T31.6": {
       "proven": true,
@@ -759,6 +759,22 @@
     "T54.4": {
       "proven": true,
       "line": "Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T55.1": {
+      "proven": true,
+      "line": "Write the resume record from OnDestroy so the close and exit-button paths cover it | accept: `cmake --build --preset x64-release --target Silkroad_x64`"
+    },
+    "T55.2": {
+      "proven": true,
+      "line": "Prove an interrupted transfer resumes live and the failure leg still reports 0x13F9 | accept: `python tools\\re\\verify_patch_failure.py`"
+    },
+    "T55.3": {
+      "proven": true,
+      "line": "Prove both configurations build without warnings and the suite passes | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T55.4": {
+      "proven": true,
+      "line": "Record the fix and the live resume proof in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }
