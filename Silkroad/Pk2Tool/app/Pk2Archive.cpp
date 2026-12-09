@@ -13,8 +13,6 @@ namespace {
 constexpr char kPassword[] = "169841";
 constexpr uint32_t kAccessRead = 0x80000000u;
 
-using CreateFn = int32_t(__stdcall*)(int32_t, IFileManager**, int32_t);
-
 std::string Narrow(const std::filesystem::path& path) {
     return path.string();
 }
@@ -60,55 +58,10 @@ bool ListFolder(IFileManager* files, const std::string& prefix,
     return ok;
 }
 
-std::filesystem::path ExecutableDirectory() {
-    std::vector<char> buffer(MAX_PATH);
-    for (;;) {
-        const DWORD length = ::GetModuleFileNameA(nullptr, buffer.data(),
-                                                  static_cast<DWORD>(buffer.size()));
-        if (length == 0) {
-            return {};
-        }
-        if (length < buffer.size()) {
-            return std::filesystem::path(std::string(buffer.data(), length)).parent_path();
-        }
-        buffer.resize(buffer.size() * 2);
-    }
-}
-
 } // namespace
 
 Pk2Archive::~Pk2Archive() {
     Close();
-}
-
-bool Pk2Archive::Load(const std::filesystem::path& dll, std::string& error) {
-    if (!std::filesystem::is_regular_file(dll)) {
-        error = "GFXFileManager.dll not found: " + Narrow(dll);
-        return false;
-    }
-    module_ = ::LoadLibraryA(Narrow(dll).c_str());
-    if (!module_) {
-        error = "cannot load " + Narrow(dll) + " (error " +
-                std::to_string(static_cast<unsigned>(::GetLastError())) + ")";
-        return false;
-    }
-    const auto create = reinterpret_cast<CreateFn>(
-        ::GetProcAddress(module_, "GFXDllCreateObject"));
-    release_ = reinterpret_cast<ReleaseFn>(
-        ::GetProcAddress(module_, "GFXDllReleaseObject"));
-    if (!create || !release_) {
-        error = "GFXFileManager.dll does not export the 0x1007 entry points";
-        return false;
-    }
-    IFileManager* object = nullptr;
-    const int32_t created = create(1, &object, gfx::fm::kDllVersion);
-    if (created != 0 || !object) {
-        error = "GFXDllCreateObject failed (mode 1, version 0x1007, result " +
-                std::to_string(created) + ")";
-        return false;
-    }
-    files_ = object;
-    return true;
 }
 
 bool Pk2Archive::Open(const std::filesystem::path& archive, std::string& error) {
@@ -118,7 +71,11 @@ bool Pk2Archive::Open(const std::filesystem::path& archive, std::string& error) 
         error = "archive not found: " + Narrow(archive_);
         return false;
     }
-    if (!Load(ResolveDll(archive_), error)) {
+    const int32_t created = GFXDllCreateObject(1, &files_, gfx::fm::kDllVersion);
+    if (created != 0 || !files_) {
+        files_ = nullptr;
+        error = "GFXDllCreateObject failed (mode 1, version 0x1007, result " +
+                std::to_string(created) + ")";
         return false;
     }
     if (!OpenContainer(false, error)) {
@@ -158,23 +115,10 @@ bool Pk2Archive::Reopen(bool writable, std::string& error) {
 }
 
 void Pk2Archive::Close() {
-    if (!files_) {
-        if (module_) {
-            ::FreeLibrary(module_);
-            module_ = nullptr;
-        }
-        writable_ = false;
-        return;
-    }
-    files_->CloseContainer();
-    if (release_) {
-        release_(files_);
-    }
-    files_ = nullptr;
-    release_ = nullptr;
-    if (module_) {
-        ::FreeLibrary(module_);
-        module_ = nullptr;
+    if (files_) {
+        files_->CloseContainer();
+        GFXDllReleaseObject(files_);
+        files_ = nullptr;
     }
     writable_ = false;
 }
@@ -294,29 +238,21 @@ bool Pk2Archive::CopyTo(const std::string& name, std::ostream& out, uint64_t& co
     return ok && remaining == 0;
 }
 
-std::filesystem::path Pk2Archive::ResolveDll(const std::filesystem::path& archive) {
-    const std::filesystem::path beside = archive.parent_path() / "GFXFileManager.dll";
-    if (std::filesystem::is_regular_file(beside)) {
-        return beside;
-    }
-    const std::filesystem::path local = ExecutableDirectory() / "GFXFileManager.dll";
-    if (std::filesystem::is_regular_file(local)) {
-        return local;
-    }
-    return beside;
-}
-
-bool Pk2Archive::CreateContainer(const std::filesystem::path& archive,
-                                 const std::filesystem::path& dll, std::string& error) {
-    Pk2Archive temp;
-    if (!temp.Load(dll, error)) {
+bool Pk2Archive::CreateContainer(const std::filesystem::path& archive, std::string& error) {
+    IFileManager* files = nullptr;
+    const int32_t created = GFXDllCreateObject(1, &files, gfx::fm::kDllVersion);
+    if (created != 0 || !files) {
+        error = "GFXDllCreateObject failed (mode 1, version 0x1007, result " +
+                std::to_string(created) + ")";
         return false;
     }
-    if (temp.files_->CreateContainer(Narrow(archive).c_str(), kPassword, 0) == 0) {
+    const bool ok = files->CreateContainer(Narrow(archive).c_str(), kPassword, 0) != 0;
+    if (!ok) {
         error = "CreateContainer failed: " + Narrow(archive);
-        return false;
     }
-    return true;
+    files->CloseContainer();
+    GFXDllReleaseObject(files);
+    return ok;
 }
 
 } // namespace pk2tool

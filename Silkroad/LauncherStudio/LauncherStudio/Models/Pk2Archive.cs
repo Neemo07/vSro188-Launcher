@@ -19,7 +19,7 @@ public sealed class Pk2Archive : IDisposable {
         if (!File.Exists(archivePath)) {
             throw new FileNotFoundException("archive not found", archivePath);
         }
-        _files = GfxFileManager.Load(ResolveDll(archivePath));
+        _files = GfxFileManager.Load(ResolveDll());
         if (!_files.OpenContainer(archivePath, writable)) {
             _files.Dispose();
             _files = null;
@@ -30,20 +30,10 @@ public sealed class Pk2Archive : IDisposable {
         _archivePath = archivePath;
     }
 
-    /// <summary>Beside the archive, then beside this executable.</summary>
-    public static string ResolveDll(string archivePath) {
-        var besideArchive = Path.Combine(
-            Path.GetDirectoryName(Path.GetFullPath(archivePath)) ?? ".",
-            "GFXFileManager.dll");
-        if (File.Exists(besideArchive)) {
-            return besideArchive;
-        }
-        var exeDirectory = AppContext.BaseDirectory;
-        var besideExe = Path.Combine(exeDirectory, "GFXFileManager.dll");
-        if (File.Exists(besideExe)) {
-            return besideExe;
-        }
-        return besideArchive;
+    /// <summary>Beside this executable only: the studio ships its own copy of
+    /// the shared build and never loads the one in the archive's folder.</summary>
+    public static string ResolveDll() {
+        return Path.Combine(AppContext.BaseDirectory, "GFXFileManager.dll");
     }
 
     /// <summary>Creates an empty encrypted container (test fixture).</summary>

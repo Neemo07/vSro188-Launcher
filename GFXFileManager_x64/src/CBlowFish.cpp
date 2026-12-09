@@ -196,9 +196,9 @@ constexpr std::array<std::array<uint32_t, 256>, 4> kInitialS = {{
 
 } // namespace
 
-CBlowFish::CBlowFish() : m_P(kInitialP), m_S(kInitialS) {}
+gfx::fm::CBlowFish::CBlowFish() : m_P(kInitialP), m_S(kInitialS) {}
 
-size_t CBlowFish::DerivePK2Key(std::string_view password, std::span<uint8_t, kMaxKeyLen> outKey) {
+size_t gfx::fm::CBlowFish::DerivePK2Key(std::string_view password, std::span<uint8_t, kMaxKeyLen> outKey) {
     std::fill(outKey.begin(), outKey.end(), uint8_t{0});
     const size_t keyLen = std::min(password.size(), kMaxKeyLen);
     for (size_t i = 0; i < keyLen; ++i) {
@@ -208,11 +208,11 @@ size_t CBlowFish::DerivePK2Key(std::string_view password, std::span<uint8_t, kMa
     return keyLen;
 }
 
-void CBlowFish::Initialize(std::span<const uint8_t> key) {
+void gfx::fm::CBlowFish::Initialize(std::span<const uint8_t> key) {
     Initialize(key.data(), key.size());
 }
 
-void CBlowFish::Initialize(const uint8_t* key, size_t keyLen) {
+void gfx::fm::CBlowFish::Initialize(const uint8_t* key, size_t keyLen) {
     m_P = kInitialP;
     m_S = kInitialS;
 
@@ -247,7 +247,7 @@ void CBlowFish::Initialize(const uint8_t* key, size_t keyLen) {
     }
 }
 
-uint32_t CBlowFish::F(uint32_t x) const noexcept {
+uint32_t gfx::fm::CBlowFish::F(uint32_t x) const noexcept {
     const uint8_t d = static_cast<uint8_t>(x & 0xFFu);
     const uint8_t c = static_cast<uint8_t>((x >> 8) & 0xFFu);
     const uint8_t b = static_cast<uint8_t>((x >> 16) & 0xFFu);
@@ -255,7 +255,7 @@ uint32_t CBlowFish::F(uint32_t x) const noexcept {
     return ((m_S[0][a] + m_S[1][b]) ^ m_S[2][c]) + m_S[3][d];
 }
 
-void CBlowFish::Encipher(uint32_t& xl, uint32_t& xr) const noexcept {
+void gfx::fm::CBlowFish::Encipher(uint32_t& xl, uint32_t& xr) const noexcept {
     uint32_t Xl = xl;
     uint32_t Xr = xr;
     for (size_t i = 0; i < 16; ++i) {
@@ -270,7 +270,7 @@ void CBlowFish::Encipher(uint32_t& xl, uint32_t& xr) const noexcept {
     xr = Xr;
 }
 
-void CBlowFish::Decipher(uint32_t& xl, uint32_t& xr) const noexcept {
+void gfx::fm::CBlowFish::Decipher(uint32_t& xl, uint32_t& xr) const noexcept {
     uint32_t Xl = xl;
     uint32_t Xr = xr;
     for (size_t i = 17; i > 1; --i) {
@@ -285,12 +285,12 @@ void CBlowFish::Decipher(uint32_t& xl, uint32_t& xr) const noexcept {
     xr = Xr;
 }
 
-size_t CBlowFish::GetOutputLength(size_t inputLen) const noexcept {
+size_t gfx::fm::CBlowFish::GetOutputLength(size_t inputLen) const noexcept {
     const size_t rem = inputLen % kBlockSize;
     return rem ? (inputLen + (kBlockSize - rem)) : inputLen;
 }
 
-size_t CBlowFish::Encode(const uint8_t* pInput, uint8_t* pOutput, size_t lSize) const {
+size_t gfx::fm::CBlowFish::Encode(const uint8_t* pInput, uint8_t* pOutput, size_t lSize) const {
     const size_t outSize = GetOutputLength(lSize);
     if (pInput != pOutput) {
         std::memcpy(pOutput, pInput, lSize);
@@ -310,7 +310,7 @@ size_t CBlowFish::Encode(const uint8_t* pInput, uint8_t* pOutput, size_t lSize) 
     return outSize;
 }
 
-void CBlowFish::Decode(const uint8_t* pInput, uint8_t* pOutput, size_t lSize) const {
+void gfx::fm::CBlowFish::Decode(const uint8_t* pInput, uint8_t* pOutput, size_t lSize) const {
     const size_t aligned = lSize - (lSize % kBlockSize);
     if (pInput != pOutput) {
         std::memcpy(pOutput, pInput, lSize);

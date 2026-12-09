@@ -927,6 +927,58 @@
     "T68.4": {
       "proven": true,
       "line": "Record the merge design and the live apply cycle in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T69.1": {
+      "proven": true,
+      "line": "Build GFXFileManager as a static lib linked into the native exes, keeping the shared build for Studio/tools | accept: `cmake --build --preset x64-release`"
+    },
+    "T69.2": {
+      "proven": true,
+      "line": "Remove runtime DLL loading from the launcher, replacer and PK2ipinput | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T69.3": {
+      "proven": true,
+      "line": "Prove the sandbox replacer run works with no GFXFileManager.dll in the client tree | accept: `python tools\\re\\verify_replacer_port.py`"
+    },
+    "T69.4": {
+      "proven": true,
+      "line": "Studio resolves the DLL beside itself only and passes its selftest | accept: `dotnet build Silkroad\\LauncherStudio -c Release -warnaserror && Silkroad\\LauncherStudio\\StudioSelftest\\bin\\Release\\net8.0-windows\\StudioSelftest.exe`"
+    },
+    "T69.5": {
+      "proven": true,
+      "line": "Deploy the built-in Silkroad.exe and prove the vendor hashes still hold | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T69.6": {
+      "proven": true,
+      "line": "Record the built-in design in findings.md and refresh the docs | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T71.1": {
+      "proven": true,
+      "line": "Translate all GFX vendor error-dialog texts to English with test updates | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T71.2": {
+      "proven": true,
+      "line": "Refresh the README around the one-exe built-in build | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T71.3": {
+      "proven": true,
+      "line": "Redeploy the rebuilt launcher | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T71.4": {
+      "proven": false,
+      "line": "Commit everything and push the new private vSro188-Launcher repo | accept: `git log --oneline -1`"
+    },
+    "T70.1": {
+      "proven": true,
+      "line": "Pad written archives to a 4096 multiple on close (vendor EOF-read failure) | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T70.2": {
+      "proven": true,
+      "line": "Redeploy the launcher with the padding fix | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T70.3": {
+      "proven": true,
+      "line": "Record the diagnosis and evidence chain in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

@@ -1,0 +1,41 @@
+$ python tools\re\verify_replacer_port.py
+(exit 0)
+
+ok   archive starts at version 99
+run  C:\Users\ImPro\Desktop\vSro188-SilkroadLauncher-Merged\build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe --sro-replacer Silkroad.exe 4194304 42 C:\Users\ImPro\AppData\Local\Temp\sro_replacer_port_3lvpj6v1\client
+ok   helper exit code 0
+ok   no GFXFileManager.dll in the client tree
+ok   root record replaced
+ok   subdirectory record replaced
+ok   record terminated by the [3] marker replaced (sticky path)
+ok   empty path keeps the previous record's directory
+ok   root source moved out of TempPath
+ok   subdirectory source moved out of TempPath
+ok   final record's source moved out of TempPath
+ok   Replacer.exe record filtered case-insensitively
+ok   Replace.pk removed after success
+ok   client.exe removed
+ok   SV.T entry is 1024 bytes
+ok   SV.T header is one Blowfish block
+ok   SV.T rewritten to version 42
+ok   relaunched launcher wrote its marker
+ok   relaunch command line is C:\Users\ImPro\AppData\Local\Temp\sro_replacer_port_3lvpj6v1\client\Silkroad.exe
+ok   launcher writer exit code 0
+ok   launcher writer left TempPath\Replace.pk
+ok   launcher manifest matches the sub_43F9A0 layout
+ok   writer package helper exit code 0
+ok   launcher manifest moved a.txt
+ok   launcher manifest moved b.txt
+ok   launcher manifest cleared TempPath a.txt
+ok   helper skipped the manifest's Replacer.exe record
+ok   writer manifest removed after success
+ok   Media.pk2 root block filled to 20 entries
+ok   archive helper exit code 0
+ok   helper imported the payload into Data.pk2
+ok   helper imported a root-level payload into the full Media.pk2 root
+ok   folder-growth probe removed from the archive root
+ok   full-root import left no corrupted directory entry
+ok   archive source removed from TempPath
+ok   root-level archive source removed from TempPath
+ok   no loose archive payload written
+failures=0

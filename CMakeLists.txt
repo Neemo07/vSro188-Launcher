@@ -30,7 +30,9 @@ if(MSVC)
     )
 endif()
 
-# External boundary: GFXFileManager.dll (audited C++20 MSVC x64)
+# Built-in boundary: GFXFileManager statically linked into the native
+# executables; the shared build serves only Studio/Python tools (beside
+# themselves, never the game directory).
 add_subdirectory(GFXFileManager_x64)
 
 # Layer 0: zlib 1.1.4 (file-transfer decompression)

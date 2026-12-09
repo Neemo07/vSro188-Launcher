@@ -1,5 +1,5 @@
 // Self-test: launcher entry codecs, backup/restore, and a throwaway archive
-// round-trip through the shipped GFXFileManager.dll.
+// round-trip through the built-in GFXFileManager statics.
 
 #include "LauncherEntries.h"
 #include "Pk2Archive.h"
@@ -13,10 +13,6 @@
 #include <string>
 #include <string_view>
 #include <vector>
-
-#ifndef PK2TOOL_TEST_DLL
-#error "PK2TOOL_TEST_DLL must point at the built GFXFileManager.dll"
-#endif
 
 namespace fs = std::filesystem;
 using namespace pk2tool;
@@ -161,8 +157,7 @@ int TestListing() {
     const fs::path archivePath = temp.path / "listing.pk2";
     std::string error;
 
-    CHECK(fs::copy_file(fs::path(PK2TOOL_TEST_DLL), temp.path / "GFXFileManager.dll"));
-    CHECK(Pk2Archive::CreateContainer(archivePath, fs::path(PK2TOOL_TEST_DLL), error));
+    CHECK(Pk2Archive::CreateContainer(archivePath, error));
     {
         Pk2Archive writer;
         CHECK(writer.Open(archivePath, error));
@@ -209,8 +204,7 @@ int TestRebuild() {
     const fs::path secondPath = temp.path / "rebuilt2.pk2";
     std::string error;
 
-    CHECK(fs::copy_file(fs::path(PK2TOOL_TEST_DLL), temp.path / "GFXFileManager.dll"));
-    CHECK(Pk2Archive::CreateContainer(archivePath, fs::path(PK2TOOL_TEST_DLL), error));
+    CHECK(Pk2Archive::CreateContainer(archivePath, error));
 
     std::string big(64 * 1024, '\0');
     for (size_t index = 0; index < big.size(); ++index) {
@@ -276,13 +270,10 @@ int TestRebuild() {
 
 int TestArchive() {
     TempDir temp;
-    const fs::path dll = fs::path(PK2TOOL_TEST_DLL);
-    CHECK(fs::is_regular_file(dll));
-    CHECK(fs::copy_file(dll, temp.path / "GFXFileManager.dll"));
     const fs::path archive = temp.path / "Media.pk2";
     std::string error;
 
-    if (!Pk2Archive::CreateContainer(archive, fs::path(PK2TOOL_TEST_DLL), error)) {
+    if (!Pk2Archive::CreateContainer(archive, error)) {
         std::printf("CreateContainer failed: %s\n", error.c_str());
         return 1;
     }

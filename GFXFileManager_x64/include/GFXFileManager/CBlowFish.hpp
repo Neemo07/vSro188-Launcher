@@ -6,6 +6,12 @@
 #include <span>
 #include <string_view>
 
+// In gfx::fm, not the global namespace: clientnet carries its own global
+// CBlowFish (network Blowfish, different layout). The two coexisted while
+// this class lived in the DLL; statically linking both into one executable
+// would collide on every mangled name.
+namespace gfx::fm {
+
 class CBlowFish {
 public:
     static constexpr size_t kBlockSize = 8;
@@ -37,3 +43,5 @@ private:
     std::array<uint32_t, 18>              m_P{};
     std::array<std::array<uint32_t, 256>, 4> m_S{};
 };
+
+} // namespace gfx::fm

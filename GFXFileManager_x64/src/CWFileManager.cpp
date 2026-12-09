@@ -28,15 +28,14 @@ void FillFindFileDataFromWin32(gfx::fm::SFindFileData& out, const WIN32_FIND_DAT
 #endif
 
 } // namespace
-// Error texts of the vendor Win32 backend (CP949 bytes kept byte for byte).
+// Error texts of the Win32 backend, translated to English (Phase 71;
+// the vendor originals are CP949).
 // 0x10032884: "invalid file object."
-static const char s_szInvalidFileObject[] =
-    "\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
-    "\xC0\xCC\xB4\xD9.";
+static const char s_szInvalidFileObject[] = "Invalid file object.";
 // 0x10032C5C: "changing the folder failed."
-static const char s_szFolderChangeFailed[] = "\xC6\xFA\xB4\xF5 \xBA\xAF\xB0\xE6 \xBD\xC7\xC6\xD0.";
+static const char s_szFolderChangeFailed[] = "Changing the folder failed.";
 // 0x10032D54: "opening the file failed."
-static const char s_szFileOpenFailed[] = "\xC6\xC4\xC0\xCF \xBF\xAD\xB1\xE2 \xBD\xC7\xC6\xD0.";
+static const char s_szFileOpenFailed[] = "Opening the file failed.";
 
 
 

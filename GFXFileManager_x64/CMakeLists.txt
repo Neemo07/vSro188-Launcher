@@ -20,41 +20,57 @@ set(GFX_FM_SOURCES
     src/JMDataSafe/CDataSafeBody.cpp
 )
 
-add_library(GFXFileManager SHARED
+function(gfx_fm_common target)
+    target_include_directories(${target}
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_compile_definitions(${target} PRIVATE
+        NOMINMAX
+        WIN32_LEAN_AND_MEAN
+        _CRT_SECURE_NO_WARNINGS
+    )
+    if(WIN32)
+        target_link_libraries(${target} PRIVATE user32 gdi32 advapi32 ws2_32)
+    endif()
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /we4311 /we4312 /we4267 /we4244)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+endfunction()
+
+# Built-in build: statically linked into the launcher, replacer phase,
+# PK2ipinput and the test binaries, which then need no GFXFileManager.dll
+# beside them (and none in the game directory). GFX_FM_STATIC switches the
+# API header off dllimport for every consumer of this target.
+add_library(GFXFileManager STATIC ${GFX_FM_SOURCES})
+gfx_fm_common(GFXFileManager)
+target_compile_definitions(GFXFileManager PUBLIC GFX_FM_STATIC)
+
+# Shared build: the same sources as GFXFileManager.dll, still produced for
+# the .NET LauncherStudio (P/Invoke by name) and the Python tools/verifiers,
+# which load a copy beside themselves. Native executables never use it.
+# The import library goes to its own directory so it cannot overwrite the
+# static GFXFileManager.lib of the same name.
+add_library(GFXFileManagerDll SHARED
     ${GFX_FM_SOURCES}
     GFXFileManager.def
 )
-
-target_include_directories(GFXFileManager
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-
-target_compile_definitions(GFXFileManager PRIVATE
-    GFXFILEMANAGER_EXPORTS
-    NOMINMAX
-    WIN32_LEAN_AND_MEAN
-    _CRT_SECURE_NO_WARNINGS
-)
-
+gfx_fm_common(GFXFileManagerDll)
+target_compile_definitions(GFXFileManagerDll PRIVATE GFXFILEMANAGER_EXPORTS)
 if(WIN32)
-    target_link_libraries(GFXFileManager PRIVATE user32 gdi32 advapi32 ws2_32)
-    set_target_properties(GFXFileManager PROPERTIES
+    set_target_properties(GFXFileManagerDll PROPERTIES
         PREFIX ""
         OUTPUT_NAME "GFXFileManager"
+        ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/importlib"
     )
 endif()
 
-if(MSVC)
-    target_compile_options(GFXFileManager PRIVATE /W4 /permissive- /we4311 /we4312 /we4267 /we4244)
-else()
-    target_compile_options(GFXFileManager PRIVATE -Wall -Wextra)
-endif()
-
 enable_testing()
-add_executable(test_gfx_fm tests/test_gfx_fm.cpp src/CBlowFish.cpp)
+add_executable(test_gfx_fm tests/test_gfx_fm.cpp)
 target_include_directories(test_gfx_fm PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(test_gfx_fm PRIVATE GFXFileManager)
 target_compile_definitions(test_gfx_fm PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)

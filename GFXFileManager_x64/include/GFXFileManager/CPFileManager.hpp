@@ -100,6 +100,10 @@ private:
     void     IndexFolderRecursive(uint64_t folderBlockOffset, const std::string& prefix,
                                   std::unordered_set<uint64_t>& visited);
     bool     Flush(int32_t hFile);
+    // Extend the archive to a page multiple with zeros on close. The vendor
+    // writer pads its files to 4096; without padding the last entry can end
+    // exactly at EOF, which the vendor DLL's own reads then reject.
+    void     PadFileToPage();
 
     bool     ReadRawAt(uint64_t offset, void* dst, size_t size);
     bool     WriteRawAt(uint64_t offset, const void* src, size_t size);
@@ -129,7 +133,7 @@ private:
     FILE*                                      m_archiveFile{nullptr};
 #endif
     gfx::fm::SPK2Header                        m_header{};
-    CBlowFish                                  m_blowfish;
+    gfx::fm::CBlowFish                         m_blowfish;
     bool                                       m_readWrite{false};
     bool                                       m_indexEnabled{false};
     int32_t                                    m_cacheOption{0};

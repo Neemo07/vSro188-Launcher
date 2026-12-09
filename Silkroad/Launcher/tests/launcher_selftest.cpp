@@ -1453,16 +1453,6 @@ int CheckReplacer() {
         fs::remove_all(root, ec);
         return 6;
     }
-    // The test binary loads the file-manager DLL at startup, so the stub copy
-    // needs it beside itself to report its argv.
-    fs::copy_file(fs::path(self).parent_path() / "GFXFileManager.dll", root / "GFXFileManager.dll",
-                  fs::copy_options::overwrite_existing, ec);
-    if (ec) {
-        std::printf("FAIL: cannot install the stub file-manager DLL (%s)\n", ec.message().c_str());
-        fs::remove_all(root, ec);
-        return 6;
-    }
-
     const launcher::SReplacerResult spawned = launcher::LaunchReplacer(root.string(), 5);
     if (spawned.error != launcher::EReplacerError::None || spawned.processId == 0) {
         std::printf("FAIL: LaunchReplacer error %d lastError %u\n", static_cast<int>(spawned.error),

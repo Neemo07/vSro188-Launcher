@@ -5,10 +5,10 @@ using System.Text;
 namespace LauncherStudio.Interop;
 
 /// <summary>
-/// Loader and vtable bridge for the shipped GFXFileManager.dll (interface
-/// 0x1007). The pk2 format is never re-implemented: every archive operation
-/// goes through this DLL, resolved beside the archive first and beside the
-/// executable second.
+/// Loader and vtable bridge for the shared-build GFXFileManager.dll
+/// (interface 0x1007). The pk2 format is never re-implemented: every archive
+/// operation goes through this DLL, loaded from beside this executable only.
+/// The native exes link the same sources in statically instead.
 ///
 /// The 56-slot interface is a C++ vtable, so every slot delegate carries the
 /// object pointer as its explicit first argument (the same way pk2io.py calls

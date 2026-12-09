@@ -1,9 +1,34 @@
-# Silkroad Launcher — reconstructed from `Silkroad.exe`
+# vSro188 Launcher — one-exe Silkroad launcher
 
 A clean C++20 / MSVC x64 rebuild of the vSRO 1.188 launcher, recovered from the
 shipped 32-bit binary (`Silkroad.exe.c` is the Hex-Rays dump) and its network
 library. It speaks the real gateway and patch protocol against a live server, so
 the original binary can be replaced by this build.
+
+## One executable: launcher + replacer + GFXFileManager built in
+
+Everything the launcher needs runs from a single `Silkroad.exe`:
+
+- **Launcher** — the MFC dialog set (main/config/division/article/download
+  pages), gateway handshake, division selection, patch download with resume,
+  and the Start handoff to `sro_client.exe`.
+- **Replacer phase** — the vendor `Replacer.exe` updater (Replace.pk staging
+  pipeline, `client.exe` removal, `SV.T` rewrite, archive imports) runs from
+  the same binary, dispatched by `--sro-replacer` (or by renaming the exe to
+  `Replacer.exe`). There is no separate helper exe to deploy.
+- **GFXFileManager built in** — the PK2 packed-archive engine (Blowfish ECB,
+  password `169841`), the Win32 filesystem backend, and the network backend
+  are statically linked into the exe. **No `GFXFileManager.dll` is needed
+  beside the launcher or in the game directory.** (The 32-bit game client
+  `sro_client.exe` is a separate vendor binary and still loads its own
+  `GFXFileManager.dll` from the game folder; that file is not ours to
+  replace. The shared x64 build exists only for LauncherStudio and the
+  Python tools, which load a copy beside themselves.)
+
+Deploying is therefore one file: copy the built `Silkroad.exe` into the
+client folder next to the `.pk2` archives. Companion tools (`PK2ipinput`,
+`SroCfg`, LauncherStudio) are optional editors and are not part of the
+deployed exe.
 
 ## Layout
 
@@ -15,7 +40,7 @@ the original binary can be replaced by this build.
 | `Silkroad/Replacer/app` | x64 port of the vendor `Replacer.exe` helper (`sub_404680` / `sub_403980`) |
 | `Silkroad/Replacer/tests` | `replacer_selftest` and the relaunch stub used by the sandbox verifier |
 | `JMX_Library/clientframework/clientnet` | gateway client, message dispatch, file-transfer manager, Blowfish/zlib |
-| `GFXFileManager_x64` | x64 build of the shipped file-manager interface (pk2 + Win32 mounts) |
+| `GFXFileManager_x64` | file-manager interface (pk2 + Win32 mounts): static build linked into the native exes, shared build for Studio/Python tools |
 | `Silkroad/Pk2Tool` | x64 editor for the three launcher entries (Win32 window, `--dump`, `--restore`, `--rebuild`), port of `tools/pk2/pk2_editor.py` |
 | `Silkroad/ConfigTool` | `SroCfg.exe`, editor for the two client config files beside `Silkroad.exe` (`silkcfg.dat`, `SilkRoadGlobal.ini`); window plus `--dump`/`--set`/`--restore` and INI container switches |
 | `Silkroad/LauncherStudio` | .NET 8 WPF skin studio for the launcher assets (see `PRD.md`); build with `dotnet build Silkroad\LauncherStudio -c Release -warnaserror` |
@@ -32,11 +57,14 @@ cmake --build --preset x64-release      # MSVC x64, /std:c++20, /W4 + promoted w
 ctest --preset x64-release              # launcher selftest
 ```
 
-Output: `build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe`
-(and `GFXFileManager.dll`, copied next to the test binary by the test target).
+Output: `build\x64-release\Silkroad\Launcher\app\Release\Silkroad.exe`.
+The file manager is linked in statically, so no `GFXFileManager.dll` is
+copied beside any native executable (the shared build is still produced at
+`build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll` for
+LauncherStudio and the Python tools, and is never deployed to the client).
 The launcher-entry editor builds to
-`build\x64-release\Silkroad\Pk2Tool\app\Release\PK2ipinput.exe` with the shipped
-interface copied beside it. The client config editor builds to
+`build\x64-release\Silkroad\Pk2Tool\app\Release\PK2ipinput.exe` (file manager
+built in as well). The client config editor builds to
 `build\x64-release\Silkroad\ConfigTool\app\Release\SroCfg.exe`.
 
 The unit test also generates version files for the patch pipeline:
@@ -121,9 +149,9 @@ one is, they print `SKIP: client is mid-patch ...` and exit `2`.
 window and no console. It edits only the three entries that decide what the
 launcher shows and where it connects: `SV.T` (Blowfish client version),
 `GATEPORT.TXT` and `DIVISIONINFO.TXT` (service byte, divisions, gateway
-addresses). Every read and write goes through the shipped `GFXFileManager.dll`
-(interface `0x1007`, password `169841`), loaded beside the archive first and
-beside the executable second.
+addresses). Every read and write goes through the built-in `GFXFileManager`
+(interface `0x1007`, password `169841`), linked statically into the editor;
+no DLL is needed beside the archive or the executable.
 
 ```powershell
 PK2ipinput.exe --pk2 C:\path\to\Media.pk2      # window
@@ -255,8 +283,9 @@ remains draggable as before.
 `Silkroad/LauncherStudio` is a .NET 8 WPF application for designing launcher
 skins: it imports the `Launcher\*.dat` BMP assets from `Media.pk2`, lets you
 replace them with converted images, previews the result with the native spec
-geometry, and packs the changed entries back through the shipped
-`GFXFileManager.dll`. The Layout mode is an interactive editor over the same
+geometry, and packs the changed entries back through the shared-build
+`GFXFileManager.dll` loaded from beside the studio executable (the one
+consumer that still loads it at run time). The Layout mode is an interactive editor over the same
 render: drag objects to move them, drag the 8 handles to resize, add or delete
 objects (Start/Exit/Movie/Guide/Option/Home buttons, gauges, backgrounds, any
 archive asset), set a custom launcher canvas size, and import or save
@@ -281,7 +310,7 @@ assets with a backup, restores the backup and exports the asset folder.
 after a gateway-select retry. It keeps the native contract: the four-token
 command line (`Silkroad.exe <moduleBase> <version> <clientDir>`), the
 `Replace.pk` staging pipeline, `client.exe` removal, the 1024-byte Blowfish
-`SV.T` rewrite through `GFXFileManager.dll` and the launcher relaunch.
+`SV.T` rewrite through the built-in `GFXFileManager` and the launcher relaunch.
 
 The UI is the vendor UI: dialog 102 (progress bar, 100 ms timer that runs the
 update on its first tick), dialog 100 (`Replacer 정보` About box), the About
@@ -313,8 +342,8 @@ Unlike the vendor helper, the port imports archive-backed payloads into the
 pk2 containers: the launcher stages every non-packed file under
 `TempPath\<relative path>` and records its path in `Replace.pk`; the helper
 routes each record whose first path component matches `Data/Media/Music/
-Particles/Map` into the matching `<Component>.pk2` through
-`GFXFileManager.dll` (mode 1, 0x1007, password `169841`), moves the rest loose,
+Particles/Map` into the matching `<Component>.pk2` through the built-in
+`GFXFileManager` (mode 1, 0x1007, password `169841`), moves the rest loose,
 and prunes the empty staging tree afterwards. `sro_client.exe` stays loose and
 the packed `SV.T` entry is written into `Media.pk2` as before.
 
@@ -425,17 +454,23 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current merged build `7C035FEECBC41F900E836E375B5AE0DB74EC79235E3A07982FD845C08829F0F1`,
-  720,384 bytes). There is no separate `Replacer.exe` anymore: the updater
+  (current merged build `F2ECD197DB0F8E7F1A26DCF28583683C99A873E3E2B842DED5FA7D93A70959C3`,
+  852,992 bytes). There is no separate `Replacer.exe` anymore: the updater
   phase runs from this same binary (`--sro-replacer` dispatch in
   `BSClientApp.cpp`), and a stale deployed `Replacer.exe` beside it is ignored.
-- `GFXFileManager.dll` is our x64 build, redeployed deliberately with the
-  Phase 67 error-reporting port
-  (sha256 `D20E592297A5CA10EEA0C12FA74DAD945E5B7BE6314E76D41DF7CF236C3D8A1D`);
-  keep the pin in `tools\re\verify_deploy.py` and `tools\re\verify_docs.py` in
-  step with it. The vendor `Replacer.exe.vendor` and the x86
-  `GFXFileManage1.dll` beside it are never overwritten.
-- `silkcfg.dat` (23 bytes, sha256 `B0D83206…121D08`) must be restored after any
+- The launcher no longer uses or deploys `GFXFileManager.dll`: Phase 69 links
+  the same sources in statically, so the exe runs with no DLL beside it and
+  none in the game directory, whatever copy sits there. (The Phase 67 build
+  was sha256 `D20E592297A5CA10EEA0C12FA74DAD945E5B7BE6314E76D41DF7CF236C3D8A1D`;
+  the folder's copy was later replaced externally, currently the 458,752-byte
+  vendor build, sha256
+  `B0BDF805E4F4970B25BEAA06091BE8B6AD2EA57A49F30826F815B97FACB9BCF5`.)
+  The Python verifiers/tools still load a DLL by that path, so they need an
+  x64 copy beside the archive; keep the pin in `tools\re\verify_deploy.py`
+  and `tools\re\verify_docs.py` in step with the folder. The vendor
+  `Replacer.exe.vendor` and the x86 `GFXFileManage1.dll` are never overwritten
+  by our builds.
+- `silkcfg.dat` (23 bytes, sha256 `07E1DEB2…9B779B`) must be restored after any
   probe that commits configuration.
 - Probing uses a copy named `Silkroad_probe.exe` in the client folder; delete it
   afterwards.
@@ -482,12 +517,14 @@ stays open: the gateway advertises module-9 version 3 while a controlled
 version-2 transfer needs those rows removed and the services restarted, and
 `Patch_Internal` holds only the two version-3 files. The launcher rebuild, the
 PK2 editor and the live patch flow are verified against the serving gateway.
-The deployed client is at `SV.T` version 2, all 60 version-2 payloads were
+The deployed `Media.pk2` currently carries `SV.T` version 4 (Phase 70); earlier,
+all 60 version-2 payloads were
 decoded in memory and matched the deployed client byte for byte (`rows=60
 checked=60 missing=0 mismatch=0 decoded=34.4MB`), and a verification start that
 touched `sro_client.exe` and `silkcfg.dat` was repaired from the served payload
-and the protected blob. The deployed binaries are the launcher
-`4D67EE84…C882866` (the WebView2 launch-frame build with the audit remediation) and the helper `D1ABE2D1…C24C540C`. Notes on the
+and the protected blob. There is one deployed binary now: `Silkroad.exe`
+`F2ECD197…A70959C3` (launcher + replacer phase + built-in GFXFileManager,
+English error dialogs since Phase 71). Notes on the
 headline-row id collision, the headline-row hover plate, the START lifecycle, the `sub_40BB50` notification rule, the pk2
 import design, the patch-window paint, the live timeline, the per-chunk download
 progress, the default-browser launch, the 66-row spec audit and the MSVC 8.0

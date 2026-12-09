@@ -64,7 +64,6 @@ private:
     // updater phase ran (see BSClientApp.cpp) and this is its exit code.
     int TryRunReplacerMode();
 
-    HMODULE          m_fileManagerDll{nullptr};
     IFileManager*    m_fileManager{nullptr};
     int              m_replacerExitCode{-1};
 };

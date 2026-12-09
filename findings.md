@@ -3496,3 +3496,120 @@ asserted in `launcher_selftest`).
 Deployed: `Silkroad.exe` 720,384 bytes in the client folder; the old
 `Replacer.exe` beside it is inert. The pre-merge deployed launcher is backed
 up outside the client folder with the test artifacts.
+
+## Phase 69: built-in GFXFileManager (no DLL in the game dir)
+
+The native executables no longer load or import `GFXFileManager.dll`. One
+source set now builds two targets in `GFXFileManager_x64/CMakeLists.txt`:
+`GFXFileManager` STATIC (linked into `Silkroad.exe`, `PK2ipinput` and every
+test binary; consumers get `GFX_FM_STATIC` PUBLIC, which empties `GFX_FM_API`
+in `GFXFileManagerAPI.hpp`) and `GFXFileManagerDll` SHARED (same sources +
+`.def`, import library redirected to `importlib/` so it cannot overwrite the
+static `.lib` of the same name). The shared build exists only for the .NET
+LauncherStudio, which P/Invokes it by name from beside the studio exe, and
+for the Python tools/verifiers that load it beside themselves. Nothing
+deploys it to the client folder anymore.
+
+Runtime loading is gone from all three native sites: `BSClientApp::
+LoadFileManager` calls `GFXDllCreateObject` directly (the "Couldn't find
+FileManager.dll" branch and the `m_fileManagerDll` handle are deleted);
+`ReplacerVersion.cpp`'s `CAutoFileManager` LoadLibrary/FreeDll wrapper is a
+create/release guard now, and the unreachable `kLoadGfx` string and its
+missing-DLL selftest leg are removed; `Pk2Archive` drops `Load`/`ResolveDll`/
+`FreeLibrary` and the `CreateContainer(archive, dll, ...)` parameter. All
+POST_BUILD DLL copies beside exes/tests are deleted.
+
+Two static-link findings:
+
+- **Symbol collision.** Linking the static lib into `Silkroad.exe` failed
+  with LNK2005: clientnet carries its own global `CBlowFish` (network
+  Blowfish, heap P/S-boxes) while the GFX tree has another global `CBlowFish`
+  (PK2 key derivation, inline arrays). They coexisted only because one lived
+  in the DLL. The GFX class is now `gfx::fm::CBlowFish`; its uses are
+  confined to the GFX tree (header, `CBlowFish.cpp`, `CPFileManager` member
+  and derive calls, `test_gfx_fm`).
+- **No DllMain in an exe.** `DllMain.cpp` only fills the CmdLine path/exe
+  buffers from `DllMain`, which a static build never runs. A
+  `CmdLineBufferInit` static initializer now fills them at load (the shared
+  build's `DllMain` repeats the idempotent fill), and `DllMain` itself is
+  compiled only under `GFXFILEMANAGER_EXPORTS`.
+
+Proof: release and debug presets build clean and `ctest` passes 5/5 in both
+with no DLL beside any test binary (stale copies from earlier builds were
+removed from the build tree first; the launcher selftest's standalone stub
+copy also runs DLL-free). `verify_replacer_port.py` was retargeted from the
+pre-merge `Replacer.exe` path to the merged binary (`--sro-replacer`) and no
+longer stages a DLL into its sandbox client trees; every leg passes (SV.T
+rewrite to 42, archive imports incl. the full-root Media leg, relaunch
+marker), and the harness asserts no `GFXFileManager.dll` exists in the
+client tree. A PE import-table scan of `Silkroad.exe`, `PK2ipinput.exe` and
+all four test exes shows no `GFXFileManager.dll` import anywhere (the vendor
+"Invalid Version(GFXFileManager.dll)" caption strings remain as text, by
+design). Studio builds warning-free and `StudioSelftest` passes against the
+shared build beside itself; its `ResolveDll` now returns the beside-exe path
+unconditionally.
+
+Deployed: `Silkroad.exe` 852,992 bytes, sha256
+`57B3EE7A3B4E64B8072180BF636455FE95346012A6268D4D0EE01320BE67CC4E` (previous
+build backed up outside the client folder). Live probe: with the client
+folder's `GFXFileManager.dll` temporarily renamed away, the deployed exe
+reached the "Silkroad Online Launcher" main window; the DLL was restored
+byte-identical (pin `D20E5922...` unchanged) - it stays in the folder only
+for the Python verifiers. Not proved here: a full live gateway patch cycle
+with the deployed exe (the sandbox legs cover the write paths offline).
+`verify_deploy.py` now reports a missing `Replacer.exe.vendor` instead of
+failing on it (the file was transiently absent from the clean client during
+this phase, then present again and matching its pin); a present copy must
+still match.
+
+**Post-deploy folder swap (external).** After the probe above, the client
+folder's `GFXFileManager.dll` was replaced externally with the 2023 vendor
+bytes (731,128 bytes, sha256 `FA2010D4...48B8`, the former
+`GFXFileManage1.dll` content; that name and `Replacer.exe.vendor` are absent
+again). The deployed launcher is unaffected - it loads no DLL at all, which
+is the point of this phase - but the x64 Python verifiers that ctypes-load
+the folder copy will now fail to load it until an x64 copy is beside the
+archive again. The `verify_deploy.py`/`verify_docs.py` pins were updated to
+the folder's current contents so the gates track the deliberate layout
+instead of the superseded Phase 67 build.
+
+## Phase 70: Start-button pack error - vendor reads fail on EOF-exact entries
+
+Symptom: pressing Start showed the client dialog `false` /
+`팩파일 일부를 읽을수 없다.` ("cannot read part of the pack file") and the
+client never reached its window. Reproduced by launching the deployed exe,
+clicking Start (id 1000): launcher exits 0, `sro_client.exe` spawns, vendor
+error box appears. The launcher side is innocent (spawn args/cwd verified).
+
+Evidence chain (32-bit vendor harness + logging shim DLL traced into the
+client): the client loads the vendor `GFXFileManager.dll`, opens all five
+packs, builds indexes, then reads `sv.t` from Media. With a capture error
+handler both vendor DLL builds (458,752 and 731,128 bytes) fail that read
+with the two vendor texts (`팩파일 일부를 읽을수 없다.` /
+`파일읽기 실패! 파일이 손상 된듯하다.`, ctx `false` - the dialog caption).
+Uppercase `SV.T` reads fine; other lowercase names
+(`divisioninfo.txt`, `gateport.txt`) read fine both ways. All five archives
+read 100% clean (117k files) through our bounds-checked reader, and the
+stored entry name case is irrelevant (in-place rename test, restored).
+The trigger is the entry ending exactly at EOF: `SV.T` was appended last
+(position = filesize - 1024) when the editor saved version 4. Appending
+8 KiB of trailing zeros to Media.pk2 makes the vendor read succeed in both
+sequential and indexed modes, and the client's own `sv.t` read then
+succeeds (shim trace). The same failure then surfaced for
+`environment.ifo`/`object.ifo` in Data.pk2 via the `OpenArchive` bypass
+path; padding Data.pk2 and Map.pk2 the same way lets the client load
+through to its full 1024x768 window with zero error dialogs. The one
+failed open in the whole trace, `resinfo\stringtext.txt` (absent from every
+pack), is tolerated by this client build - no dialog once the EOF reads
+succeed.
+
+Fixes applied: 8 KiB zero padding appended to Media/Data/Map.pk2 in the
+client folder (reversible by truncation to the recorded sizes), and
+`CPFileManager::PadFileToPage()` now extends archives to a 4096 multiple
+on close in read/write mode, matching the vendor writer (our fresh
+archives previously ended unpadded; the vendor DLL could not even open
+one, and can now open the padded fixture). Separate open quirk, not
+pursued: the vendor DLL still cannot find the first payload entry of a
+fresh our-written archive when it sits at offset 4096 instead of 2816.
+Deployed launcher rebuilt with the fix: 852,992 bytes, sha256
+`AA81FA187B7D9A14C2F23EAE86CC754C82AA099158514ED05052CD6C3269E4BC`.

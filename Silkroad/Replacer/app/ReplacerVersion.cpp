@@ -1,6 +1,7 @@
 #include "ReplacerVersion.h"
 
 #include "BlowFish.h"
+#include "GFXFileManager/GFXFileManagerAPI.hpp"
 #include "GFXFileManager/IFileManager.hpp"
 #include "Pk2Import.h"
 #include "ReplacerTexts.h"
@@ -35,19 +36,10 @@ std::string FormatText(const char* format, const char* path) {
 // pack-level report so the DLL's own boxes never appear over the updater UI.
 int PackCallback(int, const char*, const char*) { return 1; }
 
-using CreateObjectFn = std::int32_t(__stdcall*)(std::int32_t, IFileManager**, std::int32_t);
-using ReleaseObjectFn = std::int32_t(__stdcall*)(IFileManager*);
-
-template <typename T>
-T LoadProc(HMODULE module, const char* name) {
-    const FARPROC proc = ::GetProcAddress(module, name);
-    T fn = nullptr;
-    static_assert(sizeof(fn) == sizeof(proc));
-    std::memcpy(&fn, &proc, sizeof(fn));
-    return fn;
-}
-
-// CAutoFileManager::LoadDll / CreateObject (sub_402D70 / sub_402E20).
+// Built-in GFXFileManager (statically linked, no DLL beside the exe):
+// creates the packed-archive manager directly and releases it on every exit
+// path. The reference's CAutoFileManager LoadDll/FreeDll dance (sub_402D70)
+// is gone with the load step it served.
 class GfxFileManager {
 public:
     GfxFileManager() = default;
@@ -56,57 +48,25 @@ public:
     GfxFileManager(const GfxFileManager&) = delete;
     GfxFileManager& operator=(const GfxFileManager&) = delete;
 
-    bool Load(const std::string& path) {
-        module_ = ::LoadLibraryA(path.c_str());
-        if (!module_) {
-            return false;
-        }
-        create_ = LoadProc<CreateObjectFn>(module_, "GFXDllCreateObject");
-        release_ = LoadProc<ReleaseObjectFn>(module_, "GFXDllReleaseObject");
-        return create_ != nullptr;
-    }
-
     IFileManager* CreateObject() {
-        if (!create_) {
+        IFileManager* object = nullptr;
+        if (GFXDllCreateObject(1, &object, 0x1007) != 0 || !object) {
             return nullptr;
         }
-        IFileManager* object = nullptr;
-        create_(1, &object, 0x1007);
+        object->RegisterErrorHandler(&PackCallback);
         object_ = object;
-        if (object_ != nullptr) {
-            object_->RegisterErrorHandler(&PackCallback);
-            ++m_refCount;
-        }
         return object_;
     }
 
     void Close() {
-        if (object_ && release_) {
-            release_(object_);
-            --m_refCount;
+        if (object_) {
+            GFXDllReleaseObject(object_);
+            object_ = nullptr;
         }
-        object_ = nullptr;
-        if (module_) {
-            // CAutoFileManager::FreeDll (AutoFileManager.cpp:18-31): the DLL
-            // unloads only with no live objects; otherwise it reports and keeps
-            // the module loaded.
-            if (m_refCount > 0) {
-                ::MessageBoxA(nullptr, "Ref != 0", "FreeDll Fail!", MB_OK);
-            } else {
-                ::FreeLibrary(module_);
-            }
-        }
-        module_ = nullptr;
-        create_ = nullptr;
-        release_ = nullptr;
     }
 
 private:
-    HMODULE module_{nullptr};
-    CreateObjectFn create_{nullptr};
-    ReleaseObjectFn release_{nullptr};
     IFileManager* object_{nullptr};
-    std::int32_t m_refCount{0};
 };
 
 } // namespace
@@ -132,12 +92,6 @@ bool BuildClientVersionBlob(std::uint16_t version,
 
 bool WriteClientVersion(const std::string& clientDir, std::uint16_t version, IReplacerUi& ui) {
     GfxFileManager gfx;
-    const std::string dllPath = clientDir + "\\GFXFileManager.dll";
-    if (!gfx.Load(dllPath)) {
-        ui.Message(texts::kLoadGfx, texts::kCaption, EMessageIcon::Error);
-        return false;
-    }
-
     IFileManager* files = gfx.CreateObject();
     if (!files) {
         ui.Message(texts::kDamagedMedia, texts::kCaption, EMessageIcon::Error);
@@ -179,10 +133,6 @@ bool ImportFileIntoArchive(const std::string& clientDir, const std::string& arch
                             std::istreambuf_iterator<char>());
 
     GfxFileManager gfx;
-    if (!gfx.Load(clientDir + "\\GFXFileManager.dll")) {
-        ui.Message(texts::kLoadGfx, texts::kCaption, EMessageIcon::Error);
-        return false;
-    }
     IFileManager* files = gfx.CreateObject();
     if (!files) {
         ui.Message(texts::kDamagedMedia, texts::kCaption, EMessageIcon::Error);

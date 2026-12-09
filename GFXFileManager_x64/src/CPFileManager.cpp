@@ -55,124 +55,90 @@ private:
 };
 
 } // namespace
-// Error texts of the vendor pack manager (CP949 bytes kept byte for byte;
-// the English meaning is in the comment above each statement, as in the
-// reference CPFileManager.cpp). Reported through ReportError below.
+// Error texts of the pack manager, translated to English (Phase 71;
+// the vendor originals are CP949 - the reference address and the
+// original meaning stay in the comment above each statement).
+// Reported through ReportError below.
 // The message box caption of most texts (0x100322B1, an empty string).
 static const char s_szFilesNoCaption[] = "";
 // 0x100327AC: "(%s) a file that is open cannot be deleted."
-static const char s_szFilesDeleteOpen[] =
-    "(%s)\xC0\xCC\xB9\xCC \xBF\xAD\xB7\xC1 \xC0\xD6\xB4\xC2 \xC6\xC4\xC0\xCF\xC0\xBA "
-    "\xC1\xF6\xBF\xEF\xBC\xF6 \xBE\xF8\xBD\xC0\xB4\xCF\xB4\xD9.";
+static const char s_szFilesDeleteOpen[] = "(%s) a file that is open cannot be deleted.";
 // 0x100327D8: "(%s) tried to delete a file that does not exist."
-static const char s_szFilesDeleteMissing[] =
-    "(%s)\xBE\xF8\xB4\xC2 \xC6\xC4\xC0\xCF\xC0\xBB \xC1\xF6\xBF\xEC\xB7\xC1\xB0\xED "
-    "\xC7\xD5\xB4\xCF\xB4\xD9.";
+static const char s_szFilesDeleteMissing[] = "(%s) tried to delete a file that does not exist.";
 // 0x100327FC: "opened in read mode: no DeleteFile."
-static const char s_szFilesDeleteReadOnly[] =
-    "\xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 DeleteFile "
-    "\xC7\xD2\xBC\xF6 \xBE\xF8\xB4\xD9.";
+static const char s_szFilesDeleteReadOnly[] = "Opened in read mode: no DeleteFile.";
 // 0x10032834: "the object to close does not exist."
-static const char s_szFilesCloseUnknown[] =
-    "\xB4\xDD\xB1\xE2 \xBD\xC3\xB5\xB5\xC7\xD1 \xB0\xB4\xC3\xBC\xB0\xA1 \xC1\xB8\xC0\xE7 "
-    "\xC7\xCF\xC1\xF6 \xBE\xCA\xBD\xC0\xB4\xCF\xB4\xD9.";
+static const char s_szFilesCloseUnknown[] = "The object to close does not exist.";
 // 0x1003285C: "file read failed! The file seems to be damaged."
-static const char s_szFilesReadFailed[] =
-    "\xC6\xC4\xC0\xCF\xC0\xD0\xB1\xE2 \xBD\xC7\xC6\xD0! \xC6\xC4\xC0\xCF\xC0\xCC "
-    "\xBC\xD5\xBB\xF3 \xB5\xC8\xB5\xED\xC7\xCF\xB4\xD9.";
+static const char s_szFilesReadFailed[] = "File read failed! The file seems to be damaged.";
 // 0x10032884: "invalid file object."
-static const char s_szFilesBadHandle[] =
-    "\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
-    "\xC0\xCC\xB4\xD9.";
+static const char s_szFilesBadHandle[] = "Invalid file object.";
 // 0x100328A4: "file write failed! The file seems to be damaged."
-static const char s_szFilesWriteFailed[] =
-    "\xC6\xC4\xC0\xCF\xBE\xB2\xB1\xE2 \xBD\xC7\xC6\xD0! \xC6\xC4\xC0\xCF\xC0\xCC "
-    "\xBC\xD5\xBB\xF3 \xB5\xC8\xB5\xED\xC7\xCF\xB4\xD9.";
+static const char s_szFilesWriteFailed[] = "File write failed! The file seems to be damaged.";
 // 0x100328CC: "write attempted without opening in write mode."
-static const char s_szFilesWriteReadHandle[] =
-    "\xBE\xB2\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xC1\xF6 \xBE\xCA\xB0\xED\xBC\xAD "
-    "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
+static const char s_szFilesWriteReadHandle[] = "Write attempted without opening in write mode.";
 // 0x100328F0: "the file pointer went past the end."
-static const char s_szFilesSeekPastEnd[] =
-    "\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xB3\xA1 \xC0\xA7\xC4\xA1\xB8\xA6 "
-    "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9.";
+static const char s_szFilesSeekPastEnd[] = "The file pointer went past the end.";
 // 0x10032914: "the file pointer went before the start."
-static const char s_szFilesSeekBeforeStart[] =
-    "\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xBD\xC3\xC0\xDB \xC0\xA7\xC4\xA1\xB8\xA6 "
-    "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9.";
+static const char s_szFilesSeekBeforeStart[] = "The file pointer went before the start.";
 // 0x1003293C: "dwMoveMethod is an unknown value."
-static const char s_szFilesSeekBadMethod[] =
-    "dwMoveMethod \xB0\xA1 \xBE\xCB\xB7\xC1\xC1\xF6\xC1\xF6 \xBE\xCA\xC0\xBA \xB0\xAA\xC0\xCC"
-    "\xB4\xD9.";
+static const char s_szFilesSeekBadMethod[] = "dwMoveMethod is an unknown value.";
 // 0x10032994: "deleting the existing file failed."
-static const char s_szFilesReplaceFailed[] =
-    "\xC0\xCC\xB9\xCC \xC1\xB8\xC0\xE7 \xC7\xCF\xB4\xC2 \xC6\xC4\xC0\xCF \xBB\xE8\xC1\xA6 "
-    "\xBD\xC7\xC6\xD0.";
+static const char s_szFilesReplaceFailed[] = "Deleting the existing file failed.";
 // 0x100329B4: "a folder cannot be turned into a file."
-static const char s_szFilesFolderToFile[] =
-    "\xC6\xFA\xB4\xF5\xB8\xA6 \xC6\xC4\xC0\xCF\xB7\xCE \xC0\xFC\xC8\xAF \xC7\xD2\xBC\xF6\xB4\xC2 "
-    "\xBE\xF8\xB4\xD9.";
+static const char s_szFilesFolderToFile[] = "A folder cannot be turned into a file.";
 // 0x100329D4: "opened in read mode: no CreateWriteFile."
-static const char s_szFilesCreateReadOnly[] =
-    "\xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 CreateWriteFile "
-    "\xC7\xD2\xBC\xF6 \xBE\xF8\xB4\xD9.";
+static const char s_szFilesCreateReadOnly[] = "Opened in read mode: no CreateWriteFile.";
 // 0x10032A50: "tried to open something that is not a file."
-static const char s_szFilesNotAFile[] =
-    "\xC6\xC4\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD1\xB5\xA5 \xBF\xAD\xB7\xC1\xB0\xED \xBD\xC3\xB5\xB5 "
-    "\xC7\xDF\xB4\xD9.";
+static const char s_szFilesNotAFile[] = "Tried to open something that is not a file.";
 // 0x10032A70: "the folder does not exist."
-static const char s_szFilesNoFolder[] =
-    "\xC6\xFA\xB4\xF5\xB0\xA1 \xC1\xB8\xC0\xE7 \xC7\xCF\xC1\xF6 \xBE\xCA\xB4\xC2\xB4\xD9.";
+static const char s_szFilesNoFolder[] = "The folder does not exist.";
 // 0x10032A8C: "the file name is too long."
-static const char s_szFilesNameTooLong[] =
-    "\xC6\xC4\xC0\xCF \xC0\xCC\xB8\xA7\xC0\xCC \xB3\xCA\xB9\xAB \xB1\xE6\xB4\xD9.";
+static const char s_szFilesNameTooLong[] = "The file name is too long.";
 // 0x10032AA4: "the same name already exists."
-static const char s_szFilesNameExists[] =
-    "\xC0\xCC\xB9\xCC \xB0\xB0\xC0\xBA \xC0\xCC\xB8\xA7\xC0\xCC \xC1\xB8\xC0\xE7 \xC7\xD1\xB4\xD9.";
+static const char s_szFilesNameExists[] = "The same name already exists.";
 // 0x10032AE0: "write attempted on a pack opened in read mode."
-static const char s_szFilesPackReadOnly[] =
-    "\xC6\xD1\xC0\xBB \xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xB0\xED\xBC\xAD "
-    "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
+static const char s_szFilesPackReadOnly[] = "Write attempted on a pack opened in read mode.";
 // "The pack file cannot be created."
-static const char s_szPackCannotCreate[] = "\xc6\xd1 \xc6\xc4\xc0\xcf\xc0\xbb \xb8\xb8\xb5\xe9\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szPackCannotCreate[] = "The pack file cannot be created.";
 // "The pack file cannot be opened."
-static const char s_szPackCannotOpen[] = "\xc6\xd1 \xc6\xc4\xc0\xcf\xc0\xbb \xbf\xad\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szPackCannotOpen[] = "The pack file cannot be opened.";
 // "Opened in read mode: CreateDirectory is not possible."
-static const char s_szDirCreateReadOnly[] = "\xc0\xd0\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 CreateDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szDirCreateReadOnly[] = "Opened in read mode: CreateDirectory is not possible.";
 // ". characters cannot make a folder."
-static const char s_szDirDotName[] = ". \xb9\xae\xc0\xda\xb4\xc2 \xc6\xfa\xb4\xf5 \xb8\xb8\xb5\xe9\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szDirDotName[] = "The '.' character cannot be used to make a folder.";
 // "A folder of the same name already exists."
-static const char s_szDirNameExists[] = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7 \xc6\xfa\xb4\xf5\xb0\xa1 \xc0\xcc\xb9\xcc \xc1\xb8\xc0\xe7 \xc7\xd1\xb4\xd9.";
+static const char s_szDirNameExists[] = "A folder of the same name already exists.";
 // "Opened in write mode... RemoveDirectory is not possible."
-static const char s_szDirRemoveReadOnly[] = "\xbe\xb2\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 RemoveDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szDirRemoveReadOnly[] = "Opened in write mode: RemoveDirectory is not possible.";
 // "Tried to remove a folder that does not exist."
-static const char s_szDirRemoveMissing[] = "\xc1\xb8\xc0\xe7 \xc7\xcf\xc1\xf6 \xbe\xca\xb4\xc2 \xc6\xfa\xb4\xf5\xb8\xa6 \xc1\xf6\xbf\xef\xb7\xc1\xb0\xed \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
+static const char s_szDirRemoveMissing[] = "Tried to remove a folder that does not exist.";
 // "Moving into the sub folder failed."
-static const char s_szDirSubMoveFailed[] = "\xc7\xcf\xc0\xa7 \xc6\xfa\xb4\xf5\xb7\xce \xc0\xcc\xb5\xbf \xbd\xc7\xc6\xd0.";
+static const char s_szDirSubMoveFailed[] = "Moving into the sub folder failed.";
 // "Changing the folder failed."
-static const char s_szCPDirChangeFailed[] = "\xc6\xfa\xb4\xf5 \xba\xaf\xb0\xe6 \xbd\xc7\xc6\xd0 \xc7\xdf\xb4\xd9.";
+static const char s_szCPDirChangeFailed[] = "Changing the folder failed.";
 // "Of the same name ... did."
-static const char s_szMakePathSameName[] = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7 \xc7\xdf\xb4\xd9.";
+static const char s_szMakePathSameName[] = "Used the same name.";
 // "A file where the folder is to be made could not be deleted."
-static const char s_szMakePathFileDeleteFail[] = "\xc6\xfa\xb4\xf5\xb7\xce \xb8\xb8\xb5\xe9\xbe\xee\xc1\xfa \xc6\xc4\xc0\xcf\xc0\xcc \xc0\xd6\xbe\xee\xbc\xad \xc1\xf6\xbf\xef\xb7\xc1\xb0\xed \xc7\xcf\xb4\xc2\xb5\xa5 \xbd\xc7\xc6\xd0.";
+static const char s_szMakePathFileDeleteFail[] = "Could not delete the file where the folder was to be created.";
 // "Creating the folder failed."
-static const char s_szMakePathCreateFail[] = "\xc6\xfa\xb4\xf5 \xbb\xfd\xbc\xba \xbd\xc7\xc6\xd0.";
+static const char s_szMakePathCreateFail[] = "Creating the folder failed.";
 // "Moving into the new folder failed!"
-static const char s_szMakePathMoveFail[] = "\xb8\xb8\xb5\xe7 \xc6\xfa\xb4\xf5\xb7\xce \xc0\xcc\xb5\xbf \xbd\xc7\xc6\xd0!";
+static const char s_szMakePathMoveFail[] = "Moving into the new folder failed!";
 // "Tried again a search that has already ended."
-static const char s_szFindEnded[] = "\xc0\xcc\xb9\xcc \xb3\xa1\xc0\xcc\xb3\xad \xb0\xcb\xbb\xf6\xc0\xbb \xb4\xd9\xbd\xc3 \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
+static const char s_szFindEnded[] = "Tried to search again after the search already ended.";
 // "The file ID is wrong, cannot open."
-static const char s_szHeaderBadId[] = "\xc6\xc4\xc0\xcf ID\xb0\xa1 \xc6\xb2\xb7\xc1\xbc\xad \xbf\xad\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szHeaderBadId[] = "The file ID is wrong; cannot open.";
 // "The file Version is wrong, cannot open."
-static const char s_szHeaderBadVersion[] = "\xc6\xc4\xc0\xcf Version\xb0\xa1 \xc6\xb2\xb7\xc1\xbc\xad \xbf\xad\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szHeaderBadVersion[] = "The file version is wrong; cannot open.";
 // "A password is needed."
-static const char s_szHeaderPasswordNeeded[] = "\xbe\xcf\xc8\xa3\xb0\xa1 \xc7\xca\xbf\xe4 \xc7\xd5\xb4\xcf\xb4\xd9.";
+static const char s_szHeaderPasswordNeeded[] = "A password is needed.";
 // "The password is wrong."
-static const char s_szHeaderPasswordWrong[] = "\xbe\xcf\xc8\xa3\xb0\xa1 \xc6\xb2\xb8\xb3\xb4\xcf\xb4\xd9.";
+static const char s_szHeaderPasswordWrong[] = "The password is wrong.";
 // "Could not write a pack object's size."
-static const char s_szObjWriteSize[] = "\xc6\xd1 \xbf\xc0\xba\xea\xc1\xa7\xc6\xae \xc5\xa9\xb1\xe2 \xb8\xb8\xc5\xad \xbe\xb2\xc1\xf6 \xb8\xf8\xc7\xdf\xb4\xd9.";
+static const char s_szObjWriteSize[] = "Could not write a pack object's size.";
 // "Part of the pack file cannot be read."
-static const char s_szPackPartRead[] = "\xc6\xd1\xc6\xc4\xc0\xcf \xc0\xcf\xba\xce\xb8\xa6 \xc0\xd0\xc0\xbb\xbc\xf6 \xbe\xf8\xb4\xd9.";
+static const char s_szPackPartRead[] = "Part of the pack file cannot be read.";
 
 
 
@@ -295,6 +261,26 @@ uint64_t CPFileManager::GetContainerFileLength() {
 #endif
 }
 
+void CPFileManager::PadFileToPage() {
+    const uint64_t size = GetContainerFileLength();
+    if (size == 0) return;
+    const uint64_t aligned = (size + gfx::fm::kPK2PageSize - 1) &
+                             ~(static_cast<uint64_t>(gfx::fm::kPK2PageSize) - 1);
+    if (aligned == size) return;
+#ifdef _WIN32
+    LARGE_INTEGER pos{};
+    pos.QuadPart = static_cast<LONGLONG>(aligned);
+    if (SetFilePointerEx(m_archiveHandle, pos, nullptr, FILE_BEGIN)) {
+        SetEndOfFile(m_archiveHandle);
+    }
+#else
+    if (m_archiveFile && fseeko(m_archiveFile, static_cast<off_t>(aligned - 1), SEEK_SET) == 0) {
+        std::fputc(0, m_archiveFile);
+        std::fflush(m_archiveFile);
+    }
+#endif
+}
+
 bool CPFileManager::ReadBlock(uint64_t blockOffset, gfx::fm::SPK2Block& outBlock) {
     if (!ReadRawAt(blockOffset, &outBlock, sizeof(outBlock))) {
         return false;
@@ -360,8 +346,8 @@ int32_t CPFileManager::CreateContainer(const char* filename, const char* passwor
     m_header.encryption = encrypt ? 1 : 0;
 
     if (encrypt) {
-        std::array<uint8_t, CBlowFish::kMaxKeyLen> key{};
-        const size_t keyLen = CBlowFish::DerivePK2Key(password ? password : "", key);
+        std::array<uint8_t, gfx::fm::CBlowFish::kMaxKeyLen> key{};
+        const size_t keyLen = gfx::fm::CBlowFish::DerivePK2Key(password ? password : "", key);
         m_blowfish.Initialize(key.data(), keyLen);
 
         uint8_t verifyBuf[16]{};
@@ -448,8 +434,8 @@ int32_t CPFileManager::OpenContainer(const char* filename, const char* password,
             CloseContainer();
             return 0;
         }
-        std::array<uint8_t, CBlowFish::kMaxKeyLen> key{};
-        const size_t keyLen = CBlowFish::DerivePK2Key(password ? password : "", key);
+        std::array<uint8_t, gfx::fm::CBlowFish::kMaxKeyLen> key{};
+        const size_t keyLen = gfx::fm::CBlowFish::DerivePK2Key(password ? password : "", key);
         m_blowfish.Initialize(key.data(), keyLen);
 
         uint8_t expected[16]{};
@@ -487,11 +473,13 @@ int32_t CPFileManager::CloseContainer() {
 
 #ifdef _WIN32
     if (m_archiveHandle != INVALID_HANDLE_VALUE) {
+        if (m_readWrite) PadFileToPage();
         CloseHandle(m_archiveHandle);
         m_archiveHandle = INVALID_HANDLE_VALUE;
     }
 #else
     if (m_archiveFile) {
+        if (m_readWrite) PadFileToPage();
         std::fclose(m_archiveFile);
         m_archiveFile = nullptr;
     }

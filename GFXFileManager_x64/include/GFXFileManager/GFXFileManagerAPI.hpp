@@ -10,7 +10,10 @@
 #endif
 
 #if defined(_WIN32)
-  #if defined(GFXFILEMANAGER_EXPORTS)
+  #if defined(GFX_FM_STATIC)
+    // Built into the consuming executable: plain functions, no import/export.
+    #define GFX_FM_API
+  #elif defined(GFXFILEMANAGER_EXPORTS)
     #define GFX_FM_API __declspec(dllexport)
   #else
     #define GFX_FM_API __declspec(dllimport)

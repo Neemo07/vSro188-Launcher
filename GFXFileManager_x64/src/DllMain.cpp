@@ -35,6 +35,14 @@ static void InitCmdLineBuffers() {
         }
     }
 }
+
+// The static build has no DllMain to fill the buffers, so a static
+// initializer does it at process load instead. In the shared build the same
+// initializer runs before DllMain, which then repeats the idempotent fill.
+struct CmdLineBufferInit {
+    CmdLineBufferInit() { InitCmdLineBuffers(); }
+};
+CmdLineBufferInit g_cmdLineBufferInit;
 #endif
 
 int32_t AcquireSharedSlot(uint32_t mode, const char* projectName, const char* containerPath) {
@@ -86,7 +94,9 @@ char* GetCmdLineExeBuffer() noexcept  { return g_cmdLineExe.data(); }
 
 } // namespace gfx::fm::detail
 
-#ifdef _WIN32
+// Only the shared build has a DllMain; the static build relies on the
+// CmdLineBufferInit static initializer above.
+#if defined(_WIN32) && defined(GFXFILEMANAGER_EXPORTS)
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ulReasonForCall, LPVOID /*lpReserved*/) {
     if (ulReasonForCall == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(hModule);

@@ -374,3 +374,22 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T68.2 Merge the resource streams with renumbered replacer dialogs | accept: `ctest --preset x64-release --output-on-failure`
 - [x] T68.3 Deploy the merged exe and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
 - [x] T68.4 Record the merge design and the live apply cycle in findings.md | accept: `python tools\re\verify_docs.py`
+
+## Phase 69: built-in GFXFileManager (no DLL in the game dir)
+- [x] T69.1 Build GFXFileManager as a static lib linked into the native exes, keeping the shared build for Studio/tools | accept: `cmake --build --preset x64-release`
+- [x] T69.2 Remove runtime DLL loading from the launcher, replacer and PK2ipinput | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T69.3 Prove the sandbox replacer run works with no GFXFileManager.dll in the client tree | accept: `python tools\re\verify_replacer_port.py`
+- [x] T69.4 Studio resolves the DLL beside itself only and passes its selftest | accept: `dotnet build Silkroad\LauncherStudio -c Release -warnaserror && Silkroad\LauncherStudio\StudioSelftest\bin\Release\net8.0-windows\StudioSelftest.exe`
+- [x] T69.5 Deploy the built-in Silkroad.exe and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
+- [x] T69.6 Record the built-in design in findings.md and refresh the docs | accept: `python tools\re\verify_docs.py`
+
+## Phase 71: English GFX dialog texts, README refresh, private-repo publish
+- [x] T71.1 Translate all GFX vendor error-dialog texts to English with test updates | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T71.2 Refresh the README around the one-exe built-in build | accept: `python tools\re\verify_docs.py`
+- [x] T71.3 Redeploy the rebuilt launcher | accept: `python tools\re\verify_deploy.py`
+- [~] T71.4 Commit everything and push the new private vSro188-Launcher repo | accept: `git log --oneline -1`
+
+## Phase 70: Start-button pack error diagnosis and writer padding fix
+- [x] T70.1 Pad written archives to a 4096 multiple on close (vendor EOF-read failure) | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T70.2 Redeploy the launcher with the padding fix | accept: `python tools\re\verify_deploy.py`
+- [x] T70.3 Record the diagnosis and evidence chain in findings.md | accept: `python tools\re\verify_docs.py`

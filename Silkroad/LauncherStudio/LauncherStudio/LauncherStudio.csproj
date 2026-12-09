@@ -17,8 +17,9 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- The shipped interface, built by the C++ tree. Copied next to the app so
-         archives outside a client folder still open. -->
+    <!-- The shared build of GFXFileManager (GFXFileManagerDll target),
+         copied next to the app: the studio is the one consumer that still
+         loads it at run time, from beside itself only. -->
     <GfxDllPath>$(MSBuildThisFileDirectory)..\..\..\build\x64-release\GFXFileManager_x64\Release\GFXFileManager.dll</GfxDllPath>
   </PropertyGroup>
 

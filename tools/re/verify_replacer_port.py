@@ -1,15 +1,18 @@
-"""Sandbox run of the x64 Replacer helper (native sub_404680 / sub_403980).
+"""Sandbox run of the x64 replacer phase (native sub_404680 / sub_403980).
 
-Builds a throwaway client tree with a tiny Media.pk2, then runs the built
-Replacer.exe with the native four-token command line:
+Builds a throwaway client tree with a tiny Media.pk2, then runs the merged
+Silkroad.exe in replacer mode with the native four-token command line:
 
-    Replacer.exe Silkroad.exe <moduleBase> <version> <clientDir>
+    Silkroad.exe --sro-replacer Silkroad.exe <moduleBase> <version> <clientDir>
 
 The client tree contains a Replace.pk written in the launcher's own layout, so
 the run proves the replacement pipeline end to end: record order, the final
 record before the [3] end marker, the Replacer.exe filter, client.exe removal,
-the SV.T rewrite through GFXFileManager.dll, Replace.pk cleanup and the
-launcher relaunch. Nothing outside the temporary directory is touched.
+the SV.T rewrite through the built-in GFXFileManager, Replace.pk cleanup and
+the launcher relaunch. No GFXFileManager.dll is staged into the client tree:
+the exe links the file manager in statically (the DLL below is only the
+harness's own seeding/reading tool). Nothing outside the temporary directory
+is touched.
 
     python tools\\re\\verify_replacer_port.py
 """
@@ -30,7 +33,9 @@ sys.path.insert(0, str(ROOT / "tools" / "pk2"))
 from pk2io import Pk2, decode_svt, encode_svt  # noqa: E402
 
 BUILD = ROOT / "build" / "x64-release"
-REPLACER = BUILD / "Silkroad" / "Replacer" / "app" / "Release" / "Replacer.exe"
+# Merged build: the updater phase runs from Silkroad.exe itself, dispatched
+# by the --sro-replacer flag (see BSClientApp.cpp TryRunReplacerMode).
+REPLACER = BUILD / "Silkroad" / "Launcher" / "app" / "Release" / "Silkroad.exe"
 STUB = BUILD / "Silkroad" / "Replacer" / "tests" / "Release" / "replacer_launch_stub.exe"
 DLL = BUILD / "GFXFileManager_x64" / "Release" / "GFXFileManager.dll"
 SELFTEST = BUILD / "Silkroad" / "Launcher" / "tests" / "Release" / "launcher_selftest.exe"
@@ -125,7 +130,6 @@ def main() -> int:
 
     try:
         client.mkdir()
-        shutil.copyfile(DLL, client / "GFXFileManager.dll")
         shutil.copyfile(STUB, client / "Silkroad.exe")
 
         make_archive(client / "Media.pk2", DLL)
@@ -157,7 +161,7 @@ def main() -> int:
             ]),
         )
 
-        command = f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {client}"
+        command = f"{REPLACER} --sro-replacer Silkroad.exe {MODULE_BASE} {NEW_VERSION} {client}"
         print(f"run  {command}")
         process = subprocess.Popen(command)
         try:
@@ -168,6 +172,8 @@ def main() -> int:
             check(False, "helper finished within 60 s")
             return 1
         check(code == 0, f"helper exit code {code}")
+        check(not (client / "GFXFileManager.dll").exists(),
+              "no GFXFileManager.dll in the client tree")
 
         check((client / "a.txt").read_bytes() == b"new-a", "root record replaced")
         check((client / "sub" / "b.txt").read_bytes() == b"new-b", "subdirectory record replaced")
@@ -206,7 +212,6 @@ def main() -> int:
         # agree on the layout, not just that each matches a hand-built fixture.
         writer_client = work / "writer_client"
         writer_client.mkdir()
-        shutil.copyfile(DLL, writer_client / "GFXFileManager.dll")
         shutil.copyfile(STUB, writer_client / "Silkroad.exe")
         make_archive(writer_client / "Media.pk2", DLL)
         with Pk2(writer_client / "Media.pk2", DLL) as pk2:
@@ -235,7 +240,7 @@ def main() -> int:
                   "launcher manifest matches the sub_43F9A0 layout")
 
         process = subprocess.Popen(
-            f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {writer_client}")
+            f"{REPLACER} --sro-replacer Silkroad.exe {MODULE_BASE} {NEW_VERSION} {writer_client}")
         try:
             code = process.wait(timeout=60)
         except subprocess.TimeoutExpired:
@@ -262,7 +267,6 @@ def main() -> int:
         # file's reserved data offset (the reported root-level import bug).
         archive_client = work / "archive_client"
         archive_client.mkdir()
-        shutil.copyfile(DLL, archive_client / "GFXFileManager.dll")
         shutil.copyfile(STUB, archive_client / "Silkroad.exe")
         make_archive(archive_client / "Media.pk2", DLL)
         with Pk2(archive_client / "Media.pk2", DLL) as pk2:
@@ -282,7 +286,7 @@ def main() -> int:
                    make_package([("Data\\Dungeon", "x.dof"), ("Media", "extra.dat")]))
 
         process = subprocess.Popen(
-            f"{REPLACER} Silkroad.exe {MODULE_BASE} {NEW_VERSION} {archive_client}")
+            f"{REPLACER} --sro-replacer Silkroad.exe {MODULE_BASE} {NEW_VERSION} {archive_client}")
         try:
             code = process.wait(timeout=60)
         except subprocess.TimeoutExpired:

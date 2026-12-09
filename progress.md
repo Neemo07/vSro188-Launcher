@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (232/232 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 06:10:13Z
+**Progress: [###################-] 99% proven** (244/245 proven, 0 done-but-unproven, 1 in progress, 0 blocked, 0 pending) - 2026-12-09 09:17:36Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -71,6 +71,9 @@
 | Phase 66: GFXFileManager x86-vs-x64 audit | 1 | 1 | 100% |
 | Phase 67: GFX error reporting port and PackCallback host registration | 4 | 4 | 100% |
 | Phase 68: merged single-executable build | 4 | 4 | 100% |
+| Phase 69: built-in GFXFileManager (no DLL in the game dir) | 6 | 6 | 100% |
+| Phase 71: English GFX dialog texts, README refresh, private-repo publish | 3 | 4 | 75% |
+| Phase 70: Start-button pack error diagnosis and writer padding fix | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -443,3 +446,33 @@
 - [2026-12-09 06:09:57Z] DONE T68.2 Merge the resource streams with renumbered replacer dialogs | evidence: run
 - [2026-12-09 06:09:58Z] DONE T68.3 Deploy the merged exe and prove the vendor hashes still hold | evidence: run
 - [2026-12-09 06:09:59Z] DONE T68.4 Record the merge design and the live apply cycle in findings.md | evidence: run
+- [2026-12-09 07:23:41Z] START T69.1 Build GFXFileManager as a static lib linked into the native exes, keeping the shared build for Studio/tools
+- [2026-12-09 07:34:40Z] DONE T69.1 Build GFXFileManager as a static lib linked into the native exes, keeping the shared build for Studio/tools | evidence: run
+- [2026-12-09 07:34:45Z] START T69.2 Remove runtime DLL loading from the launcher, replacer and PK2ipinput
+- [2026-12-09 07:34:45Z] DONE T69.2 Remove runtime DLL loading from the launcher, replacer and PK2ipinput | evidence: run
+- [2026-12-09 07:35:04Z] START T69.4 Studio resolves the DLL beside itself only and passes its selftest
+- [2026-12-09 07:35:45Z] DONE T69.4 Studio resolves the DLL beside itself only and passes its selftest | evidence: run
+- [2026-12-09 07:36:01Z] START T69.3 Prove the sandbox replacer run works with no GFXFileManager.dll in the client tree
+- [2026-12-09 07:36:08Z] DONE T69.3 Prove the sandbox replacer run works with no GFXFileManager.dll in the client tree | evidence: run
+- [2026-12-09 07:36:38Z] START T69.5 Deploy the built-in Silkroad.exe and prove the vendor hashes still hold
+- [2026-12-09 07:37:26Z] FAILED T69.5: `python tools\re\verify_deploy.py` exit 1 -> evidence/T69.5-001.log
+- [2026-12-09 07:37:39Z] EVIDENCE T69.5 recorded (note); still open: latest run of `python tools\re\verify_deploy.py` failed
+- [2026-12-09 07:38:14Z] DONE T69.5 Deploy the built-in Silkroad.exe and prove the vendor hashes still hold | evidence: run
+- [2026-12-09 07:43:49Z] START T69.6 Record the built-in design in findings.md and refresh the docs
+- [2026-12-09 07:44:51Z] DONE T69.6 Record the built-in design in findings.md and refresh the docs | evidence: run
+- [2026-12-09 07:45:04Z] HANDOFF written
+- [2026-12-09 09:06:31Z] START T70.1 Pad written archives to a 4096 multiple on close (vendor EOF-read failure)
+- [2026-12-09 09:06:32Z] DONE T70.1 Pad written archives to a 4096 multiple on close (vendor EOF-read failure) | evidence: run
+- [2026-12-09 09:06:32Z] START T70.2 Redeploy the launcher with the padding fix
+- [2026-12-09 09:06:33Z] FAILED T70.2: `python tools\re\verify_deploy.py` exit 1 -> evidence/T70.2-001.log
+- [2026-12-09 09:06:33Z] START T70.3 Record the diagnosis and evidence chain in findings.md
+- [2026-12-09 09:06:34Z] FAILED T70.3: `python tools\re\verify_docs.py` exit 1 -> evidence/T70.3-001.log
+- [2026-12-09 09:06:48Z] DONE T70.2 Redeploy the launcher with the padding fix | evidence: run
+- [2026-12-09 09:06:48Z] DONE T70.3 Record the diagnosis and evidence chain in findings.md | evidence: run
+- [2026-12-09 09:14:46Z] START T71.1 Translate all GFX vendor error-dialog texts to English with test updates
+- [2026-12-09 09:16:48Z] DONE T71.1 Translate all GFX vendor error-dialog texts to English with test updates | evidence: run
+- [2026-12-09 09:17:23Z] START T71.2 Refresh the README around the one-exe built-in build
+- [2026-12-09 09:17:23Z] DONE T71.2 Refresh the README around the one-exe built-in build | evidence: run
+- [2026-12-09 09:17:24Z] START T71.3 Redeploy the rebuilt launcher
+- [2026-12-09 09:17:24Z] DONE T71.3 Redeploy the rebuilt launcher | evidence: run
+- [2026-12-09 09:17:36Z] START T71.4 Commit everything and push the new private vSro188-Launcher repo

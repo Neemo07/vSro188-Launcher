@@ -3,8 +3,9 @@
 //   0x00432FE0 InitInstance: AfxEnableControlContainer, srand(time), WSAStartup(2,2),
 //       CreateEventA("SnapShot_Req"/"SnapShot_Ack"), FileManager init, SV.T parse,
 //       CBSClientDlg create, CenterWindow, ShowWindow(5), UpdateWindow.
-//   0x00432DE0 LoadFileManager: GetModuleFileName -> GFXFileManager.dll LoadLibrary,
-//       GFXDllCreateObject(Packed, "Media.pk2", password "169841"), error dialogs.
+//   0x00432DE0 LoadFileManager: GFXDllCreateObject(Packed, "Media.pk2",
+//       password "169841"), error dialogs. The reference LoadLibrary'd the
+//       DLL beside the exe; the port links GFXFileManager in statically.
 //   0x00432AA0 Anti-multi-client: Toolhelp32 snapshot -> terminate "Silkroad.exe".
 //   0x00432C30 ExitInstance: release FileManager, WSACleanup.
 //   0x00432DC0 GetRuntimeClass.
@@ -131,10 +132,6 @@ int CBSClientApp::ExitInstance() {
     if (m_fileManager) {
         GFXDllReleaseObject(m_fileManager);
         m_fileManager = nullptr;
-    }
-    if (m_fileManagerDll) {
-        FreeLibrary(m_fileManagerDll);
-        m_fileManagerDll = nullptr;
     }
     if (m_snapshot.request) {
         CloseHandle(m_snapshot.request);
@@ -304,19 +301,9 @@ bool CBSClientApp::LoadFileManager() {
     char modulePath[MAX_PATH]{};
     GetModuleFileNameA(nullptr, modulePath, MAX_PATH);
     std::filesystem::path base = std::filesystem::path(modulePath).parent_path();
-    const std::string dllPath = (base / "GFXFileManager.dll").string();
     const std::string containerPath = (base / kMediaContainer).string();
 
-    m_fileManagerDll = LoadLibraryA(dllPath.c_str());
-    if (!m_fileManagerDll) {
-        MessageBoxA(nullptr,
-                    " Couldn't find FileManager.dll \n Now Silkroad Online Launcher is closing..",
-                    "Silkroad Online", MB_ICONSTOP);
-        return false;
-    }
-    using CreateFn = int32_t(GFX_FM_CALL*)(int32_t, IFileManager**, int32_t);
-    auto* create = reinterpret_cast<CreateFn>(GetProcAddress(m_fileManagerDll, "GFXDllCreateObject"));
-    if (!create || create(kPackedMode, &m_fileManager, kApiVersion) != 0 || !m_fileManager) {
+    if (GFXDllCreateObject(kPackedMode, &m_fileManager, kApiVersion) != 0 || !m_fileManager) {
         MessageBoxA(nullptr,
                     " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",
                     "Silkroad Online", MB_ICONSTOP);

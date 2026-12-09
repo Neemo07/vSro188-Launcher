@@ -35,10 +35,10 @@ bool PatchRootEntry(const fs::path& archive, uint32_t index, Mutator mutate) {
     std::fstream file(archive, std::ios::in | std::ios::out | std::ios::binary);
     if (!file) return false;
 
-    std::array<uint8_t, CBlowFish::kMaxKeyLen> key{};
-    const size_t keyLen = CBlowFish::DerivePK2Key(kPassword, key);
+    std::array<uint8_t, gfx::fm::CBlowFish::kMaxKeyLen> key{};
+    const size_t keyLen = gfx::fm::CBlowFish::DerivePK2Key(kPassword, key);
     if (keyLen == 0) return false;
-    CBlowFish bf;
+    gfx::fm::CBlowFish bf;
     bf.Initialize(key.data(), keyLen);
 
     gfx::fm::SPK2Block block{};
@@ -182,11 +182,11 @@ int main() {
     std::cout << std::unitbuf;
     _putenv("GFXFM_NO_MSGBOX=1");
     std::cout << "[1] Testing CBlowFish + Joymax PK2 key derivation...\n";
-    std::array<uint8_t, CBlowFish::kMaxKeyLen> key{};
-    const size_t keyLen = CBlowFish::DerivePK2Key("169841", key);
+    std::array<uint8_t, gfx::fm::CBlowFish::kMaxKeyLen> key{};
+    const size_t keyLen = gfx::fm::CBlowFish::DerivePK2Key("169841", key);
     TEST_ASSERT(keyLen == 6);
 
-    CBlowFish bf;
+    gfx::fm::CBlowFish bf;
     bf.Initialize(key.data(), keyLen);
     uint8_t plain[16] = "Joymax Pak File";
     uint8_t enc[16]{};
@@ -220,8 +220,7 @@ int main() {
     // CW bad-handle reads report the vendor text through the handler, no box.
     g_capturedErrors.clear();
     TEST_ASSERT(fm2->GetFileSize(4242, nullptr) == 0xFFFFFFFFu);
-    TEST_ASSERT(CapturedTextIs("\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
-                               "\xC0\xCC\xB4\xD9."));
+    TEST_ASSERT(CapturedTextIs("Invalid file object."));
     {
         const auto wdir = std::filesystem::temp_directory_path() / "test_gfx_fm_win32_dir";
         std::filesystem::remove_all(wdir);
@@ -278,7 +277,7 @@ int main() {
     // Reject wrong password (reported through the handler, no box).
     g_capturedErrors.clear();
     TEST_ASSERT(fm1->OpenContainer(pk2Path, "wrong_pass", 0) == 0);
-    TEST_ASSERT(CapturedTextIs("\xBE\xCF\xC8\xA3\xB0\xA1 \xC6\xB2\xB8\xB3\xB4\xCF\xB4\xD9."));
+    TEST_ASSERT(CapturedTextIs("The password is wrong."));
     // Open with correct password
     TEST_ASSERT(fm1->OpenContainer(pk2Path, "169841", 0) == 1);
     // CRT _access semantics: 0 = exists, -1 = missing
@@ -322,23 +321,19 @@ int main() {
         char probeBuf[8]{};
         uint32_t probeRead = 0;
         TEST_ASSERT(fm1->Read(9999, probeBuf, sizeof(probeBuf), &probeRead) == 0);
-        TEST_ASSERT(CapturedTextIs("\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
-                                   "\xC0\xCC\xB4\xD9."));
+        TEST_ASSERT(CapturedTextIs("Invalid file object."));
 
         const int32_t hSeek = fm1->Open("server_dep\\silkroad\\type.txt", 0x80000000u, 0);
         TEST_ASSERT(hSeek > 0);
         g_capturedErrors.clear();
         TEST_ASSERT(fm1->Seek(hSeek, 100000, 0) == 0xFFFFFFFFu);
-        TEST_ASSERT(CapturedTextIs("\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xB3\xA1 \xC0\xA7\xC4\xA1\xB8\xA6 "
-                                   "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9."));
+        TEST_ASSERT(CapturedTextIs("The file pointer went past the end."));
         g_capturedErrors.clear();
         TEST_ASSERT(fm1->Seek(hSeek, 0, 9) == 0xFFFFFFFFu);
-        TEST_ASSERT(CapturedTextIs("dwMoveMethod \xB0\xA1 \xBE\xCB\xB7\xC1\xC1\xF6\xC1\xF6 \xBE\xCA\xC0\xBA \xB0\xAA\xC0\xCC"
-                                   "\xB4\xD9."));
+        TEST_ASSERT(CapturedTextIs("dwMoveMethod is an unknown value."));
         g_capturedErrors.clear();
         TEST_ASSERT(fm1->Seek(hSeek, -5, 0) == 0xFFFFFFFFu);
-        TEST_ASSERT(CapturedTextIs("\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xBD\xC3\xC0\xDB \xC0\xA7\xC4\xA1\xB8\xA6 "
-                                   "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9."));
+        TEST_ASSERT(CapturedTextIs("The file pointer went before the start."));
         TEST_ASSERT(fm1->Close(hSeek) == 1);
     }
 

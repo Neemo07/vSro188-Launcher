@@ -24,7 +24,6 @@ target_link_libraries(sro_pk2tool_core PUBLIC
 
 add_executable(PK2ipinput main.cpp)
 target_link_libraries(PK2ipinput PRIVATE sro_pk2tool_core)
-add_dependencies(PK2ipinput GFXFileManager)
 
 # GUI subsystem: double-clicking the editor must not open a console window.
 # main() stays the entry point; mainCRTStartup calls it, and --dump/--restore
@@ -34,10 +33,3 @@ set_target_properties(PK2ipinput PROPERTIES
     LINK_FLAGS "/ENTRY:mainCRTStartup"
 )
 
-# The editor loads the shipped interface at run time; keep a copy beside it so
-# --dump/--restore work on archives outside a client folder.
-add_custom_command(TARGET PK2ipinput POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:GFXFileManager>
-        $<TARGET_FILE_DIR:PK2ipinput>/GFXFileManager.dll
-)

@@ -104,15 +104,6 @@ struct TempDir {
     TempDir& operator=(const TempDir&) = delete;
 };
 
-fs::path ModuleDir() {
-    char buffer[MAX_PATH]{};
-    const DWORD length = ::GetModuleFileNameA(nullptr, buffer, static_cast<DWORD>(sizeof(buffer)));
-    if (length == 0 || length >= sizeof(buffer)) {
-        return fs::current_path();
-    }
-    return fs::path(std::string(buffer, length)).parent_path();
-}
-
 void WriteBytes(const fs::path& path, const std::vector<std::uint8_t>& bytes) {
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
@@ -502,8 +493,6 @@ void TestArchiveImport() {
     TempDir temp;
     const fs::path client = temp.path / "client";
     fs::create_directories(client);
-    fs::copy_file(ModuleDir() / "GFXFileManager.dll", client / "GFXFileManager.dll",
-                  fs::copy_options::overwrite_existing);
     Check(CreateArchive(client / "Data.pk2", 1), "create test Data.pk2");
     Check(WriteArchiveEntry(client / "Data.pk2", "Dungeon\\x.dof", {'o', 'l', 'd'}),
           "seed archive entry");
@@ -530,8 +519,6 @@ void TestArchiveImport() {
 
 void PrepareClient(const fs::path& client, std::uint16_t version) {
     fs::create_directories(client);
-    fs::copy_file(ModuleDir() / "GFXFileManager.dll", client / "GFXFileManager.dll",
-                  fs::copy_options::overwrite_existing);
     Check(CreateArchive(client / "Media.pk2", version), "create test archive");
     WriteText(client / "Silkroad.exe", "");
 }
@@ -550,25 +537,9 @@ void TestWriteClientVersion() {
     Check(size == replacer::kVersionEntryBytes, "archive entry stays 1024 bytes");
     Check(ui.messages.empty(), "successful write has no message boxes");
 
-    TempDir noDll;
-    fs::create_directories(noDll.path / "client");
-    WriteText(noDll.path / "client" / "Media.pk2", "not an archive");
-    RecordingUi noDllUi;
-    Check(!replacer::WriteClientVersion((noDll.path / "client").string(), 2, noDllUi),
-          "missing DLL fails");
-    if (!noDllUi.Has("Failed to load GFXFileManager.dll.")) {
-        std::printf("missing DLL diagnostics: %s\n", (noDll.path / "client").string().c_str());
-        for (const auto& message : noDllUi.messages) {
-            std::printf("  [%s] %s\n", message.caption.c_str(), message.text.c_str());
-        }
-    }
-    Check(noDllUi.Has("Failed to load GFXFileManager.dll."), "missing DLL message");
-
     TempDir broken;
     const fs::path brokenClient = broken.path / "client";
     fs::create_directories(brokenClient);
-    fs::copy_file(ModuleDir() / "GFXFileManager.dll", brokenClient / "GFXFileManager.dll",
-                  fs::copy_options::overwrite_existing);
     WriteText(brokenClient / "Media.pk2", "not an archive");
     RecordingUi brokenUi;
     Check(!replacer::WriteClientVersion(brokenClient.string(), 2, brokenUi), "damaged archive fails");

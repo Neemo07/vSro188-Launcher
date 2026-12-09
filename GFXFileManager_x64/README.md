@@ -2,6 +2,19 @@
 
 Clean-room C++20 x64 reconstruction and port of `GFXFileManager.dll` (original Joymax PE32 x86 build, version `0x1007`).
 
+## Two builds from one source set
+
+- **`GFXFileManager` (STATIC)** — linked into the native executables
+  (launcher/replacer phase, `PK2ipinput`, tests). Consumers compile with
+  `GFX_FM_STATIC`, so the API header emits plain functions instead of
+  `dllimport`; no `GFXFileManager.dll` is needed beside any of them, and
+  none is deployed to the game directory.
+- **`GFXFileManagerDll` (SHARED)** — the same sources as
+  `GFXFileManager.dll`, still built for the .NET LauncherStudio (P/Invoke)
+  and the Python tools/verifiers, which load a copy beside themselves.
+  Its import library goes to `importlib/` so it cannot overwrite the
+  static `GFXFileManager.lib`.
+
 ## Export Table (Exact Match)
 
 | Ordinal | Export Name | Signature |

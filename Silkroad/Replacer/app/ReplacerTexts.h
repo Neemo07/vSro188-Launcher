@@ -14,7 +14,6 @@ inline constexpr char kErrorCode[]       = "Update failed with error_code[%d]";
 inline constexpr char kAbnormal[]        = "Abnormal execute detected.";
 
 inline constexpr char kDamagedMedia[]    = "Media.pk2 file is damaged. Can't save version.";
-inline constexpr char kLoadGfx[]         = "Failed to load GFXFileManager.dll.";
 inline constexpr char kWriteVersion[]    = "Failed to write updated version.";
 inline constexpr char kDamagedTemp[]     = "Update temp-file [%s] is damaged. Please try again.";
 inline constexpr char kReplaceFailed[]   =

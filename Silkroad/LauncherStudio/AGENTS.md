@@ -32,11 +32,13 @@ evidence gates) apply on top of this file.
 ## Hard rules
 
 - The pk2 format is never re-implemented. All archive access goes through the
-  shipped `GFXFileManager.dll` resolved beside the archive, then beside the exe.
+  shared-build `GFXFileManager.dll` resolved beside the studio executable
+  only (never beside the archive: the native exes link the same sources in
+  statically and need no DLL in the game folder).
 - Never write entries outside `Launcher\*.dat`. Never touch `SV.T`,
   `GATEPORT.TXT`, `DIVISIONINFO.TXT`.
-- Never overwrite the shipped `GFXFileManager.dll` in the client folder; the
-  studio only loads it.
+- Never overwrite the `GFXFileManager.dll` in the client folder; the studio
+  does not load that copy at all.
 - Every write path backs up first (`<archive>.launcher_assets.json`), writes,
   then verifies through a fresh handle before reporting success.
 - BMP codec round-trips must be byte-exact against golden vectors extracted from

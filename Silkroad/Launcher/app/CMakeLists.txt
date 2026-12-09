@@ -111,9 +111,4 @@ if(MSVC)
     )
 endif()
 
-add_custom_command(TARGET Silkroad_x64 POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:GFXFileManager>
-        $<TARGET_FILE_DIR:Silkroad_x64>
-)
 

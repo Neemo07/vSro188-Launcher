@@ -50,8 +50,9 @@ LauncherStudio.sln
 - **Zero external NuGet packages.** WPF, `System.Text.Json` and the BMP codec
   cover everything; a package would add supply-chain surface for no capability
   the repo does not already hand-roll in C++.
-- The shipped `GFXFileManager.dll` is copied next to the app at build time
-  (`Content` + post-build copy) and never modified in the client folder.
+- The shared-build `GFXFileManager.dll` is copied next to the studio app at
+  build time and loaded from beside the studio executable only; the copy in
+  the client folder is never loaded or modified by the studio.
 - Fonts/icons: Segoe UI + Segoe MDL2 (in-box), no bundled assets.
 
 ## 4. Vertical slices (phases 34-38)
