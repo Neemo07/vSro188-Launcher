@@ -2753,6 +2753,18 @@
       "exit": 0,
       "log": "evidence/T63.1-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T64.1",
+      "n": 1,
+      "ts": "2026-12-09 00:55:20Z",
+      "git": "f0a673a",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T64.1-001.log",
+      "out_sha": "82278fa58c772258"
     }
   ],
   "blocked": {},

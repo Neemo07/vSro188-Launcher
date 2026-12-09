@@ -347,3 +347,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 
 ## Phase 63: start button retest with the clean client
 - [x] T63.1 Record the clean-client retest (direct and through Start) in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 64: chase the client assert to the launcher boundary
+- [x] T64.1 Record the assert sequence, the archive sweep and the endpoint in findings.md | accept: `python tools\re\verify_docs.py`

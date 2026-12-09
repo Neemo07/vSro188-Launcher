@@ -3246,3 +3246,35 @@ launcher's handoff, not something the launcher port owns; the test process was
 exited and nothing was left running. No launcher code changed for this phase,
 and the early-exit reporting deviation floated in Phase 62 was not taken: the
 clean client made it moot.
+
+## Phase 64: chasing the client assert - bounded result, launcher-independent
+
+The clean `sro_client.exe` (Phase 63) loads but stops at its own debug
+assertion, then crashes. Traced as far as the launcher boundary allows:
+
+**Sequence (direct launch, no arguments - identical via the launcher).** A
+BSLib assertion dialog (`Expression: 0`, `Client.cpp:831` in the original
+source), then two Korean error dialogs - "cannot read some pack files" and
+"file read failed, the file may be corrupted" - then an access violation
+(0xC0000005). Because the direct no-argument launch fails identically, the
+launcher's arguments (hwnd, division type/index, gateway channel) are not the
+variable: this is the client against this archive set, in this environment.
+
+**What the reference tree says.** `CGame::Startup` (reconstruction) opens
+Media/Map/Data/Music/Particles with key `169841` through the same
+`GFXFileManager.dll` the launcher uses, then immediately loads derived text
+(`resinfo\stringtext.txt` define strings, then the `server_dep` text tables).
+All five archives in the client folder open and spot-read through that DLL -
+including the 1 MB `textuisystem.txt`, `reflinkurl.txt` and `agreement.txt` -
+so the pack *files* are not wholesale unreadable. No `stringtext.txt` exists
+under `resinfo` in Media, Data or Map (243 entries there, mostly `if*.txt`),
+which may or may not be the file the original binary wants; the reconstruction
+is not the binary's source, and its line numbers do not map to `Client.cpp:831`.
+
+**Endpoint.** Pinpointing which read fails inside the original client binary
+needs reverse engineering `sro_client.exe` itself (or the known-good
+client+archives pair it shipped with). That is outside this launcher port:
+the handoff is proven (Phase 63), the launcher side has no remaining lever,
+and no launcher change was made for this phase. If the client+archives pair
+from the supplier is available, retesting with that pair is the shortest path;
+otherwise the next step is a dedicated client RE lane, scoped separately.
