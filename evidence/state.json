@@ -879,6 +879,18 @@
     "T64.1": {
       "proven": true,
       "line": "Record the assert sequence, the archive sweep and the endpoint in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T65.1": {
+      "proven": true,
+      "line": "Keep RT_VERSION in the extracted resources and rebuild | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T65.2": {
+      "proven": true,
+      "line": "Redeploy the Replacer and prove the vendor hashes still hold | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T65.3": {
+      "proven": true,
+      "line": "Record the size audit and the remaining deltas in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

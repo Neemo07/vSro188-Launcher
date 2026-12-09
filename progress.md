@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (220/220 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 00:55:21Z
+**Progress: [####################] 100% proven** (223/223 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 01:10:14Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -67,6 +67,7 @@
 | Phase 62: start-button diagnosis - client loader failure, not a launcher defect | 1 | 1 | 100% |
 | Phase 63: start button retest with the clean client | 1 | 1 | 100% |
 | Phase 64: chase the client assert to the launcher boundary | 1 | 1 | 100% |
+| Phase 65: Replacer size audit - version resource restored | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -425,3 +426,6 @@
 - [2026-12-08 22:53:56Z] DONE T63.1 Record the clean-client retest (direct and through Start) in findings.md | evidence: run
 - [2026-12-09 00:52:22Z] HANDOFF written
 - [2026-12-09 00:55:20Z] DONE T64.1 Record the assert sequence, the archive sweep and the endpoint in findings.md | evidence: run
+- [2026-12-09 01:10:13Z] DONE T65.1 Keep RT_VERSION in the extracted resources and rebuild | evidence: run
+- [2026-12-09 01:10:14Z] DONE T65.2 Redeploy the Replacer and prove the vendor hashes still hold | evidence: run
+- [2026-12-09 01:10:14Z] DONE T65.3 Record the size audit and the remaining deltas in findings.md | evidence: run

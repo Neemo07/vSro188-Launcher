@@ -7,6 +7,9 @@ uses are kept, byte for byte:
   RT_STRING     7   (block containing ID 101, the About system-menu label)
   RT_ICON       1..6 (icon images referenced by the group icon)
   RT_GROUP_ICON 129
+  RT_VERSION    1   (FileVersion 1.0.0.1; added in Phase 65 - it was dropped
+                     when only dialog/icon resources were kept, and Explorer
+                    properties showed no version for the rebuilt helper)
 
 The .res stream is emitted in the same layout rc.exe produces (see make_res.py).
 """
@@ -27,7 +30,7 @@ APP = ROOT / "Silkroad" / "Replacer" / "app"
 RES_DIR = APP / "res"
 RES_FILE = APP / "Replacer.res"
 
-WANTED_TYPES = {"3", "5", "6", "14", "24"}
+WANTED_TYPES = {"3", "5", "6", "14", "16", "24"}
 
 # (resource type, resource name) -> keep. Everything else is dropped.
 KEEP = {
@@ -35,6 +38,7 @@ KEEP = {
     ("5", "100"), ("5", "102"),
     ("6", "7"),
     ("14", "129"),
+    ("16", "1"),
     ("24", "1"),
 }
 

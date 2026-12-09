@@ -351,3 +351,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 
 ## Phase 64: chase the client assert to the launcher boundary
 - [x] T64.1 Record the assert sequence, the archive sweep and the endpoint in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 65: Replacer size audit - version resource restored
+- [x] T65.1 Keep RT_VERSION in the extracted resources and rebuild | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T65.2 Redeploy the Replacer and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
+- [x] T65.3 Record the size audit and the remaining deltas in findings.md | accept: `python tools\re\verify_docs.py`

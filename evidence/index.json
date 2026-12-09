@@ -2765,6 +2765,42 @@
       "exit": 0,
       "log": "evidence/T64.1-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T65.1",
+      "n": 1,
+      "ts": "2026-12-09 01:10:13Z",
+      "git": "b5b0bb6",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T65.1-001.log",
+      "out_sha": "4302334136a18552"
+    },
+    {
+      "task": "T65.2",
+      "n": 1,
+      "ts": "2026-12-09 01:10:13Z",
+      "git": "b5b0bb6",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T65.2-001.log",
+      "out_sha": "d4d9e6cf5ff17f14"
+    },
+    {
+      "task": "T65.3",
+      "n": 1,
+      "ts": "2026-12-09 01:10:14Z",
+      "git": "b5b0bb6",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 0,
+      "log": "evidence/T65.3-001.log",
+      "out_sha": "82278fa58c772258"
     }
   ],
   "blocked": {},
