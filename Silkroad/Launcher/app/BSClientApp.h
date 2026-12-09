@@ -60,9 +60,13 @@ protected:
 
 private:
     bool LoadFileManager();
+    // Merged build: -1 when this process is the launcher; otherwise the
+    // updater phase ran (see BSClientApp.cpp) and this is its exit code.
+    int TryRunReplacerMode();
 
     HMODULE          m_fileManagerDll{nullptr};
     IFileManager*    m_fileManager{nullptr};
+    int              m_replacerExitCode{-1};
 };
 
 // BSClientApp.cpp:154 (0x4b8cc0).

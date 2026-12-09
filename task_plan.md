@@ -368,3 +368,9 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T67.2 Register the claiming handler at every product manager creation | accept: `ctest --preset x64-release --output-on-failure`
 - [x] T67.3 Redeploy the GFX DLL and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
 - [x] T67.4 Record the reporting pattern, site mapping and unmapped sites in findings.md | accept: `python tools\re\verify_docs.py`
+
+## Phase 68: merged single-executable build
+- [x] T68.1 Dispatch the updater phase from the launcher binary (--sro-replacer / Replacer name) | accept: `ctest --preset x64-debug --output-on-failure`
+- [x] T68.2 Merge the resource streams with renumbered replacer dialogs | accept: `ctest --preset x64-release --output-on-failure`
+- [x] T68.3 Deploy the merged exe and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
+- [x] T68.4 Record the merge design and the live apply cycle in findings.md | accept: `python tools\re\verify_docs.py`

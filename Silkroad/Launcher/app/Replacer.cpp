@@ -1,10 +1,12 @@
 // Native File: Silkroad.exe sub_435380 (VA: 0x00435380)
 // Behaviour reproduced here:
-//   * path = GetClientDir() + "\\Replacer.exe"
+//   * path = this executable itself (merged build: the updater phase runs from
+//     the same binary, selected by the --sro-replacer flag in InitInstance)
 //   * GetFileAttributesA == -1  -> UILM_MSG_NOTEXITS_REPLACERFILE
 //   * CreateProcessA fails      -> UILM_MSG_DETECTED_ABNORMAL_REPLACERFILE(%d)
-//   * command line              -> "%s %s %d %ld %s" with the launcher file name,
-//                                  the module base, the client version, the client dir
+//   * command line              -> "<self> --sro-replacer %s %d %ld %s" with the
+//                                  launcher file name, the module base, the
+//                                  client version, the client dir
 
 #include "Replacer.h"
 
@@ -18,8 +20,13 @@
 
 namespace launcher {
 
-std::string ReplacerPath(const std::string& clientRoot) {
-    return clientRoot + "\\Replacer.exe";
+std::string ReplacerPath(const std::string& /*clientRoot*/) {
+    // Merged build: the updater is this same executable in replacer mode.
+    char modulePath[MAX_PATH]{};
+    if (::GetModuleFileNameA(nullptr, modulePath, MAX_PATH) == 0) {
+        return {};
+    }
+    return modulePath;
 }
 
 std::string BuildReplacerCommand(const std::string& clientRoot, uint32_t version) {
@@ -28,7 +35,7 @@ std::string BuildReplacerCommand(const std::string& clientRoot, uint32_t version
     const auto moduleBase = static_cast<int32_t>(
         static_cast<uint32_t>(reinterpret_cast<uintptr_t>(::GetModuleHandleA(nullptr))));
     char command[1024]{};
-    std::snprintf(command, sizeof(command), "%s %s %d %lu %s",
+    std::snprintf(command, sizeof(command), "%s --sro-replacer %s %d %lu %s",
                   ReplacerPath(clientRoot).c_str(), "Silkroad.exe", moduleBase,
                   static_cast<unsigned long>(version), clientRoot.c_str());
     return command;

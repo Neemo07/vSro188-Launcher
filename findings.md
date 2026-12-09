@@ -3451,3 +3451,48 @@ Two test-harness notes for the record: the Replacer test's own managers and
 the GFX test now register suppressing handlers (the pattern's intended use),
 and the earlier 413-second release `Launcher_UnitTest` was this same probe
 box waiting on a modal that nothing dismissed.
+
+## Phase 68: merged into one executable (new repo)
+
+This repository is the merged successor of the two-exe layout: `Silkroad.exe`
+is now the only binary. The updater phase that used to be `Replacer.exe` runs
+from the same process image, dispatched in `CBSClientApp::InitInstance`
+(`TryRunReplacerMode`):
+
+- `LaunchReplacer` spawns this executable itself with `--sro-replacer`
+  prepended to the legacy replacer command line
+  (`Silkroad.exe <module> <version> <clientDir>`), which the existing parser
+  consumes unchanged after the flag is stripped. Renaming/copying the binary
+  to `Replacer.exe` also selects the updater phase with the legacy line as-is.
+- The mutex gate, package apply, `client.exe` removal, SV.T write and the
+  plain relaunch of `Silkroad.exe` are untouched code paths; the relaunch
+  spawns this binary in launcher mode by construction. Process isolation is
+  preserved - the updater still runs in its own process, which it must,
+  because it waits for the launcher mutex to vanish first.
+
+**Resources.** One linker resource input is allowed, so the launcher and
+replacer `.res` streams are concatenated at build time
+(`tools/re/merge_res.cmake`, driven from `Silkroad/Launcher/app/CMakeLists.txt`).
+Collisions resolved by renumbering the replacer contribution in
+`extract_replacer_resources.py`: updater dialog 102 -> 1202, About 100 -> 1200,
+string block 7 -> 300 (About label 101 -> 4789). The icon images are
+byte-identical in both binaries and stay only in the launcher stream; the
+replacer's version block and manifest are dropped - the merged executable
+carries the launcher's version info and its existing manifest state.
+`verify_deploy.py` no longer compares a built/deployed Replacer.exe (there is
+none); the vendor reference copy's hash check remains.
+
+**Proof.** Both presets build clean (`/W4` zero warnings), ctest 5/5 plus the
+GFX fixture. Live: `--sro-replacer` with no legacy arguments shows the vendor
+"Please execute launcher program." dialog. A full apply cycle in a temp client
+dir (copied Media.pk2, staged `Replace.pk` with one loose record): the probe
+file lands in the client root, the staged copy and `client.exe` are removed,
+SV.T is written (version 1), and the relaunched process comes up in launcher
+mode - which then runs its own patch check against the live server list and
+spawns the updater phase again, closing the loop. The merged header dispatch
+was falsified-by-design in the selftest stub conversion (merged spawn format
+asserted in `launcher_selftest`).
+
+Deployed: `Silkroad.exe` 720,384 bytes in the client folder; the old
+`Replacer.exe` beside it is inert. The pre-merge deployed launcher is backed
+up outside the client folder with the test artifacts.

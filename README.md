@@ -425,10 +425,10 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `7B45135E1A84208285BA0837ABE6B19FB6EAC847E7222D34708C73C2FA82E1EC`,
-  661,504 bytes) and `...\Replacer.exe`
-  (`DF58949BFA98FB1F6ADEB43200FF326EC4E60D957DF089A27D05F63FECB5ACCD`,
-  259,584 bytes).
+  (current merged build `7C035FEECBC41F900E836E375B5AE0DB74EC79235E3A07982FD845C08829F0F1`,
+  720,384 bytes). There is no separate `Replacer.exe` anymore: the updater
+  phase runs from this same binary (`--sro-replacer` dispatch in
+  `BSClientApp.cpp`), and a stale deployed `Replacer.exe` beside it is ignored.
 - `GFXFileManager.dll` is our x64 build, redeployed deliberately with the
   Phase 67 error-reporting port
   (sha256 `D20E592297A5CA10EEA0C12FA74DAD945E5B7BE6314E76D41DF7CF236C3D8A1D`);

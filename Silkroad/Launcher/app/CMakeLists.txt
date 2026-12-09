@@ -49,14 +49,30 @@ if(MSVC)
     get_filename_component(_vc_tool_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
     set(_cvtres "${_vc_tool_dir}/cvtres.exe")
     if(EXISTS "${_cvtres}")
+        # Merged build: one resource stream for the single executable. The
+        # linker accepts only one .res, so the launcher and replacer streams
+        # are concatenated (entries are 4-byte aligned in both).
+        set(_merged_res "${CMAKE_CURRENT_BINARY_DIR}/Merged.res")
         set(_res_obj "${CMAKE_CURRENT_BINARY_DIR}/Silkroad.res.obj")
+        add_custom_command(
+            OUTPUT "${_merged_res}"
+            COMMAND "${CMAKE_COMMAND}"
+                    "-DIN1=${CMAKE_CURRENT_SOURCE_DIR}/Silkroad.res"
+                    "-DIN2=${CMAKE_SOURCE_DIR}/Silkroad/Replacer/app/Replacer.res"
+                    "-DOUT=${_merged_res}"
+                    -P "${CMAKE_SOURCE_DIR}/tools/re/merge_res.cmake"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad.res"
+                    "${CMAKE_SOURCE_DIR}/Silkroad/Replacer/app/Replacer.res"
+            COMMENT "Merging launcher and replacer native resources"
+            VERBATIM
+        )
         add_custom_command(
             OUTPUT "${_res_obj}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}"
-            COMMAND "${_cvtres}" /MACHINE:X64 /NOLOGO /OUT:Silkroad.res.obj "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad.res"
+            COMMAND "${_cvtres}" /MACHINE:X64 /NOLOGO /OUT:Silkroad.res.obj "${_merged_res}"
             WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
-            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad.res"
-            COMMENT "Converting launcher native resources"
+            DEPENDS "${_merged_res}"
+            COMMENT "Converting merged native resources"
             VERBATIM
         )
         add_custom_target(silkroad_resources DEPENDS "${_res_obj}")
@@ -69,6 +85,7 @@ if(_res_obj)
     add_dependencies(Silkroad_x64 silkroad_resources)
     target_link_libraries(Silkroad_x64 PRIVATE "${_res_obj}")
 endif()
+target_link_libraries(Silkroad_x64 PRIVATE sro_replacer_core)
 
 target_include_directories(Silkroad_x64 PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}

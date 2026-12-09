@@ -911,6 +911,22 @@
     "T67.4": {
       "proven": true,
       "line": "Record the reporting pattern, site mapping and unmapped sites in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T68.1": {
+      "proven": true,
+      "line": "Dispatch the updater phase from the launcher binary (--sro-replacer / Replacer name) | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T68.2": {
+      "proven": true,
+      "line": "Merge the resource streams with renumbered replacer dialogs | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T68.3": {
+      "proven": true,
+      "line": "Deploy the merged exe and prove the vendor hashes still hold | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T68.4": {
+      "proven": true,
+      "line": "Record the merge design and the live apply cycle in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

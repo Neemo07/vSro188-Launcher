@@ -36,6 +36,12 @@ add_subdirectory(GFXFileManager_x64)
 # Layer 0: zlib 1.1.4 (file-transfer decompression)
 add_subdirectory(third_party/zlib-1.1.4)
 
+# Replacer helper port (native tree: Silkroad/Replacer/app + tests). Added
+# before the launcher layers: the merged Silkroad.exe links its resources.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Replacer/CMakeLists.txt")
+    add_subdirectory(Silkroad/Replacer)
+endif()
+
 # Native layers wired strictly bottom-up
 foreach(layer
     JMX_Library/bslib
@@ -51,11 +57,6 @@ endforeach()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Launcher/tests/CMakeLists.txt")
     add_subdirectory(Silkroad/Launcher/tests)
-endif()
-
-# Replacer helper port (native tree: Silkroad/Replacer/app + tests)
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Silkroad/Replacer/CMakeLists.txt")
-    add_subdirectory(Silkroad/Replacer)
 endif()
 
 # PK2 launcher-entry editor (native port of tools/pk2/pk2_editor.py)

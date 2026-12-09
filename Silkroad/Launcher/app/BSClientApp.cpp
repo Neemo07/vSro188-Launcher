@@ -16,6 +16,8 @@
 #include "BSClientDlg.h"
 #include "Dialogs.h"
 #include "Managers.h"
+#include "ReplacerDlg.h"
+#include "ReplacerUpdate.h"
 
 #include "GFXFileManager/GFXFileManagerAPI.hpp"
 
@@ -69,6 +71,15 @@ void __cdecl CBSClientApp::SnapshotThreadProc(void* argument) {
 BOOL CBSClientApp::InitInstance() {
     AfxEnableControlContainer();
     std::srand(static_cast<unsigned>(std::time(nullptr)));
+
+    // Merged build: spawned by LaunchReplacer with the mode flag (or renamed
+    // Replacer.exe), this process runs the updater phase instead of the
+    // launcher. The flag is stripped; the rest is the legacy replacer command
+    // line (launcher name, module base, version, client dir).
+    if (const int replacerExit = TryRunReplacerMode(); replacerExit >= 0) {
+        m_replacerExitCode = replacerExit;
+        return FALSE;
+    }
 
     WSADATA wsa{};
     const int wsaResult = WSAStartup(MAKEWORD(2, 2), &wsa);
@@ -134,7 +145,45 @@ int CBSClientApp::ExitInstance() {
         m_snapshot.acknowledge = nullptr;
     }
     WSACleanup();
-    return CWinApp::ExitInstance();
+    return m_replacerExitCode >= 0 ? m_replacerExitCode : CWinApp::ExitInstance();
+}
+
+// -1 = launcher mode. Replacer mode is selected by the "--sro-replacer" flag
+// LaunchReplacer puts first (app/Replacer.cpp), or by the module being named
+// Replacer.exe, in which case the whole command line is the legacy one.
+int CBSClientApp::TryRunReplacerMode() {
+    const char* raw = m_lpCmdLine ? m_lpCmdLine : "";
+    while (*raw == ' ' || *raw == '\t') ++raw;
+    std::string_view line(raw);
+
+    constexpr std::string_view kReplacerFlag = "--sro-replacer";
+    bool replacerMode = false;
+    if (line.size() >= kReplacerFlag.size() &&
+        line.compare(0, kReplacerFlag.size(), kReplacerFlag) == 0 &&
+        (line.size() == kReplacerFlag.size() || line[kReplacerFlag.size()] == ' ' ||
+         line[kReplacerFlag.size()] == '\t')) {
+        line.remove_prefix(kReplacerFlag.size());
+        while (!line.empty() && (line.front() == ' ' || line.front() == '\t')) {
+            line.remove_prefix(1);
+        }
+        replacerMode = true;
+    } else {
+        char modulePath[MAX_PATH]{};
+        if (::GetModuleFileNameA(nullptr, modulePath, MAX_PATH) != 0) {
+            const char* slash = std::strrchr(modulePath, '\\');
+            const char* base = slash != nullptr ? slash + 1 : modulePath;
+            replacerMode = _strnicmp(base, "Replacer", 8) == 0;
+        }
+    }
+    if (!replacerMode) {
+        return -1;
+    }
+
+    replacer::CReplacerUi ui(::AfxGetInstanceHandle());
+    return ui.Run([&line, &ui] {
+        const replacer::SUpdateResult result = replacer::RunUpdateFromCommandLine(line, ui);
+        return result.ok ? 0 : 1;
+    });
 }
 
 // BSClientApp.cpp:147-188: announce the process, wait up to five seconds for the

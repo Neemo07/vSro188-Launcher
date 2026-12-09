@@ -7,6 +7,8 @@ add_library(sro_replacer_core STATIC
     ReplacePackage.cpp
     ReplacerUpdate.h
     ReplacerUpdate.cpp
+    ReplacerDlg.h
+    ReplacerDlg.cpp
 )
 
 target_include_directories(sro_replacer_core PUBLIC
@@ -22,8 +24,11 @@ target_link_libraries(sro_replacer_core PUBLIC
 
 target_link_libraries(sro_replacer_core PRIVATE user32)
 
-# Vendor resources (dialog 100/102, string table 7, icon group 129) extracted
-# byte for byte by tools/re/extract_replacer_resources.py.
+# Vendor resources for the merged Silkroad.exe: the updater/About dialogs
+# renumbered to 1202/1200 and the About string block 300 (the launcher's own
+# 100/102 and string block 7 would collide), extracted byte for byte by
+# tools/re/extract_replacer_resources.py. Icons, version info and the manifest
+# stay with the launcher's own resources.
 if(MSVC)
     get_filename_component(_vc_tool_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
     set(_cvtres "${_vc_tool_dir}/cvtres.exe")
@@ -40,25 +45,7 @@ if(MSVC)
             VERBATIM
         )
         add_custom_target(replacer_resources DEPENDS "${_res_obj}")
+        set(REPLACER_RES_OBJ "${_res_obj}" CACHE INTERNAL "")
     endif()
 endif()
 
-add_executable(Replacer_x64 WIN32
-    Replacer.cpp
-    ReplacerDlg.h
-    ReplacerDlg.cpp
-)
-set_target_properties(Replacer_x64 PROPERTIES OUTPUT_NAME "Replacer")
-if(_res_obj)
-    add_dependencies(Replacer_x64 replacer_resources)
-    target_link_libraries(Replacer_x64 PRIVATE "${_res_obj}")
-    # The extracted .res already carries the native manifest slot; keep the
-    # linker from generating a second .rsrc section (LNK4078).
-    target_link_options(Replacer_x64 PRIVATE "/MANIFEST:NO")
-endif()
-
-target_link_libraries(Replacer_x64 PRIVATE
-    sro_replacer_core
-    comctl32
-    user32
-)

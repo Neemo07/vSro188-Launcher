@@ -1,4 +1,9 @@
-"""Verify the deployed launcher/helper binaries and the immutable client hashes."""
+"""Verify the deployed merged launcher binary and the immutable client hashes.
+
+Merged build: there is no separate Replacer.exe anymore - the updater phase
+runs from Silkroad.exe itself (see BSClientApp.cpp dispatch). The vendor
+Replacer.exe.vendor reference copy is still hash-checked, untouched.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -7,10 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILT = ROOT / "build" / "x64-release" / "Silkroad" / "Launcher" / "app" / "Release" / "Silkroad.exe"
-REPLACER_BUILT = ROOT / "build" / "x64-release" / "Silkroad" / "Replacer" / "app" / "Release" / "Replacer.exe"
 CLIENT = Path(r"C:\Users\ImPro\Downloads\Client")
 DEPLOYED = CLIENT / "Silkroad.exe"
-REPLACER_DEPLOYED = CLIENT / "Replacer.exe"
 REPLACER_VENDOR = CLIENT / "Replacer.exe.vendor"
 GFX = CLIENT / "GFXFileManager.dll"
 GFX_SHA256 = "D20E592297A5CA10EEA0C12FA74DAD945E5B7BE6314E76D41DF7CF236C3D8A1D"  # Phase 67 error-reporting build
@@ -27,27 +30,21 @@ def sha256(path: Path) -> str:
 
 def main() -> int:
     failures: list[str] = []
-    for path in (BUILT, REPLACER_BUILT, DEPLOYED, REPLACER_DEPLOYED, REPLACER_VENDOR, GFX):
+    for path in (BUILT, DEPLOYED, REPLACER_VENDOR, GFX):
         if not path.is_file():
             failures.append(f"missing {path}")
 
     if not failures:
         built = sha256(BUILT)
         deployed = sha256(DEPLOYED)
-        replacer_built = sha256(REPLACER_BUILT)
-        replacer_deployed = sha256(REPLACER_DEPLOYED)
         vendor = sha256(REPLACER_VENDOR)
         gfx = sha256(GFX)
         print(f"built            {BUILT.stat().st_size} {built}")
         print(f"deployed         {DEPLOYED.stat().st_size} {deployed}")
-        print(f"replacer built   {REPLACER_BUILT.stat().st_size} {replacer_built}")
-        print(f"replacer deployed {REPLACER_DEPLOYED.stat().st_size} {replacer_deployed}")
         print(f"replacer vendor  {REPLACER_VENDOR.stat().st_size} {vendor}")
         print(f"gfx              {gfx}")
         if built != deployed:
             failures.append("deployed Silkroad.exe does not match the build output")
-        if replacer_built != replacer_deployed:
-            failures.append("deployed Replacer.exe does not match the build output")
         if vendor != VENDOR_SHA256:
             failures.append(f"Replacer.exe.vendor hash changed: {vendor}")
         if gfx != GFX_SHA256:

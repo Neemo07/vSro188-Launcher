@@ -6,6 +6,7 @@ add_executable(launcher_selftest launcher_selftest.cpp
 target_link_libraries(launcher_selftest PRIVATE
     sro_launcher_app
     sro_launcher_clientnet
+    sro_replacer_core
     sro_launcher_x64_strict_flags
 )
 

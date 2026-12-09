@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (228/228 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 03:16:03Z
+**Progress: [####################] 100% proven** (232/232 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 06:10:13Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -70,6 +70,7 @@
 | Phase 65: Replacer size audit - version resource restored | 3 | 3 | 100% |
 | Phase 66: GFXFileManager x86-vs-x64 audit | 1 | 1 | 100% |
 | Phase 67: GFX error reporting port and PackCallback host registration | 4 | 4 | 100% |
+| Phase 68: merged single-executable build | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -438,3 +439,7 @@
 - [2026-12-09 03:15:04Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-001.log
 - [2026-12-09 03:15:35Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-002.log
 - [2026-12-09 03:16:02Z] DONE T67.4 Record the reporting pattern, site mapping and unmapped sites in findings.md | evidence: run
+- [2026-12-09 06:09:54Z] DONE T68.1 Dispatch the updater phase from the launcher binary (--sro-replacer / Replacer name) | evidence: run
+- [2026-12-09 06:09:57Z] DONE T68.2 Merge the resource streams with renumbered replacer dialogs | evidence: run
+- [2026-12-09 06:09:58Z] DONE T68.3 Deploy the merged exe and prove the vendor hashes still hold | evidence: run
+- [2026-12-09 06:09:59Z] DONE T68.4 Record the merge design and the live apply cycle in findings.md | evidence: run

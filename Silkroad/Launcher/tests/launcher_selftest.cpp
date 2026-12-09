@@ -1383,20 +1383,22 @@ int CheckLauncherConfig() {
 }
 
 // Acts as the shipped Replacer.exe: the launcher starts it with
-// "<exe> Silkroad.exe <module base> <gate port> <client dir>", so the stub
+// "<exe> --sro-replacer Silkroad.exe <module base> <gate port> <client dir>", so the stub
 // records that argv beside its own copy for the relaunch check in main().
 int RunReplacerStub(int argc, char** argv) {
-    if (argc != 5 || std::strcmp(argv[1], "Silkroad.exe") != 0) {
+    // Merged spawn: "<self> --sro-replacer Silkroad.exe <module> <version> <dir>".
+    if (argc != 6 || std::strcmp(argv[1], "--sro-replacer") != 0 ||
+        std::strcmp(argv[2], "Silkroad.exe") != 0) {
         return 7;
     }
     std::string record;
-    for (int i = 1; i < argc; ++i) {
-        if (i != 1) {
+    for (int i = 2; i < argc; ++i) {
+        if (i != 2) {
             record += "|";
         }
         record += argv[i];
     }
-    const std::string path = std::string(argv[4]) + "\\replacer_args.txt";
+    const std::string path = std::string(argv[5]) + "\\replacer_args.txt";
     FILE* file = std::fopen(path.c_str(), "wb");
     if (!file) {
         return 8;
@@ -1424,7 +1426,8 @@ int CheckReplacer() {
         return 2;
     }
 
-    const std::string expectedPrefix = launcher::ReplacerPath(root.string()) + " Silkroad.exe ";
+    const std::string expectedPrefix =
+        launcher::ReplacerPath(root.string()) + " --sro-replacer Silkroad.exe ";
     const std::string expectedTail   = " 5 " + root.string();
     const std::string command        = launcher::BuildReplacerCommand(root.string(), 5);
     if (command.rfind(expectedPrefix, 0) != 0 ||
@@ -1435,15 +1438,8 @@ int CheckReplacer() {
         return 3;
     }
 
-    // No helper in the client root: the NOTEXITS branch.
-    const launcher::SReplacerResult missing = launcher::LaunchReplacer(root.string(), 5);
-    if (missing.error != launcher::EReplacerError::MissingFile) {
-        std::printf("FAIL: missing Replacer.exe reported as error %d\n",
-                    static_cast<int>(missing.error));
-        fs::remove_all(root, ec);
-        return 4;
-    }
-
+    // Merged build: the helper is this process itself, so there is no missing
+    // Replacer.exe branch - LaunchReplacer spawns the module path directly.
     // Real spawn: this binary stands in for the helper and records its argv.
     char self[MAX_PATH]{};
     if (::GetModuleFileNameA(nullptr, self, MAX_PATH) == 0) {
@@ -2356,7 +2352,8 @@ int CheckSnapshotThread() {
 }
 
 int main(int argc, char** argv) {
-    if (argc == 5 && std::strcmp(argv[1], "Silkroad.exe") == 0) {
+    if (argc == 6 && std::strcmp(argv[1], "--sro-replacer") == 0 &&
+        std::strcmp(argv[2], "Silkroad.exe") == 0) {
         return RunReplacerStub(argc, argv);
     }
     if (argc == 4 && std::strcmp(argv[1], "--make-svt") == 0) {

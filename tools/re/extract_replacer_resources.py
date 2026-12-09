@@ -1,15 +1,17 @@
 """Extract the vendor Replacer resources and rebuild them as an MSVC .res file.
 
-The vendor helper is a Korean MFC build. Only the resources the port actually
-uses are kept, byte for byte:
+The vendor helper is a Korean MFC build. Only the resources the merged
+Silkroad.exe does not already carry are kept, byte for byte, renumbered where
+the launcher's own resources would collide:
 
-  RT_DIALOG     100 (About), 102 (updater)
-  RT_STRING     7   (block containing ID 101, the About system-menu label)
-  RT_ICON       1..6 (icon images referenced by the group icon)
-  RT_GROUP_ICON 129
-  RT_VERSION    1   (FileVersion 1.0.0.1; added in Phase 65 - it was dropped
-                     when only dialog/icon resources were kept, and Explorer
-                    properties showed no version for the rebuilt helper)
+  RT_DIALOG     100 (About)   -> 1200
+  RT_DIALOG     102 (updater) -> 1202
+  RT_STRING     7             -> 300 (About label id 101 becomes 4789)
+  RT_GROUP_ICON 129           -> 129 (unchanged)
+
+The icon images, version info and manifest are not kept: the launcher's
+Silkroad.res already carries byte-identical icons and its own version block
+and (no) manifest wins for the one merged executable.
 
 The .res stream is emitted in the same layout rc.exe produces (see make_res.py).
 """
@@ -30,16 +32,15 @@ APP = ROOT / "Silkroad" / "Replacer" / "app"
 RES_DIR = APP / "res"
 RES_FILE = APP / "Replacer.res"
 
-WANTED_TYPES = {"3", "5", "6", "14", "16", "24"}
+WANTED_TYPES = {"5", "6", "14"}
 
-# (resource type, resource name) -> keep. Everything else is dropped.
-KEEP = {
-    ("3", "1"), ("3", "2"), ("3", "3"), ("3", "4"), ("3", "5"), ("3", "6"),
-    ("5", "100"), ("5", "102"),
-    ("6", "7"),
-    ("14", "129"),
-    ("16", "1"),
-    ("24", "1"),
+# Vendor (resource type, resource name) -> merged output name. Everything else
+# is dropped (icons/version/manifest already live in the launcher resources).
+REMAP = {
+    ("5", "100"): ("5", "1200"),
+    ("5", "102"): ("5", "1202"),
+    ("6", "7"): ("6", "300"),
+    ("14", "129"): ("14", "129"),
 }
 
 
@@ -60,11 +61,12 @@ def main() -> int:
         rtype, name, lang = resource.path
         if rtype not in WANTED_TYPES or not (rtype.isdigit() and name.isdigit() and lang.isdigit()):
             continue
-        if (rtype, name) not in KEEP:
+        mapped = REMAP.get((rtype, name))
+        if mapped is None:
             continue
-        rows.append((int(rtype), int(name), int(lang), resource.data))
+        rows.append((int(mapped[0]), int(mapped[1]), int(lang), resource.data))
 
-    missing = KEEP - {(str(t), str(n)) for t, n, _, _ in rows}
+    missing = set(REMAP.values()) - {(str(t), str(n)) for t, n, _, _ in rows}
     if missing:
         raise SystemExit(f"missing resources: {sorted(missing)}")
 

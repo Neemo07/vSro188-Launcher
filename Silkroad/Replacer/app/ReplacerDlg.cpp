@@ -11,10 +11,13 @@
 namespace replacer {
 namespace {
 
-constexpr int kUpdateDialogId = 102;
-constexpr int kAboutDialogId = 100;
+// Dialog/string ids are the merged build's renumbering of the vendor
+// Replacer's 102/100/101 (see extract_replacer_resources.py): the launcher's
+// own 100/102 dialogs and string block 7 stay untouched.
+constexpr int kUpdateDialogId = 1202;
+constexpr int kAboutDialogId = 1200;
 constexpr int kProgressId = 1000;
-constexpr int kAboutStringId = 101;
+constexpr int kAboutStringId = 4789;
 constexpr UINT kAboutCommand = 0x10;
 constexpr UINT_PTR kUpdateTimerId = 0;
 constexpr UINT kUpdateTimerElapse = 100;
