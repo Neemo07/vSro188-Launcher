@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (227/228 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-09 03:15:04Z
+**Progress: [###################-] 99% proven** (227/228 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-09 03:15:35Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -436,3 +436,4 @@
 - [2026-12-09 03:15:03Z] DONE T67.2 Register the claiming handler at every product manager creation | evidence: run
 - [2026-12-09 03:15:03Z] DONE T67.3 Redeploy the GFX DLL and prove the vendor hashes still hold | evidence: run
 - [2026-12-09 03:15:04Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-001.log
+- [2026-12-09 03:15:35Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-002.log

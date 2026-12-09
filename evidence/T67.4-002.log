@@ -1,0 +1,6 @@
+$ python tools\re\verify_docs.py
+(exit 1)
+
+verifiers=30 todo done=37 open=0
+FAIL: README lost the deployment hash D20E592297A5CA10
+failures=1

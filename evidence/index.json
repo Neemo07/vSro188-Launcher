@@ -2861,6 +2861,18 @@
       "exit": 1,
       "log": "evidence/T67.4-001.log",
       "out_sha": "dd21c7d20735ee3c"
+    },
+    {
+      "task": "T67.4",
+      "n": 2,
+      "ts": "2026-12-09 03:15:35Z",
+      "git": "a1adffe",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 1,
+      "log": "evidence/T67.4-002.log",
+      "out_sha": "bbaaafd712dd9314"
     }
   ],
   "blocked": {},
