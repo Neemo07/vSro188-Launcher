@@ -367,4 +367,4 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T67.1 Port the CP/CW error texts and callback-or-box reporting | accept: `ctest --preset x64-debug --output-on-failure`
 - [x] T67.2 Register the claiming handler at every product manager creation | accept: `ctest --preset x64-release --output-on-failure`
 - [x] T67.3 Redeploy the GFX DLL and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
-- [ ] T67.4 Record the reporting pattern, site mapping and unmapped sites in findings.md | accept: `python tools\re\verify_docs.py`
+- [x] T67.4 Record the reporting pattern, site mapping and unmapped sites in findings.md | accept: `python tools\re\verify_docs.py`

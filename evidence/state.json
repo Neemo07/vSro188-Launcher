@@ -909,7 +909,7 @@
       "line": "Redeploy the GFX DLL and prove the vendor hashes still hold | accept: `python tools\\re\\verify_deploy.py`"
     },
     "T67.4": {
-      "proven": false,
+      "proven": true,
       "line": "Record the reporting pattern, site mapping and unmapped sites in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }

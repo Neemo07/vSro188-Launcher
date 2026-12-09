@@ -425,12 +425,16 @@ it the compiler exits `0xC0000135`); the verifier sets that itself.
 ## Deployment rules
 
 - Deploy only to `C:\Users\ImPro\Downloads\Client\Silkroad.exe`
-  (current build `4D67EE84D06A8C2601ADC1804931942D081A335E9B480094E0EB22371C882866`,
-  613,376 bytes) and `...\Replacer.exe`
-  (`D1ABE2D1FC530D315757005484F7B7EF386CE1D80372DC0FB521B4FCC24C540C`,
-  258,048 bytes).
-- Never overwrite `GFXFileManager.dll`
-  (sha256 `E5943B31543BA496D21B3093BFC838DCFB665AE5DCF82BAEFACA64AD6EE133DC`).
+  (current build `7B45135E1A84208285BA0837ABE6B19FB6EAC847E7222D34708C73C2FA82E1EC`,
+  661,504 bytes) and `...\Replacer.exe`
+  (`DF58949BFA98FB1F6ADEB43200FF326EC4E60D957DF089A27D05F63FECB5ACCD`,
+  259,584 bytes).
+- `GFXFileManager.dll` is our x64 build, redeployed deliberately with the
+  Phase 67 error-reporting port
+  (sha256 `D20E592297A5CA10EEA0C12FA74DAD945E5B7BE6314E76D41DF7CF236C3D8A1D`);
+  keep the pin in `tools\re\verify_deploy.py` and `tools\re\verify_docs.py` in
+  step with it. The vendor `Replacer.exe.vendor` and the x86
+  `GFXFileManage1.dll` beside it are never overwritten.
 - `silkcfg.dat` (23 bytes, sha256 `B0D83206…121D08`) must be restored after any
   probe that commits configuration.
 - Probing uses a copy named `Silkroad_probe.exe` in the client folder; delete it

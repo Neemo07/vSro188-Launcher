@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (227/228 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-09 03:15:35Z
+**Progress: [####################] 100% proven** (228/228 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 03:16:03Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -69,7 +69,7 @@
 | Phase 64: chase the client assert to the launcher boundary | 1 | 1 | 100% |
 | Phase 65: Replacer size audit - version resource restored | 3 | 3 | 100% |
 | Phase 66: GFXFileManager x86-vs-x64 audit | 1 | 1 | 100% |
-| Phase 67: GFX error reporting port and PackCallback host registration | 3 | 4 | 75% |
+| Phase 67: GFX error reporting port and PackCallback host registration | 4 | 4 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -437,3 +437,4 @@
 - [2026-12-09 03:15:03Z] DONE T67.3 Redeploy the GFX DLL and prove the vendor hashes still hold | evidence: run
 - [2026-12-09 03:15:04Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-001.log
 - [2026-12-09 03:15:35Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-002.log
+- [2026-12-09 03:16:02Z] DONE T67.4 Record the reporting pattern, site mapping and unmapped sites in findings.md | evidence: run
