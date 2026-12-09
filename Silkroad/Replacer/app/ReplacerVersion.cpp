@@ -31,6 +31,10 @@ std::string FormatText(const char* format, const char* path) {
     return buffer;
 }
 
+// The vendor Replacer's PackCallback equivalent (sub_401CC0): claim every
+// pack-level report so the DLL's own boxes never appear over the updater UI.
+int PackCallback(int, const char*, const char*) { return 1; }
+
 using CreateObjectFn = std::int32_t(__stdcall*)(std::int32_t, IFileManager**, std::int32_t);
 using ReleaseObjectFn = std::int32_t(__stdcall*)(IFileManager*);
 
@@ -69,16 +73,28 @@ public:
         IFileManager* object = nullptr;
         create_(1, &object, 0x1007);
         object_ = object;
+        if (object_ != nullptr) {
+            object_->RegisterErrorHandler(&PackCallback);
+            ++m_refCount;
+        }
         return object_;
     }
 
     void Close() {
         if (object_ && release_) {
             release_(object_);
+            --m_refCount;
         }
         object_ = nullptr;
         if (module_) {
-            ::FreeLibrary(module_);
+            // CAutoFileManager::FreeDll (AutoFileManager.cpp:18-31): the DLL
+            // unloads only with no live objects; otherwise it reports and keeps
+            // the module loaded.
+            if (m_refCount > 0) {
+                ::MessageBoxA(nullptr, "Ref != 0", "FreeDll Fail!", MB_OK);
+            } else {
+                ::FreeLibrary(module_);
+            }
         }
         module_ = nullptr;
         create_ = nullptr;
@@ -90,6 +106,7 @@ private:
     CreateObjectFn create_{nullptr};
     ReleaseObjectFn release_{nullptr};
     IFileManager* object_{nullptr};
+    std::int32_t m_refCount{0};
 };
 
 } // namespace

@@ -3382,3 +3382,72 @@ No code changed for this audit. If the error-reporting fidelity is wanted, it
 is a bounded port: the literals and MessageBox sites are enumerated in the
 reference `CPFileManager.cpp`/`CWFileManager.cpp` and can be lifted site by
 site, with the callback path (`RegisterErrorHandler`) kept as ours has it.
+
+## Phase 67: GFX error reporting ported, hosts register PackCallback
+
+Phase 66 audited the gap; this phase closes it the reference way.
+
+**The pattern.** Every reference error site is
+`if (m_pfnCallback == NULL || !m_pfnCallback(code, text, ctx)) MessageBoxA(m_hWnd, text, caption, 0)`
+with code 1 for API-level failures and 0 for low-level I/O assertions. Our
+`ReportError` already existed as a callback-only stub with invented short
+texts; it now implements the full pattern (handler returning non-zero claims
+the report and suppresses the box), and the CP949 texts are extracted byte for
+byte from the reference sources into `CPFileManager.cpp`/`CWFileManager.cpp`
+(s_szFiles* block, lock block excluded - see below - plus the inline
+`pszText` literals named from their English comments).
+
+**CP wiring.** All 50 reference sites mapped to ours by condition: container
+create/open (with the header checks split into bad-id / bad-version /
+password-needed / password-wrong), directory create/remove/set-current,
+find-next past end, open-by-entry not-a-file, create (read-only, folder-to-
+file, name-too-long at the reference's 0x58 limit), open (no-folder, not-a-
+file, last-name tracking for bad-handle captions), delete (read-only,
+formatted missing/open reports, open-handle check), close/read/write/seek and
+the handle queries (bad-handle with the last-name caption), and the raw layer
+(ReadRawAt reports "Part of the pack file cannot be read." code 0;
+WriteRawAt reports the object-size assertion). `Seek` also takes the
+reference's failure semantics: unknown method, before-start and past-end
+(signed `dwSize` compare) report and return -1 instead of our old clamp.
+Unmapped, documented: lock-directory sites (ours has no lock state - slots
+12/13 are stubs and 53/54 are the index pair), MakeDirectoryPath's four
+sub-texts (collapsed to the create-failed text at our `ResolvePath` failures),
+EnumerateUsedSpace and WriteCachePage (no equivalents in our architecture;
+the raw-layer reports cover the same failures once).
+
+**CW wiring.** The reference's free `ReportError` helper becomes a member with
+the same contract; bad-handle sites in Close/Read/Write/GetFileName/
+GetFileSize/GetFileTime/SetFileTime/Seek report "invalid file object." with
+the last-name caption; `SetDirectory` failure reports the folder-change text
+with context "0"; `Open` gains the reference's two refusals (upper-case name
+in lower-case mode, doubled backslash past path start) through
+`ReportOpenFailure`, and a failed create reports once per name to the debug
+output only, exactly as the reference does.
+
+**Hosts register PackCallback.** The reference hosts all pass the same
+do-nothing handler (`int PackCallback() { return 1; }`, FileTransMgrFM.cpp:183;
+the vendor Replacer's sub_401CC0 is identical) - via `CAutoFileManager::
+CreateObject`'s dwOption before `OpenContainer`. Ours now do the same at every
+product creation site: the launcher's Media manager (BSClientApp), both
+FileTransMgr mounts (Win32 + Packed), and the Replacer's loader. Without
+this, the faithful DLL boxes would fire in production flows - the patch
+importer's `__sro_grow__.tmp` probe-delete did exactly that in tests, and is
+now gated on `FileExists` instead (the reference `Access()` silencing pattern
+applied at our own workaround). The Replacer's loader also gained the
+`CAutoFileManager::FreeDll` structure from Phase 65's open item: refcounted
+objects, and `MessageBoxA(NULL, "Ref != 0", "FreeDll Fail!", MB_OK)` when
+unloading with live objects (caption now source-settled by
+AutoFileManager.cpp:24).
+
+**Proof.** `test_gfx_fm` registers a capturing handler and asserts the
+wrong-password, bad-handle, seek-past-end / bad-method / before-start and CW
+bad-handle texts byte for byte; falsified by swapping the past-end text
+(failed as designed) and restored. Both presets build clean and pass ctest
+5/5; the rebuilt `GFXFileManager.dll` is deployed (pin in `verify_deploy.py`
+updated to D20E59..., vendor hashes untouched) and a live launcher launch on
+the healthy archive shows no spurious boxes.
+
+Two test-harness notes for the record: the Replacer test's own managers and
+the GFX test now register suppressing handlers (the pattern's intended use),
+and the earlier 413-second release `Launcher_UnitTest` was this same probe
+box waiting on a modal that nothing dismissed.

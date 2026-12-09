@@ -43,6 +43,12 @@ constexpr DWORD kSnapshotTimeoutMs = 5000;
 // of the launcher renamed on disk is still recognised.
 constexpr const char* kOtherClientModule = "Silkroad.exe";
 
+// FileTransMgrFM.cpp:183 PackCallback: the hosts' error handler simply claims
+// every report, so the pack manager's own message boxes never appear over the
+// launcher's dialogs. Registered on the Media manager at load (BSClientApp.cpp
+// in the reference passes it as the CreateObject option).
+int PackCallback(int, const char*, const char*) { return 1; }
+
 } // namespace
 
 CBSClientApp theApp;
@@ -267,6 +273,7 @@ bool CBSClientApp::LoadFileManager() {
                     "Silkroad Online", MB_ICONSTOP);
         return false;
     }
+    m_fileManager->RegisterErrorHandler(&PackCallback);
     if (m_fileManager->OpenContainer(containerPath.c_str(), kMediaPassword, 0) == 0) {
         MessageBoxA(nullptr,
                     " Media.pk2 file is damaged. \n Now Silkroad Online Launcher is closing..",

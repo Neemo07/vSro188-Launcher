@@ -28,6 +28,17 @@ void FillFindFileDataFromWin32(gfx::fm::SFindFileData& out, const WIN32_FIND_DAT
 #endif
 
 } // namespace
+// Error texts of the vendor Win32 backend (CP949 bytes kept byte for byte).
+// 0x10032884: "invalid file object."
+static const char s_szInvalidFileObject[] =
+    "\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
+    "\xC0\xCC\xB4\xD9.";
+// 0x10032C5C: "changing the folder failed."
+static const char s_szFolderChangeFailed[] = "\xC6\xFA\xB4\xF5 \xBA\xAF\xB0\xE6 \xBD\xC7\xC6\xD0.";
+// 0x10032D54: "opening the file failed."
+static const char s_szFileOpenFailed[] = "\xC6\xC4\xC0\xCF \xBF\xAD\xB1\xE2 \xBD\xC7\xC6\xD0.";
+
+
 
 CWFileManager::CWFileManager() = default;
 
@@ -52,6 +63,23 @@ std::string CWFileManager::ResolveFullPath(const char* path) const {
 
 int32_t CWFileManager::Mode() {
     return static_cast<int32_t>(gfx::fm::FileManagerMode::Win32);
+}
+
+void CWFileManager::ReportError(const char* text, const char* callbackContext, const char* boxCaption) {
+    if (!m_errorHandler || !m_errorHandler(1, text, callbackContext ? callbackContext : "false")) {
+#ifdef _WIN32
+        ::MessageBoxA(m_hwnd, text, boxCaption ? boxCaption : "", 0);
+#endif
+    }
+}
+
+void CWFileManager::ReportOpenFailure(const char* debugName, const char* name) {
+    char szDebug[512]{};
+    std::snprintf(szDebug, sizeof(szDebug), "FM File(%s)\n", debugName);
+#ifdef _WIN32
+    ::OutputDebugStringA(szDebug);
+#endif
+    m_lastName = name ? name : "";
 }
 
 int32_t CWFileManager::ConfigSet(int32_t type, int32_t value) {
@@ -165,6 +193,23 @@ int32_t CWFileManager::Open(const char* filename, uint32_t access, uint32_t /*fl
     if (!filename) return -1;
     const std::string full = ResolveFullPath(filename);
 
+    // Reference Open refusals: upper-case names in lower-case mode, and a
+    // doubled backslash past the start of the built path.
+    if (m_checkNameFlag) {
+        for (const char* p = filename; *p != '\0'; ++p) {
+            if (*p >= 'A' && *p <= 'Z') {
+                ReportOpenFailure(full.c_str(), filename);
+                return -1;
+            }
+        }
+    }
+    for (size_t i = 1; i < full.size(); ++i) {
+        if (full[i] == '\\' && full[i + 1] == '\\') {
+            ReportOpenFailure(full.c_str(), filename);
+            return -1;
+        }
+    }
+
     auto f = std::make_unique<CFMFile>();
 #ifdef _WIN32
     DWORD disp = OPEN_EXISTING;
@@ -184,11 +229,22 @@ int32_t CWFileManager::Open(const char* filename, uint32_t access, uint32_t /*fl
         disp,
         FILE_ATTRIBUTE_NORMAL,
         nullptr);
-    if (f->osHandle == INVALID_HANDLE_VALUE) return -1;
+    if (f->osHandle == INVALID_HANDLE_VALUE) {
+        // Only the first failure of a name is reported (debug output, no box).
+        if (m_missingFiles.insert(filename).second) {
+            ReportOpenFailure(filename, filename);
+        }
+        return -1;
+    }
 #else
     const bool writable = (access & 0x40000000u) != 0;
     f->osHandle = std::fopen(full.c_str(), (access == 0x40000000u) ? "w+b" : (writable ? "r+b" : "rb"));
-    if (!f->osHandle) return -1;
+    if (!f->osHandle) {
+        if (m_missingFiles.insert(filename).second) {
+            ReportOpenFailure(filename, filename);
+        }
+        return -1;
+    }
 #endif
     f->handleId   = m_nextHandleId++;
     f->filePath   = full;
@@ -230,7 +286,10 @@ int32_t CWFileManager::Delete(const char* filename) {
 int32_t CWFileManager::Close(int32_t hFile) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0;
+    }
 #ifdef _WIN32
     if (it->second->osHandle != INVALID_HANDLE_VALUE) {
         CloseHandle(it->second->osHandle);
@@ -249,7 +308,11 @@ int32_t CWFileManager::Read(int32_t hFile, void* buffer, uint32_t bytesToRead, u
     std::scoped_lock lock(m_mutex);
     if (bytesRead) *bytesRead = 0;
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end() || !buffer) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0;
+    }
+    if (!buffer) return 0;
 #ifdef _WIN32
     DWORD read = 0;
     const BOOL ok = ReadFile(it->second->osHandle, buffer, bytesToRead, &read, nullptr);
@@ -266,7 +329,11 @@ int32_t CWFileManager::Write(int32_t hFile, const void* buffer, uint32_t bytesTo
     std::scoped_lock lock(m_mutex);
     if (bytesWritten) *bytesWritten = 0;
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end() || !buffer) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0;
+    }
+    if (!buffer) return 0;
 #ifdef _WIN32
     DWORD written = 0;
     const BOOL ok = WriteFile(it->second->osHandle, buffer, bytesToWrite, &written, nullptr);
@@ -315,7 +382,10 @@ int32_t CWFileManager::SetDirectory(const char* dir) {
     if (dir[0] == '\0') return 1;
     const std::string target = ResolveFullPath(dir);
     std::error_code ec;
-    if (!std::filesystem::is_directory(target, ec)) return 0;
+    if (!std::filesystem::is_directory(target, ec)) {
+        ReportError(s_szFolderChangeFailed, "0", "");
+        return 0;
+    }
     m_currentDir = target;
     return 1;
 }
@@ -414,7 +484,10 @@ int32_t CWFileManager::FileNameFromHandle(int32_t hFile, char* outBuf, size_t bu
     if (!outBuf || bufSize == 0) return 0;
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0;
+    }
     std::snprintf(outBuf, bufSize, "%s", it->second->filePath.c_str());
     return 1;
 }
@@ -423,7 +496,10 @@ uint32_t CWFileManager::GetFileSize(int32_t hFile, uint32_t* highSize) {
     std::scoped_lock lock(m_mutex);
     if (highSize) *highSize = 0;
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0xFFFFFFFFu;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0xFFFFFFFFu;
+    }
 #ifdef _WIN32
     LARGE_INTEGER sz{};
     if (!GetFileSizeEx(it->second->osHandle, &sz)) return 0xFFFFFFFFu;
@@ -442,7 +518,10 @@ uint32_t CWFileManager::GetFileSize(int32_t hFile, uint32_t* highSize) {
 int32_t CWFileManager::GetFileTime(int32_t hFile, FILETIME* createTime, FILETIME* writeTime) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0;
+    }
 #ifdef _WIN32
     return ::GetFileTime(it->second->osHandle, createTime, nullptr, writeTime) ? 1 : 0;
 #else
@@ -455,7 +534,10 @@ int32_t CWFileManager::GetFileTime(int32_t hFile, FILETIME* createTime, FILETIME
 int32_t CWFileManager::SetFileTime(int32_t hFile, const FILETIME* createTime, const FILETIME* writeTime) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0;
+    }
 #ifdef _WIN32
     return ::SetFileTime(it->second->osHandle, createTime, nullptr, writeTime) ? 1 : 0;
 #else
@@ -468,7 +550,10 @@ int32_t CWFileManager::SetFileTime(int32_t hFile, const FILETIME* createTime, co
 uint32_t CWFileManager::Seek(int32_t hFile, int32_t distance, uint32_t moveMethod) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0xFFFFFFFFu;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szInvalidFileObject, "false", m_lastName.c_str());
+        return 0xFFFFFFFFu;
+    }
 #ifdef _WIN32
     LARGE_INTEGER li{};
     li.QuadPart = distance;

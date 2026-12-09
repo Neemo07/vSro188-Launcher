@@ -895,6 +895,22 @@
     "T66.1": {
       "proven": true,
       "line": "Record the GFXFileManager differences (exports, slots, error reporting, BUG(GFX) sites) in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T67.1": {
+      "proven": true,
+      "line": "Port the CP/CW error texts and callback-or-box reporting | accept: `ctest --preset x64-debug --output-on-failure`"
+    },
+    "T67.2": {
+      "proven": true,
+      "line": "Register the claiming handler at every product manager creation | accept: `ctest --preset x64-release --output-on-failure`"
+    },
+    "T67.3": {
+      "proven": true,
+      "line": "Redeploy the GFX DLL and prove the vendor hashes still hold | accept: `python tools\\re\\verify_deploy.py`"
+    },
+    "T67.4": {
+      "proven": false,
+      "line": "Record the reporting pattern, site mapping and unmapped sites in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

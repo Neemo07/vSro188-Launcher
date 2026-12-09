@@ -116,7 +116,12 @@ private:
     bool     InsertEntryInFolder(uint64_t folderBlockOffset, const gfx::fm::SPackObj& entry,
                                  uint64_t* outBlockOffset = nullptr, uint32_t* outEntryIdx = nullptr);
     bool     IsValidFileEntry(const gfx::fm::SPackObj& entry);
-    void     ReportError(const char* msg, const char* context);
+    // Vendor error reporting (CPFileManager.cpp): the registered callback first
+    // (code 1 = error text, 0 = assertion, per the reference's TRANSFER_CB_*
+    // values); a message box owned by the registered window when there is no
+    // callback or it returns 0.
+    void     ReportError(const char* text, const char* callbackContext, const char* boxCaption,
+                         int code);
 
 #ifdef _WIN32
     HANDLE                                     m_archiveHandle{INVALID_HANDLE_VALUE};
@@ -134,6 +139,9 @@ private:
     std::string                                m_containerPath;
     std::string                                m_currentDir;
     std::string                                m_virtualPath;
+    // Caption of later bad-handle boxes: the last failed open's name, as the
+    // reference's g_szLastName keeps it.
+    std::string                                m_lastName;
     HWND                                       m_hwnd{nullptr};
     gfx::fm::ErrorHandlerFn                    m_errorHandler{nullptr};
     int32_t                                    m_nextHandleId{1};

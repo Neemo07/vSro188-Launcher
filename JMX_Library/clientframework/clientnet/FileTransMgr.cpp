@@ -23,6 +23,10 @@ std::string ToLowerStr(std::string s) {
     return s;
 }
 
+// FileTransMgrFM.cpp:183 PackCallback: every mount registers the claiming
+// handler so pack-level error boxes never appear over the patch UI.
+int SuppressPackError(int, const char*, const char*) { return 1; }
+
 // A patch entry is one client file; the largest shipped payload is a few
 // megabytes, so a header past this ceiling is torn or corrupt, never real.
 constexpr uint32_t kMaxPatchPayloadBytes = 256u * 1024u * 1024u;
@@ -108,6 +112,7 @@ bool CPackerFM::MountRoot(const std::string& clientDir) {
         !winFs) {
         return false;
     }
+    winFs->RegisterErrorHandler(&SuppressPackError);
     if (!openContainer(winFs, clientDir.c_str())) {
         GFXDllReleaseObject(winFs);
         return false;
@@ -128,6 +133,7 @@ bool CPackerFM::MountRoot(const std::string& clientDir) {
             FindClose(hFind);
             return false;
         }
+        pk2Fm->RegisterErrorHandler(&SuppressPackError);
         if (!openContainer(pk2Fm, fullPk2.c_str())) {
             GFXDllReleaseObject(pk2Fm);
             FindClose(hFind);

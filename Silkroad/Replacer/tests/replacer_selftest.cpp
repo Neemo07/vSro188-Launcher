@@ -388,11 +388,16 @@ void TestApplyReplacements() {
     ::CloseHandle(stuck);
 }
 
+// Vendor error reporting stays out of the test console: the handler returns
+// 1 (handled), which is the reference pattern's suppression contract.
+int SuppressVendorError(int, const char*, const char*) { return 1; }
+
 bool CreateArchive(const fs::path& archive, std::uint16_t version) {
     IFileManager* files = nullptr;
     if (GFXDllCreateObject(1, &files, 0x1007) != 0 || !files) {
         return false;
     }
+    files->RegisterErrorHandler(&SuppressVendorError);
     bool ok = files->CreateContainer(archive.string().c_str(), "169841", 1) != 0;
     if (ok) {
         std::array<std::uint8_t, replacer::kVersionEntryBytes> blob{};
@@ -419,6 +424,7 @@ bool ReadArchiveVersion(const fs::path& archive, std::uint32_t& version, std::ui
     if (GFXDllCreateObject(1, &files, 0x1007) != 0 || !files) {
         return false;
     }
+    files->RegisterErrorHandler(&SuppressVendorError);
     bool ok = files->OpenContainer(archive.string().c_str(), "169841", 0) != 0;
     if (ok) {
         const std::int32_t handle = files->Open("SV.T", 0x80000000u, 0);
@@ -450,6 +456,7 @@ bool WriteArchiveEntry(const fs::path& archive, const std::string& name,
     if (GFXDllCreateObject(1, &files, 0x1007) != 0 || !files) {
         return false;
     }
+    files->RegisterErrorHandler(&SuppressVendorError);
     bool ok = files->OpenContainer(archive.string().c_str(), "169841", 1) != 0;
     if (ok) {
         const std::int32_t handle =
@@ -473,6 +480,7 @@ bool ReadArchiveEntry(const fs::path& archive, const std::string& name,
     if (GFXDllCreateObject(1, &files, 0x1007) != 0 || !files) {
         return false;
     }
+    files->RegisterErrorHandler(&SuppressVendorError);
     bool ok = files->OpenContainer(archive.string().c_str(), "169841", 0) != 0;
     if (ok) {
         const std::int32_t handle = files->Open(name.c_str(), 0x80000000u, 0);

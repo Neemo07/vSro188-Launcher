@@ -4,6 +4,7 @@
 #include "GFXFileManager/IFileManager.hpp"
 #include "GFXFileManager/PK2Format.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -158,6 +159,25 @@ int CheckEntryBounds(IFileManager* fm) {
 
 } // namespace
 
+// Vendor error reporting capture (Phase 67): the handler returns 1 (handled),
+// which suppresses the message box exactly as the reference pattern allows.
+struct CapturedError {
+    int         code;
+    std::string text;
+    std::string context;
+};
+std::vector<CapturedError> g_capturedErrors;
+
+int CaptureError(int code, const char* message, const char* context) {
+    g_capturedErrors.push_back({code, message ? message : "", context ? context : ""});
+    return 1;
+}
+
+bool CapturedTextIs(const char* expected) {
+    return std::any_of(g_capturedErrors.begin(), g_capturedErrors.end(),
+                       [expected](const CapturedError& e) { return e.text == expected; });
+}
+
 int main() {
     std::cout << std::unitbuf;
     _putenv("GFXFM_NO_MSGBOX=1");
@@ -190,10 +210,18 @@ int main() {
     TEST_ASSERT(fm1 && fm1->Mode() == 1 && fm1->GetVersion() == 0x1007 && fm1->CheckVersion(0x1007) == 1);
     TEST_ASSERT(fm2 && fm2->Mode() == 2 && fm2->GetVersion() == 0x1007);
     TEST_ASSERT(fm3 && fm3->Mode() == 3 && fm3->GetVersion() == 0x1007);
+    fm1->RegisterErrorHandler(&CaptureError);
+    fm2->RegisterErrorHandler(&CaptureError);
+    fm3->RegisterErrorHandler(&CaptureError);
 
     TEST_ASSERT(fm2->ConfigSet(2, 1) == 0);
     TEST_ASSERT(fm2->Open("nonexistent_host_file_123.bin", 0x80000000u, 0) == -1);
     TEST_ASSERT(fm2->FileExists("nonexistent_host_file_123.bin", 0) == -1);
+    // CW bad-handle reads report the vendor text through the handler, no box.
+    g_capturedErrors.clear();
+    TEST_ASSERT(fm2->GetFileSize(4242, nullptr) == 0xFFFFFFFFu);
+    TEST_ASSERT(CapturedTextIs("\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
+                               "\xC0\xCC\xB4\xD9."));
     {
         const auto wdir = std::filesystem::temp_directory_path() / "test_gfx_fm_win32_dir";
         std::filesystem::remove_all(wdir);
@@ -247,8 +275,10 @@ int main() {
     TEST_ASSERT(fm1->Close(hWrite) == 1);
     TEST_ASSERT(fm1->CloseContainer() == 1);
 
-    // Reject wrong password
+    // Reject wrong password (reported through the handler, no box).
+    g_capturedErrors.clear();
     TEST_ASSERT(fm1->OpenContainer(pk2Path, "wrong_pass", 0) == 0);
+    TEST_ASSERT(CapturedTextIs("\xBE\xCF\xC8\xA3\xB0\xA1 \xC6\xB2\xB8\xB3\xB4\xCF\xB4\xD9."));
     // Open with correct password
     TEST_ASSERT(fm1->OpenContainer(pk2Path, "169841", 0) == 1);
     // CRT _access semantics: 0 = exists, -1 = missing
@@ -283,6 +313,34 @@ int main() {
     TEST_ASSERT(fm1->Read(hRead, snippet, 9, &bytesRead) == 1);
     TEST_ASSERT(std::string(snippet, 9) == "\"English\"");
     TEST_ASSERT(fm1->Close(hRead) == 1);
+
+    // [8] Vendor error reporting: bad-handle and seek failures reach the
+    // handler with the original CP949 texts (and no box: handler returns 1).
+    std::cout << "[8] Testing vendor error reporting...\n";
+    {
+        g_capturedErrors.clear();
+        char probeBuf[8]{};
+        uint32_t probeRead = 0;
+        TEST_ASSERT(fm1->Read(9999, probeBuf, sizeof(probeBuf), &probeRead) == 0);
+        TEST_ASSERT(CapturedTextIs("\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
+                                   "\xC0\xCC\xB4\xD9."));
+
+        const int32_t hSeek = fm1->Open("server_dep\\silkroad\\type.txt", 0x80000000u, 0);
+        TEST_ASSERT(hSeek > 0);
+        g_capturedErrors.clear();
+        TEST_ASSERT(fm1->Seek(hSeek, 100000, 0) == 0xFFFFFFFFu);
+        TEST_ASSERT(CapturedTextIs("\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xB3\xA1 \xC0\xA7\xC4\xA1\xB8\xA6 "
+                                   "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9."));
+        g_capturedErrors.clear();
+        TEST_ASSERT(fm1->Seek(hSeek, 0, 9) == 0xFFFFFFFFu);
+        TEST_ASSERT(CapturedTextIs("dwMoveMethod \xB0\xA1 \xBE\xCB\xB7\xC1\xC1\xF6\xC1\xF6 \xBE\xCA\xC0\xBA \xB0\xAA\xC0\xCC"
+                                   "\xB4\xD9."));
+        g_capturedErrors.clear();
+        TEST_ASSERT(fm1->Seek(hSeek, -5, 0) == 0xFFFFFFFFu);
+        TEST_ASSERT(CapturedTextIs("\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xBD\xC3\xC0\xDB \xC0\xA7\xC4\xA1\xB8\xA6 "
+                                   "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9."));
+        TEST_ASSERT(fm1->Close(hSeek) == 1);
+    }
 
     // Current path arg order test [28] (bufSize, outBuf) & directory navigation
     TEST_ASSERT(fm1->SetDirectory("server_dep\\silkroad") == 1);

@@ -21,7 +21,12 @@ int32_t CreatePk2File(IFileManager* files, const std::string& path, uint32_t cre
 
     // A probe left behind by an interrupted run still occupies a slot; delete
     // it before the zero-byte create so the folder is grown only when needed.
-    files->Delete(probe.c_str());
+    // Existence is probed with FileExists, not a blind Delete: the vendor
+    // Delete reports a missing entry with a message box, which would fire on
+    // every import where no probe was left behind.
+    if (files->FileExists(probe.c_str(), 0) == 0) {
+        files->Delete(probe.c_str());
+    }
     const int32_t probeHandle = files->Create(probe.c_str(), 0u);
     if (probeHandle < 0) {
         return files->Create(path.c_str(), createFlags);

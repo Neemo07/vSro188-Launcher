@@ -2813,6 +2813,54 @@
       "exit": 0,
       "log": "evidence/T66.1-001.log",
       "out_sha": "82278fa58c772258"
+    },
+    {
+      "task": "T67.1",
+      "n": 1,
+      "ts": "2026-12-09 03:15:02Z",
+      "git": "cc36616",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-debug --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T67.1-001.log",
+      "out_sha": "ac50d67563bcf645"
+    },
+    {
+      "task": "T67.2",
+      "n": 1,
+      "ts": "2026-12-09 03:15:03Z",
+      "git": "cc36616",
+      "v": 2,
+      "kind": "run",
+      "cmd": "ctest --preset x64-release --output-on-failure",
+      "exit": 0,
+      "log": "evidence/T67.2-001.log",
+      "out_sha": "b42411c50264caf9"
+    },
+    {
+      "task": "T67.3",
+      "n": 1,
+      "ts": "2026-12-09 03:15:03Z",
+      "git": "cc36616",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_deploy.py",
+      "exit": 0,
+      "log": "evidence/T67.3-001.log",
+      "out_sha": "8218c87bfce03371"
+    },
+    {
+      "task": "T67.4",
+      "n": 1,
+      "ts": "2026-12-09 03:15:04Z",
+      "git": "cc36616",
+      "v": 2,
+      "kind": "run",
+      "cmd": "python tools\\re\\verify_docs.py",
+      "exit": 1,
+      "log": "evidence/T67.4-001.log",
+      "out_sha": "dd21c7d20735ee3c"
     }
   ],
   "blocked": {},

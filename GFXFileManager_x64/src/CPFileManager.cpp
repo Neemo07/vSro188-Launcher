@@ -55,6 +55,126 @@ private:
 };
 
 } // namespace
+// Error texts of the vendor pack manager (CP949 bytes kept byte for byte;
+// the English meaning is in the comment above each statement, as in the
+// reference CPFileManager.cpp). Reported through ReportError below.
+// The message box caption of most texts (0x100322B1, an empty string).
+static const char s_szFilesNoCaption[] = "";
+// 0x100327AC: "(%s) a file that is open cannot be deleted."
+static const char s_szFilesDeleteOpen[] =
+    "(%s)\xC0\xCC\xB9\xCC \xBF\xAD\xB7\xC1 \xC0\xD6\xB4\xC2 \xC6\xC4\xC0\xCF\xC0\xBA "
+    "\xC1\xF6\xBF\xEF\xBC\xF6 \xBE\xF8\xBD\xC0\xB4\xCF\xB4\xD9.";
+// 0x100327D8: "(%s) tried to delete a file that does not exist."
+static const char s_szFilesDeleteMissing[] =
+    "(%s)\xBE\xF8\xB4\xC2 \xC6\xC4\xC0\xCF\xC0\xBB \xC1\xF6\xBF\xEC\xB7\xC1\xB0\xED "
+    "\xC7\xD5\xB4\xCF\xB4\xD9.";
+// 0x100327FC: "opened in read mode: no DeleteFile."
+static const char s_szFilesDeleteReadOnly[] =
+    "\xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 DeleteFile "
+    "\xC7\xD2\xBC\xF6 \xBE\xF8\xB4\xD9.";
+// 0x10032834: "the object to close does not exist."
+static const char s_szFilesCloseUnknown[] =
+    "\xB4\xDD\xB1\xE2 \xBD\xC3\xB5\xB5\xC7\xD1 \xB0\xB4\xC3\xBC\xB0\xA1 \xC1\xB8\xC0\xE7 "
+    "\xC7\xCF\xC1\xF6 \xBE\xCA\xBD\xC0\xB4\xCF\xB4\xD9.";
+// 0x1003285C: "file read failed! The file seems to be damaged."
+static const char s_szFilesReadFailed[] =
+    "\xC6\xC4\xC0\xCF\xC0\xD0\xB1\xE2 \xBD\xC7\xC6\xD0! \xC6\xC4\xC0\xCF\xC0\xCC "
+    "\xBC\xD5\xBB\xF3 \xB5\xC8\xB5\xED\xC7\xCF\xB4\xD9.";
+// 0x10032884: "invalid file object."
+static const char s_szFilesBadHandle[] =
+    "\xC0\xAF\xC8\xBF\xC7\xCF\xC1\xF6 \xBE\xCA\xC0\xBA \xC6\xC4\xC0\xCF \xB0\xB4\xC3\xBC "
+    "\xC0\xCC\xB4\xD9.";
+// 0x100328A4: "file write failed! The file seems to be damaged."
+static const char s_szFilesWriteFailed[] =
+    "\xC6\xC4\xC0\xCF\xBE\xB2\xB1\xE2 \xBD\xC7\xC6\xD0! \xC6\xC4\xC0\xCF\xC0\xCC "
+    "\xBC\xD5\xBB\xF3 \xB5\xC8\xB5\xED\xC7\xCF\xB4\xD9.";
+// 0x100328CC: "write attempted without opening in write mode."
+static const char s_szFilesWriteReadHandle[] =
+    "\xBE\xB2\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xC1\xF6 \xBE\xCA\xB0\xED\xBC\xAD "
+    "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
+// 0x100328F0: "the file pointer went past the end."
+static const char s_szFilesSeekPastEnd[] =
+    "\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xB3\xA1 \xC0\xA7\xC4\xA1\xB8\xA6 "
+    "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9.";
+// 0x10032914: "the file pointer went before the start."
+static const char s_szFilesSeekBeforeStart[] =
+    "\xC6\xC4\xC0\xCF \xC6\xF7\xC0\xCE\xC5\xCD\xB0\xA1 \xBD\xC3\xC0\xDB \xC0\xA7\xC4\xA1\xB8\xA6 "
+    "\xB9\xFE\xBE\xEE \xB3\xB5\xB4\xD9.";
+// 0x1003293C: "dwMoveMethod is an unknown value."
+static const char s_szFilesSeekBadMethod[] =
+    "dwMoveMethod \xB0\xA1 \xBE\xCB\xB7\xC1\xC1\xF6\xC1\xF6 \xBE\xCA\xC0\xBA \xB0\xAA\xC0\xCC"
+    "\xB4\xD9.";
+// 0x10032994: "deleting the existing file failed."
+static const char s_szFilesReplaceFailed[] =
+    "\xC0\xCC\xB9\xCC \xC1\xB8\xC0\xE7 \xC7\xCF\xB4\xC2 \xC6\xC4\xC0\xCF \xBB\xE8\xC1\xA6 "
+    "\xBD\xC7\xC6\xD0.";
+// 0x100329B4: "a folder cannot be turned into a file."
+static const char s_szFilesFolderToFile[] =
+    "\xC6\xFA\xB4\xF5\xB8\xA6 \xC6\xC4\xC0\xCF\xB7\xCE \xC0\xFC\xC8\xAF \xC7\xD2\xBC\xF6\xB4\xC2 "
+    "\xBE\xF8\xB4\xD9.";
+// 0x100329D4: "opened in read mode: no CreateWriteFile."
+static const char s_szFilesCreateReadOnly[] =
+    "\xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xC0\xC7\xC2 \xC7\xCF\xB8\xE9 CreateWriteFile "
+    "\xC7\xD2\xBC\xF6 \xBE\xF8\xB4\xD9.";
+// 0x10032A50: "tried to open something that is not a file."
+static const char s_szFilesNotAFile[] =
+    "\xC6\xC4\xC0\xCF\xC0\xCC \xBE\xC6\xB4\xD1\xB5\xA5 \xBF\xAD\xB7\xC1\xB0\xED \xBD\xC3\xB5\xB5 "
+    "\xC7\xDF\xB4\xD9.";
+// 0x10032A70: "the folder does not exist."
+static const char s_szFilesNoFolder[] =
+    "\xC6\xFA\xB4\xF5\xB0\xA1 \xC1\xB8\xC0\xE7 \xC7\xCF\xC1\xF6 \xBE\xCA\xB4\xC2\xB4\xD9.";
+// 0x10032A8C: "the file name is too long."
+static const char s_szFilesNameTooLong[] =
+    "\xC6\xC4\xC0\xCF \xC0\xCC\xB8\xA7\xC0\xCC \xB3\xCA\xB9\xAB \xB1\xE6\xB4\xD9.";
+// 0x10032AA4: "the same name already exists."
+static const char s_szFilesNameExists[] =
+    "\xC0\xCC\xB9\xCC \xB0\xB0\xC0\xBA \xC0\xCC\xB8\xA7\xC0\xCC \xC1\xB8\xC0\xE7 \xC7\xD1\xB4\xD9.";
+// 0x10032AE0: "write attempted on a pack opened in read mode."
+static const char s_szFilesPackReadOnly[] =
+    "\xC6\xD1\xC0\xBB \xC0\xD0\xB1\xE2 \xB8\xF0\xB5\xE5\xB7\xCE \xBF\xAD\xB0\xED\xBC\xAD "
+    "\xBE\xB2\xB1\xE2 \xBD\xC3\xB5\xB5.";
+// "The pack file cannot be created."
+static const char s_szPackCannotCreate[] = "\xc6\xd1 \xc6\xc4\xc0\xcf\xc0\xbb \xb8\xb8\xb5\xe9\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// "The pack file cannot be opened."
+static const char s_szPackCannotOpen[] = "\xc6\xd1 \xc6\xc4\xc0\xcf\xc0\xbb \xbf\xad\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// "Opened in read mode: CreateDirectory is not possible."
+static const char s_szDirCreateReadOnly[] = "\xc0\xd0\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 CreateDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// ". characters cannot make a folder."
+static const char s_szDirDotName[] = ". \xb9\xae\xc0\xda\xb4\xc2 \xc6\xfa\xb4\xf5 \xb8\xb8\xb5\xe9\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// "A folder of the same name already exists."
+static const char s_szDirNameExists[] = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7 \xc6\xfa\xb4\xf5\xb0\xa1 \xc0\xcc\xb9\xcc \xc1\xb8\xc0\xe7 \xc7\xd1\xb4\xd9.";
+// "Opened in write mode... RemoveDirectory is not possible."
+static const char s_szDirRemoveReadOnly[] = "\xbe\xb2\xb1\xe2 \xb8\xf0\xb5\xe5\xb7\xce \xbf\xc0\xc7\xc2 \xc7\xcf\xb8\xe9 RemoveDirectory \xc7\xd2\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// "Tried to remove a folder that does not exist."
+static const char s_szDirRemoveMissing[] = "\xc1\xb8\xc0\xe7 \xc7\xcf\xc1\xf6 \xbe\xca\xb4\xc2 \xc6\xfa\xb4\xf5\xb8\xa6 \xc1\xf6\xbf\xef\xb7\xc1\xb0\xed \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
+// "Moving into the sub folder failed."
+static const char s_szDirSubMoveFailed[] = "\xc7\xcf\xc0\xa7 \xc6\xfa\xb4\xf5\xb7\xce \xc0\xcc\xb5\xbf \xbd\xc7\xc6\xd0.";
+// "Changing the folder failed."
+static const char s_szCPDirChangeFailed[] = "\xc6\xfa\xb4\xf5 \xba\xaf\xb0\xe6 \xbd\xc7\xc6\xd0 \xc7\xdf\xb4\xd9.";
+// "Of the same name ... did."
+static const char s_szMakePathSameName[] = "\xb0\xb0\xc0\xba \xc0\xcc\xb8\xa7\xc0\xc7 \xc7\xdf\xb4\xd9.";
+// "A file where the folder is to be made could not be deleted."
+static const char s_szMakePathFileDeleteFail[] = "\xc6\xfa\xb4\xf5\xb7\xce \xb8\xb8\xb5\xe9\xbe\xee\xc1\xfa \xc6\xc4\xc0\xcf\xc0\xcc \xc0\xd6\xbe\xee\xbc\xad \xc1\xf6\xbf\xef\xb7\xc1\xb0\xed \xc7\xcf\xb4\xc2\xb5\xa5 \xbd\xc7\xc6\xd0.";
+// "Creating the folder failed."
+static const char s_szMakePathCreateFail[] = "\xc6\xfa\xb4\xf5 \xbb\xfd\xbc\xba \xbd\xc7\xc6\xd0.";
+// "Moving into the new folder failed!"
+static const char s_szMakePathMoveFail[] = "\xb8\xb8\xb5\xe7 \xc6\xfa\xb4\xf5\xb7\xce \xc0\xcc\xb5\xbf \xbd\xc7\xc6\xd0!";
+// "Tried again a search that has already ended."
+static const char s_szFindEnded[] = "\xc0\xcc\xb9\xcc \xb3\xa1\xc0\xcc\xb3\xad \xb0\xcb\xbb\xf6\xc0\xbb \xb4\xd9\xbd\xc3 \xbd\xc3\xb5\xb5 \xc7\xdf\xb4\xd9.";
+// "The file ID is wrong, cannot open."
+static const char s_szHeaderBadId[] = "\xc6\xc4\xc0\xcf ID\xb0\xa1 \xc6\xb2\xb7\xc1\xbc\xad \xbf\xad\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// "The file Version is wrong, cannot open."
+static const char s_szHeaderBadVersion[] = "\xc6\xc4\xc0\xcf Version\xb0\xa1 \xc6\xb2\xb7\xc1\xbc\xad \xbf\xad\xbc\xf6 \xbe\xf8\xb4\xd9.";
+// "A password is needed."
+static const char s_szHeaderPasswordNeeded[] = "\xbe\xcf\xc8\xa3\xb0\xa1 \xc7\xca\xbf\xe4 \xc7\xd5\xb4\xcf\xb4\xd9.";
+// "The password is wrong."
+static const char s_szHeaderPasswordWrong[] = "\xbe\xcf\xc8\xa3\xb0\xa1 \xc6\xb2\xb8\xb3\xb4\xcf\xb4\xd9.";
+// "Could not write a pack object's size."
+static const char s_szObjWriteSize[] = "\xc6\xd1 \xbf\xc0\xba\xea\xc1\xa7\xc6\xae \xc5\xa9\xb1\xe2 \xb8\xb8\xc5\xad \xbe\xb2\xc1\xf6 \xb8\xf8\xc7\xdf\xb4\xd9.";
+// "Part of the pack file cannot be read."
+static const char s_szPackPartRead[] = "\xc6\xd1\xc6\xc4\xc0\xcf \xc0\xcf\xba\xce\xb8\xa6 \xc0\xd0\xc0\xbb\xbc\xf6 \xbe\xf8\xb4\xd9.";
+
+
 
 CPFileManager::CAutoSavePath::CAutoSavePath(CPFileManager& fm)
     : m_fm(fm), m_savedBlockOffset(fm.m_currentBlockOffset), m_savedDirPath(fm.m_currentDir) {}
@@ -97,45 +217,69 @@ int32_t CPFileManager::ConfigGet(int32_t type, int32_t* pValue) {
     return 0;
 }
 
-void CPFileManager::ReportError(const char* msg, const char* context) {
-    if (m_errorHandler) {
-        m_errorHandler(1, msg, context ? context : "false");
+void CPFileManager::ReportError(const char* text, const char* callbackContext, const char* boxCaption,
+                                int code) {
+    // Vendor pattern at every error site: offer the text to the callback first
+    // (1 = error message, 0 = assertion); when there is none or it returns 0, a
+    // message box owned by the registered window shows it.
+    if (!m_errorHandler || !m_errorHandler(code, text, callbackContext ? callbackContext : "false")) {
+#ifdef _WIN32
+        ::MessageBoxA(m_hwnd, text, boxCaption ? boxCaption : "", 0);
+#endif
     }
 }
 
 bool CPFileManager::ReadRawAt(uint64_t offset, void* dst, size_t size) {
     if (size == 0) return true;
+    bool ok = false;
 #ifdef _WIN32
-    if (m_archiveHandle == INVALID_HANDLE_VALUE) return false;
-    LARGE_INTEGER li{};
-    li.QuadPart = static_cast<LONGLONG>(offset);
-    if (!SetFilePointerEx(m_archiveHandle, li, nullptr, FILE_BEGIN)) return false;
-    DWORD read = 0;
-    return ReadFile(m_archiveHandle, dst, static_cast<DWORD>(size), &read, nullptr) && read == size;
+    if (m_archiveHandle != INVALID_HANDLE_VALUE) {
+        LARGE_INTEGER li{};
+        li.QuadPart = static_cast<LONGLONG>(offset);
+        DWORD read = 0;
+        ok = SetFilePointerEx(m_archiveHandle, li, nullptr, FILE_BEGIN) &&
+             ReadFile(m_archiveHandle, dst, static_cast<DWORD>(size), &read, nullptr) && read == size;
+    }
 #else
-    if (!m_archiveFile) return false;
-    if (fseeko(m_archiveFile, static_cast<off_t>(offset), SEEK_SET) != 0) return false;
-    return std::fread(dst, 1, size, m_archiveFile) == size;
+    if (m_archiveFile) {
+        ok = fseeko(m_archiveFile, static_cast<off_t>(offset), SEEK_SET) == 0 &&
+             std::fread(dst, 1, size, m_archiveFile) == size;
+    }
 #endif
+    if (!ok) {
+        // Reference ReadRaw: a short or failed read is reported (code 0).
+        ReportError(s_szPackPartRead, "false", "false", 0);
+    }
+    return ok;
 }
 
 bool CPFileManager::WriteRawAt(uint64_t offset, const void* src, size_t size) {
     if (size == 0) return true;
     if (!m_readWrite) return false;
+    bool ok = false;
 #ifdef _WIN32
-    if (m_archiveHandle == INVALID_HANDLE_VALUE) return false;
-    LARGE_INTEGER li{};
-    li.QuadPart = static_cast<LONGLONG>(offset);
-    if (!SetFilePointerEx(m_archiveHandle, li, nullptr, FILE_BEGIN)) return false;
-    DWORD written = 0;
-    return WriteFile(m_archiveHandle, src, static_cast<DWORD>(size), &written, nullptr) && written == size;
+    if (m_archiveHandle != INVALID_HANDLE_VALUE) {
+        LARGE_INTEGER li{};
+        li.QuadPart = static_cast<LONGLONG>(offset);
+        DWORD written = 0;
+        ok = SetFilePointerEx(m_archiveHandle, li, nullptr, FILE_BEGIN) &&
+             WriteFile(m_archiveHandle, src, static_cast<DWORD>(size), &written, nullptr) &&
+             written == size;
+    }
 #else
-    if (!m_archiveFile) return false;
-    if (fseeko(m_archiveFile, static_cast<off_t>(offset), SEEK_SET) != 0) return false;
-    if (std::fwrite(src, 1, size, m_archiveFile) != size) return false;
-    std::fflush(m_archiveFile);
-    return true;
+    if (m_archiveFile && fseeko(m_archiveFile, static_cast<off_t>(offset), SEEK_SET) == 0 &&
+        std::fwrite(src, 1, size, m_archiveFile) == size) {
+        std::fflush(m_archiveFile);
+        ok = true;
+    }
 #endif
+    if (!ok) {
+        // Reference WriteObjPlain/Encrypted: a short or failed object write is
+        // reported with the size assertion as context and caption (code 0).
+        ReportError(s_szObjWriteSize, "dwWrite == sizeof(SPackObj)",
+                    "dwWrite == sizeof(SPackObj)", 0);
+    }
+    return ok;
 }
 
 uint64_t CPFileManager::GetContainerFileLength() {
@@ -196,13 +340,13 @@ int32_t CPFileManager::CreateContainer(const char* filename, const char* passwor
         FILE_ATTRIBUTE_ARCHIVE | FILE_FLAG_RANDOM_ACCESS,
         nullptr);
     if (m_archiveHandle == INVALID_HANDLE_VALUE) {
-        ReportError("CreateContainer failed", filename);
+        ReportError(s_szPackCannotCreate, "false", "", 1);
         return 0;
     }
 #else
     m_archiveFile = std::fopen(filename, "w+b");
     if (!m_archiveFile) {
-        ReportError("CreateContainer failed", filename);
+        ReportError(s_szPackCannotCreate, "false", "", 1);
         return 0;
     }
 #endif
@@ -270,13 +414,13 @@ int32_t CPFileManager::OpenContainer(const char* filename, const char* password,
         FILE_ATTRIBUTE_ARCHIVE | FILE_FLAG_RANDOM_ACCESS,
         nullptr);
     if (m_archiveHandle == INVALID_HANDLE_VALUE) {
-        ReportError("OpenContainer failed", filename);
+        ReportError(s_szPackCannotOpen, "false", filename, 1);
         return 0;
     }
 #else
     m_archiveFile = std::fopen(filename, m_readWrite ? "r+b" : "rb");
     if (!m_archiveFile) {
-        ReportError("OpenContainer failed", filename);
+        ReportError(s_szPackCannotOpen, "false", filename, 1);
         return 0;
     }
 #endif
@@ -286,14 +430,24 @@ int32_t CPFileManager::OpenContainer(const char* filename, const char* password,
         return 0;
     }
 
-    if (std::memcmp(m_header.name, gfx::fm::kPK2Signature, std::strlen(gfx::fm::kPK2Signature)) != 0 ||
-        m_header.version != gfx::fm::kPK2Version) {
-        ReportError("Invalid PK2 header", filename);
+    // Reference ReadHeader: each failed check has its own text.
+    if (std::memcmp(m_header.name, gfx::fm::kPK2Signature, std::strlen(gfx::fm::kPK2Signature)) != 0) {
+        ReportError(s_szHeaderBadId, "false", "", 1);
+        CloseContainer();
+        return 0;
+    }
+    if (m_header.version != gfx::fm::kPK2Version) {
+        ReportError(s_szHeaderBadVersion, "false", "", 1);
         CloseContainer();
         return 0;
     }
 
     if (m_header.encryption != 0) {
+        if (!password || password[0] == '\0') {
+            ReportError(s_szHeaderPasswordNeeded, "false", "", 1);
+            CloseContainer();
+            return 0;
+        }
         std::array<uint8_t, CBlowFish::kMaxKeyLen> key{};
         const size_t keyLen = CBlowFish::DerivePK2Key(password ? password : "", key);
         m_blowfish.Initialize(key.data(), keyLen);
@@ -304,7 +458,7 @@ int32_t CPFileManager::OpenContainer(const char* filename, const char* password,
 
         // Joymax PK2 verifies the first 3 bytes of the encrypted checksum
         if (std::memcmp(expected, m_header.verify, 3) != 0) {
-            ReportError("Invalid PK2 password/checksum", filename);
+            ReportError(s_szHeaderPasswordWrong, "false", "", 1);
             CloseContainer();
             return 0;
         }
@@ -526,7 +680,7 @@ int32_t CPFileManager::OpenByEntry(const gfx::fm::SFindFileData* entry) {
     if (!entry || !IsOpenContainer()) return -1;
 
     if (entry->entryType != static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) {
-        ReportError("OpenByEntry: entry is not a file", entry->fileName);
+        ReportError(s_szFilesNotAFile, "false", "", 1);
         return -1;
     }
 
@@ -534,7 +688,7 @@ int32_t CPFileManager::OpenByEntry(const gfx::fm::SFindFileData* entry) {
     if (entry->entryPosition < sizeof(gfx::fm::SPK2Header) ||
         entry->entryPosition > fileLength ||
         static_cast<uint64_t>(entry->fileSizeLow) > fileLength - entry->entryPosition) {
-        ReportError("OpenByEntry: file entry range is outside the archive", entry->fileName);
+        ReportError("OpenByEntry: file entry range is outside the archive", "false", "", 1);
         return -1;
     }
 
@@ -575,11 +729,23 @@ int32_t CPFileManager::CreateArchive(CJArchiveFm* archive, const char* filename,
 
 int32_t CPFileManager::Create(const char* filename, uint32_t flags) {
     std::scoped_lock lock(m_mutex);
-    if (!IsOpenContainer() || !m_readWrite || !filename) return -1;
+    if (!IsOpenContainer() || !filename) return -1;
+    if (!m_readWrite) {
+        ReportError(s_szFilesCreateReadOnly, "false", "", 1);
+        return -1;
+    }
 
     uint64_t parentBlock = 0;
     std::string leaf;
-    if (!ResolvePath(filename, parentBlock, leaf, true)) return -1;
+    if (!ResolvePath(filename, parentBlock, leaf, true)) {
+        ReportError(s_szMakePathCreateFail, "false", "", 1);
+        return -1;
+    }
+    // Reference PACK_NAME_MAX (SPackObj.h): names of 0x58+ are refused.
+    if (leaf.size() >= 0x58) {
+        ReportError(s_szFilesNameTooLong, "false", "", 1);
+        return -1;
+    }
 
     gfx::fm::SPackObj existing{};
     uint64_t entryBlock = 0;
@@ -587,7 +753,10 @@ int32_t CPFileManager::Create(const char* filename, uint32_t flags) {
     const uint64_t now  = CurrentFileTimeU64();
 
     if (FindEntryInFolder(parentBlock, leaf.c_str(), existing, &entryBlock, &entryIdx)) {
-        if (existing.type != static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) return -1;
+        if (existing.type != static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) {
+            ReportError(s_szFilesFolderToFile, "false", "", 1);
+            return -1;
+        }
         // Reset file data to end of archive on overwrite
         existing.position   = GetContainerFileLength();
         existing.size       = 0;
@@ -674,16 +843,23 @@ int32_t CPFileManager::Open(const char* filename, uint32_t access, uint32_t flag
     if (!found) {
         uint64_t parentBlock = 0;
         std::string leaf;
-        if (!ResolvePath(filename, parentBlock, leaf, false)) return -1;
+        if (!ResolvePath(filename, parentBlock, leaf, false)) {
+            // Reference OpenFile: the folder part cannot be entered.
+            ReportError(s_szFilesNoFolder, "false", "", 1);
+            return -1;
+        }
         if (!FindEntryInFolder(parentBlock, leaf.c_str(), entry, &entryBlock, &entryIdx)) {
+            // Reference keeps the failed name for later bad-handle captions.
+            m_lastName = filename;
             return -1;
         }
     }
     if (entry.type != static_cast<uint8_t>(gfx::fm::PK2EntryType::File)) {
+        ReportError(s_szFilesNotAFile, "false", "", 1);
         return -1;
     }
     if (!IsValidFileEntry(entry)) {
-        ReportError("Open: file entry range is outside the archive", filename);
+        ReportError("Open: file entry range is outside the archive", "false", "", 1);
         return -1;
     }
 
@@ -715,17 +891,41 @@ int32_t CPFileManager::Unlock() {
 
 int32_t CPFileManager::Delete(const char* filename) {
     std::scoped_lock lock(m_mutex);
-    if (!IsOpenContainer() || !m_readWrite || !filename) return 0;
+    if (!IsOpenContainer() || !filename) return 0;
+    if (!m_readWrite) {
+        ReportError(s_szFilesDeleteReadOnly, "false", "", 1);
+        return 0;
+    }
+
+    const auto reportMissingOrOpen = [this, filename](bool missing) {
+        char szText[512]{};
+        std::snprintf(szText, sizeof(szText), missing ? s_szFilesDeleteMissing : s_szFilesDeleteOpen,
+                      filename);
+        ReportError(szText, "false", "", 1);
+    };
 
     uint64_t parentBlock = 0;
     std::string leaf;
-    if (!ResolvePath(filename, parentBlock, leaf, false)) return 0;
+    if (!ResolvePath(filename, parentBlock, leaf, false)) {
+        reportMissingOrOpen(true);
+        return 0;
+    }
 
     gfx::fm::SPackObj entry{};
     uint64_t entryBlock = 0;
     uint32_t entryIdx   = 0;
     if (!FindEntryInFolder(parentBlock, leaf.c_str(), entry, &entryBlock, &entryIdx)) {
+        reportMissingOrOpen(true);
         return 0;
+    }
+
+    // Reference DeleteFile: an entry with an open handle cannot be deleted.
+    for (const auto& [id, openFile] : m_openFiles) {
+        (void)id;
+        if (openFile->entryBlockOffset == entryBlock && openFile->entryIndex == entryIdx) {
+            reportMissingOrOpen(false);
+            return 0;
+        }
     }
 
     gfx::fm::SPK2Block block{};
@@ -760,7 +960,10 @@ bool CPFileManager::Flush(int32_t hFile) {
 int32_t CPFileManager::Close(int32_t hFile) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesCloseUnknown, "false", "", 1);
+        return 0;
+    }
     Flush(hFile);
     m_openFiles.erase(it);
     gfx::fm::detail::UpdateSharedSlotCount(m_sharedSlot, static_cast<uint32_t>(m_openFiles.size()));
@@ -771,7 +974,11 @@ int32_t CPFileManager::Read(int32_t hFile, void* buffer, uint32_t bytesToRead, u
     std::scoped_lock lock(m_mutex);
     if (bytesRead) *bytesRead = 0;
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end() || !buffer) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0;
+    }
+    if (!buffer) return 0;
 
     auto& f = it->second;
     if (f->cursor >= f->fileSize) {
@@ -779,6 +986,7 @@ int32_t CPFileManager::Read(int32_t hFile, void* buffer, uint32_t bytesToRead, u
     }
     const uint32_t toRead = std::min(bytesToRead, f->fileSize - f->cursor);
     if (!ReadRawAt(f->dataOffset + f->cursor, buffer, toRead)) {
+        ReportError(s_szFilesReadFailed, "false", "false", 0);
         return 0;
     }
     f->cursor += toRead;
@@ -789,12 +997,20 @@ int32_t CPFileManager::Read(int32_t hFile, void* buffer, uint32_t bytesToRead, u
 int32_t CPFileManager::Write(int32_t hFile, const void* buffer, uint32_t bytesToWrite, uint32_t* bytesWritten) {
     std::scoped_lock lock(m_mutex);
     if (bytesWritten) *bytesWritten = 0;
-    if (!m_readWrite) return 0;
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end() || !buffer) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0;
+    }
+    if (!buffer || !m_readWrite) return 0;
 
     auto& f = it->second;
+    if ((f->accessMode & 0x40000000u) == 0) {
+        ReportError(s_szFilesWriteReadHandle, "false", "", 1);
+        return 0;
+    }
     if (!WriteRawAt(f->dataOffset + f->cursor, buffer, bytesToWrite)) {
+        ReportError(s_szFilesWriteFailed, "false", "false", 0);
         return 0;
     }
     f->cursor += bytesToWrite;
@@ -830,15 +1046,27 @@ int32_t CPFileManager::SetDirPosition(uint64_t pos) {
 
 int32_t CPFileManager::DirectoryCreate(const char* name) {
     std::scoped_lock lock(m_mutex);
-    if (!IsOpenContainer() || !m_readWrite || !name) return 0;
+    if (!IsOpenContainer() || !name) return 0;
+    if (!m_readWrite) {
+        ReportError(s_szDirCreateReadOnly, "false", "", 1);
+        return 0;
+    }
 
     uint64_t parentBlock = 0;
     std::string leaf;
-    if (!ResolvePath(name, parentBlock, leaf, true)) return 0;
+    if (!ResolvePath(name, parentBlock, leaf, true)) {
+        ReportError(s_szMakePathCreateFail, "false", "", 1);
+        return 0;
+    }
+    if (!leaf.empty() && leaf[0] == '.') {
+        ReportError(s_szDirDotName, "false", "", 1);
+        return 0;
+    }
 
     gfx::fm::SPackObj existing{};
     if (FindEntryInFolder(parentBlock, leaf.c_str(), existing)) {
-        return existing.type == static_cast<uint8_t>(gfx::fm::PK2EntryType::Folder) ? 1 : 0;
+        ReportError(s_szDirNameExists, "false", "", 1);
+        return 0;
     }
 
     const uint64_t childBlockOff = AllocateBlock();
@@ -871,6 +1099,13 @@ int32_t CPFileManager::DirectoryCreate(const char* name) {
 }
 
 int32_t CPFileManager::DirectoryRemove(const char* name) {
+    std::scoped_lock lock(m_mutex);
+    if (!name) return 0;
+    if (IsOpenContainer() && !m_readWrite) {
+        // Reference RemoveDirectory reports this (inverted) text for read mode.
+        ReportError(s_szDirRemoveReadOnly, "false", "", 1);
+        return 0;
+    }
     return Delete(name);
 }
 
@@ -902,6 +1137,7 @@ int32_t CPFileManager::SetDirectory(const char* dir) {
         gfx::fm::SPackObj entry{};
         if (!FindEntryInFolder(curBlock, part.c_str(), entry) ||
             entry.type != static_cast<uint8_t>(gfx::fm::PK2EntryType::Folder)) {
+            ReportError(s_szCPDirChangeFailed, "false", "", 1);
             return 0;
         }
         curBlock = entry.position;
@@ -1025,7 +1261,10 @@ int32_t CPFileManager::FindNextFile(void* searchHandle, gfx::fm::SFindFileData* 
     if (!searchHandle || !outData) return 0;
     std::scoped_lock lock(m_mutex);
     auto it = m_searches.find(searchHandle);
-    if (it == m_searches.end()) return 0;
+    if (it == m_searches.end()) {
+        ReportError(s_szFindEnded, "false", "", 1);
+        return 0;
+    }
     PK2SearchState* state = it->second.get();
     if (state->index >= state->matches.size()) {
         if (state->callerProvided) {
@@ -1059,7 +1298,10 @@ int32_t CPFileManager::FileNameFromHandle(int32_t hFile, char* outBuf, size_t bu
     if (!outBuf || bufSize == 0) return 0;
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0;
+    }
     std::snprintf(outBuf, bufSize, "%s", it->second->filePath.c_str());
     return 1;
 }
@@ -1068,14 +1310,20 @@ uint32_t CPFileManager::GetFileSize(int32_t hFile, uint32_t* highSize) {
     std::scoped_lock lock(m_mutex);
     if (highSize) *highSize = 0;
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0xFFFFFFFFu;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0xFFFFFFFFu;
+    }
     return it->second->fileSize;
 }
 
 int32_t CPFileManager::GetFileTime(int32_t hFile, FILETIME* createTime, FILETIME* writeTime) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0;
+    }
     if (createTime) *createTime = U64ToFileTime(it->second->createTime);
     if (writeTime)  *writeTime  = U64ToFileTime(it->second->modifyTime);
     return 1;
@@ -1084,7 +1332,10 @@ int32_t CPFileManager::GetFileTime(int32_t hFile, FILETIME* createTime, FILETIME
 int32_t CPFileManager::SetFileTime(int32_t hFile, const FILETIME* createTime, const FILETIME* writeTime) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0;
+    }
     if (createTime) it->second->createTime = FileTimeToU64(*createTime);
     if (writeTime)  it->second->modifyTime = FileTimeToU64(*writeTime);
     it->second->dirty = true;
@@ -1094,16 +1345,30 @@ int32_t CPFileManager::SetFileTime(int32_t hFile, const FILETIME* createTime, co
 uint32_t CPFileManager::Seek(int32_t hFile, int32_t distance, uint32_t moveMethod) {
     std::scoped_lock lock(m_mutex);
     auto it = m_openFiles.find(hFile);
-    if (it == m_openFiles.end()) return 0xFFFFFFFFu;
+    if (it == m_openFiles.end()) {
+        ReportError(s_szFilesBadHandle, "false", m_lastName.c_str(), 1);
+        return 0xFFFFFFFFu;
+    }
     auto& f = it->second;
 
     int64_t next = 0;
     if (moveMethod == 0)      next = distance;                                   // FILE_BEGIN
     else if (moveMethod == 1) next = static_cast<int64_t>(f->cursor) + distance; // FILE_CURRENT
     else if (moveMethod == 2) next = static_cast<int64_t>(f->fileSize) + distance; // FILE_END
-    else return 0xFFFFFFFFu;
+    else {
+        ReportError(s_szFilesSeekBadMethod, "false", "", 1);
+        return 0xFFFFFFFFu;
+    }
 
-    if (next < 0) next = 0;
+    if (next < 0) {
+        ReportError(s_szFilesSeekBeforeStart, "false", "", 1);
+        return 0xFFFFFFFFu;
+    }
+    // Original compares dwSize as a signed int.
+    if (next > static_cast<int64_t>(static_cast<int32_t>(f->fileSize))) {
+        ReportError(s_szFilesSeekPastEnd, "false", "", 1);
+        return 0xFFFFFFFFu;
+    }
     f->cursor = static_cast<uint32_t>(next);
     return f->cursor;
 }

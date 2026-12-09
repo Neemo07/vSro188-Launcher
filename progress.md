@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (224/224 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 01:28:04Z
+**Progress: [###################-] 99% proven** (227/228 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 1 pending) - 2026-12-09 03:15:04Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -69,6 +69,7 @@
 | Phase 64: chase the client assert to the launcher boundary | 1 | 1 | 100% |
 | Phase 65: Replacer size audit - version resource restored | 3 | 3 | 100% |
 | Phase 66: GFXFileManager x86-vs-x64 audit | 1 | 1 | 100% |
+| Phase 67: GFX error reporting port and PackCallback host registration | 3 | 4 | 75% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -431,3 +432,7 @@
 - [2026-12-09 01:10:14Z] DONE T65.2 Redeploy the Replacer and prove the vendor hashes still hold | evidence: run
 - [2026-12-09 01:10:14Z] DONE T65.3 Record the size audit and the remaining deltas in findings.md | evidence: run
 - [2026-12-09 01:28:03Z] DONE T66.1 Record the GFXFileManager differences (exports, slots, error reporting, BUG(GFX) sites) in findings.md | evidence: run
+- [2026-12-09 03:15:02Z] DONE T67.1 Port the CP/CW error texts and callback-or-box reporting | evidence: run
+- [2026-12-09 03:15:03Z] DONE T67.2 Register the claiming handler at every product manager creation | evidence: run
+- [2026-12-09 03:15:03Z] DONE T67.3 Redeploy the GFX DLL and prove the vendor hashes still hold | evidence: run
+- [2026-12-09 03:15:04Z] FAILED T67.4: `python tools\re\verify_docs.py` exit 1 -> evidence/T67.4-001.log

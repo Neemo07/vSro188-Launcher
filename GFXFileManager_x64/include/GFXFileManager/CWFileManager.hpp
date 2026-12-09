@@ -7,6 +7,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 class CWFileManager : public IFileManager {
 public:
@@ -67,6 +68,11 @@ public:
 
 private:
     std::string ResolveFullPath(const char* path) const;
+    // Vendor error reporting (CWFileManager.cpp): the callback (type 1) first;
+    // a message box when there is none or it returns 0.
+    void ReportError(const char* text, const char* callbackContext, const char* boxCaption);
+    // Failed-open debug report: keeps the name for later bad-handle captions.
+    void ReportOpenFailure(const char* debugName, const char* name);
 
     bool                                                  m_containerOpen{false};
     int32_t                                               m_configValue{0};
@@ -77,6 +83,10 @@ private:
     std::string                                           m_virtualPath;
     HWND                                                  m_hwnd{nullptr};
     gfx::fm::ErrorHandlerFn                               m_errorHandler{nullptr};
+    // Caption of later bad-handle boxes (reference g_szLastName) and the
+    // once-per-name failed-open set (reference m_missingFiles).
+    std::string                                           m_lastName;
+    std::unordered_set<std::string>                       m_missingFiles;
     int32_t                                               m_nextHandleId{1};
     std::unordered_map<int32_t, std::unique_ptr<CFMFile>> m_openFiles;
     std::unordered_map<void*, bool>                       m_callerSearches;
