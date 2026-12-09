@@ -965,7 +965,7 @@
       "line": "Redeploy the rebuilt launcher | accept: `python tools\\re\\verify_deploy.py`"
     },
     "T71.4": {
-      "proven": false,
+      "proven": true,
       "line": "Commit everything and push the new private vSro188-Launcher repo | accept: `git log --oneline -1`"
     },
     "T70.1": {

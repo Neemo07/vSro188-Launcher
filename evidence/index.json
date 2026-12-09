@@ -3156,6 +3156,20 @@
       "exit": 0,
       "log": "evidence/T71.3-001.log",
       "out_sha": "83777f103f592ce3"
+    },
+    {
+      "task": "T71.4",
+      "n": 1,
+      "ts": "2026-12-09 09:19:03Z",
+      "git": "64c9ca5",
+      "v": 2,
+      "proved": "Commit 64c9ca5 pushed to new private repo Neemo07/vSro188-Launcher (main); ls-remote HEAD matches local.",
+      "not_proved": "GitHub web rendering beyond API visibility/branch check.",
+      "kind": "run",
+      "cmd": "git log --oneline -1",
+      "exit": 0,
+      "log": "evidence/T71.4-001.log",
+      "out_sha": "b0a32552c3fe7bca"
     }
   ],
   "blocked": {},

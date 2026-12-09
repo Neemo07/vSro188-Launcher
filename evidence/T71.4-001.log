@@ -1,0 +1,4 @@
+$ git log --oneline -1
+(exit 0)
+
+64c9ca5 Built-in GFXFileManager in one exe, EOF padding fix, English dialogs

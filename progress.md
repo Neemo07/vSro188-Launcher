@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [###################-] 99% proven** (244/245 proven, 0 done-but-unproven, 1 in progress, 0 blocked, 0 pending) - 2026-12-09 09:17:36Z
+**Progress: [####################] 100% proven** (245/245 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 09:19:03Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -72,7 +72,7 @@
 | Phase 67: GFX error reporting port and PackCallback host registration | 4 | 4 | 100% |
 | Phase 68: merged single-executable build | 4 | 4 | 100% |
 | Phase 69: built-in GFXFileManager (no DLL in the game dir) | 6 | 6 | 100% |
-| Phase 71: English GFX dialog texts, README refresh, private-repo publish | 3 | 4 | 75% |
+| Phase 71: English GFX dialog texts, README refresh, private-repo publish | 4 | 4 | 100% |
 | Phase 70: Start-button pack error diagnosis and writer padding fix | 3 | 3 | 100% |
 <!-- PROGRESS:END -->
 
@@ -476,3 +476,4 @@
 - [2026-12-09 09:17:24Z] START T71.3 Redeploy the rebuilt launcher
 - [2026-12-09 09:17:24Z] DONE T71.3 Redeploy the rebuilt launcher | evidence: run
 - [2026-12-09 09:17:36Z] START T71.4 Commit everything and push the new private vSro188-Launcher repo
+- [2026-12-09 09:19:03Z] DONE T71.4 Commit everything and push the new private vSro188-Launcher repo | evidence: run

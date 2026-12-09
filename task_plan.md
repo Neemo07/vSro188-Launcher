@@ -387,7 +387,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T71.1 Translate all GFX vendor error-dialog texts to English with test updates | accept: `ctest --preset x64-release --output-on-failure`
 - [x] T71.2 Refresh the README around the one-exe built-in build | accept: `python tools\re\verify_docs.py`
 - [x] T71.3 Redeploy the rebuilt launcher | accept: `python tools\re\verify_deploy.py`
-- [~] T71.4 Commit everything and push the new private vSro188-Launcher repo | accept: `git log --oneline -1`
+- [x] T71.4 Commit everything and push the new private vSro188-Launcher repo | accept: `git log --oneline -1`
 
 ## Phase 70: Start-button pack error diagnosis and writer padding fix
 - [x] T70.1 Pad written archives to a 4096 multiple on close (vendor EOF-read failure) | accept: `ctest --preset x64-release --output-on-failure`
