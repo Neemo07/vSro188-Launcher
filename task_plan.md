@@ -357,3 +357,7 @@ Reconstruct the remaining launcher fidelity gaps from the authoritative Hex-Rays
 - [x] T65.1 Keep RT_VERSION in the extracted resources and rebuild | accept: `ctest --preset x64-release --output-on-failure`
 - [x] T65.2 Redeploy the Replacer and prove the vendor hashes still hold | accept: `python tools\re\verify_deploy.py`
 - [x] T65.3 Record the size audit and the remaining deltas in findings.md | accept: `python tools\re\verify_docs.py`
+
+
+## Phase 66: GFXFileManager x86-vs-x64 audit
+- [x] T66.1 Record the GFXFileManager differences (exports, slots, error reporting, BUG(GFX) sites) in findings.md | accept: `python tools\re\verify_docs.py`

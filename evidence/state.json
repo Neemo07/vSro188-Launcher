@@ -891,6 +891,10 @@
     "T65.3": {
       "proven": true,
       "line": "Record the size audit and the remaining deltas in findings.md | accept: `python tools\\re\\verify_docs.py`"
+    },
+    "T66.1": {
+      "proven": true,
+      "line": "Record the GFXFileManager differences (exports, slots, error reporting, BUG(GFX) sites) in findings.md | accept: `python tools\\re\\verify_docs.py`"
     }
   }
 }

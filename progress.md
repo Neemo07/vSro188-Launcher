@@ -1,7 +1,7 @@
 # Progress
 
 <!-- PROGRESS:START -->
-**Progress: [####################] 100% proven** (223/223 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 01:10:14Z
+**Progress: [####################] 100% proven** (224/224 proven, 0 done-but-unproven, 0 in progress, 0 blocked, 0 pending) - 2026-12-09 01:28:04Z
 
 | Phase | Proven | Total | % |
 |---|---|---|---|
@@ -68,6 +68,7 @@
 | Phase 63: start button retest with the clean client | 1 | 1 | 100% |
 | Phase 64: chase the client assert to the launcher boundary | 1 | 1 | 100% |
 | Phase 65: Replacer size audit - version resource restored | 3 | 3 | 100% |
+| Phase 66: GFXFileManager x86-vs-x64 audit | 1 | 1 | 100% |
 <!-- PROGRESS:END -->
 
 ## Log
@@ -429,3 +430,4 @@
 - [2026-12-09 01:10:13Z] DONE T65.1 Keep RT_VERSION in the extracted resources and rebuild | evidence: run
 - [2026-12-09 01:10:14Z] DONE T65.2 Redeploy the Replacer and prove the vendor hashes still hold | evidence: run
 - [2026-12-09 01:10:14Z] DONE T65.3 Record the size audit and the remaining deltas in findings.md | evidence: run
+- [2026-12-09 01:28:03Z] DONE T66.1 Record the GFXFileManager differences (exports, slots, error reporting, BUG(GFX) sites) in findings.md | evidence: run
